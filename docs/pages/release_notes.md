@@ -79,7 +79,13 @@ This is a {{ site.pmd.release_type }} release.
       The old name has been deprecated and will remain available until PMD 8.
 * java
     * {% jdoc !!java::lang.java.types.TypeOps#getMethodsOf(java::lang.java.types.JTypeMirror,java.lang.String,boolean,java::lang.java.symbols.JClassSymbol) %}
-      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1):
+      with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type.
+      To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
+    * {% jdoc !!java::lang.java.types.TypeOps#accessibleMethodFilter(java.lang.String,java::lang.java.symbols.JClassSymbol) %},
+      {% jdoc !!java::lang.java.types.TypeOps#lazyFilterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %} and
+      {% jdoc !!java::lang.java.types.TypeOps#filterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %}
+      are not used by PMD anymore. They do not follow JLS 6.6.2 for protected members of another package.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
