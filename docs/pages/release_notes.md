@@ -23,6 +23,13 @@ This is a {{ site.pmd.release_type }} release.
 {% tocmaker is_release_notes_processor %}
 
 ### 🚀️ New and noteworthy
+#### New CPD language: PostgreSQL
+CPD can now find duplicated code in PostgreSQL scripts (`--language postgresql`).
+The lexer understands PostgreSQL SQL and PL/pgSQL, including dollar-quoted function bodies and nested block comments,
+as well as `psql` scripts: backslash meta-commands (`\c`, `\d+`, `\set`, `\copy`, ...), `:variable` interpolation
+and the inline data of `COPY ... FROM STDIN`, which is skipped.
+This is a CPD-only language, there are no PMD rules for PostgreSQL.
+See [PostgreSQL support]({{ baseurl }}pmd_languages_postgresql.html).
 
 ### 🌟️ New and Changed Rules
 #### New Rules
