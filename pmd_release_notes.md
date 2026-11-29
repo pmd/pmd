@@ -30,6 +30,7 @@ This is a minor release.
 * java
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java\] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
 * java-bestpractices
+    * [#7269](https://github.com/pmd/pmd/issues/7269): \[java\] UnusedAssignment: a lambda parameter overwritten before it is read is not reported 
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java\] MethodReturnsInternalArray: document that private methods are not checked 
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: i++ in a do-while condition reported as never used, unlike in a while
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java\] UnusedAssignment: false positive on conditionally overwritten field when method exits via return
