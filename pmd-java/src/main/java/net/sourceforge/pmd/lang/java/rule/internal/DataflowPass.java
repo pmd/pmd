@@ -353,10 +353,15 @@ public final class DataflowPass {
         // of this class
         private final @NonNull JClassSymbol enclosingClassScope;
         private final boolean inStaticCtx;
+        // If true, we're in a method body. Unlike in ctors and initializers,
+        // the class and the `this` instance are then already reachable by other
+        // code, so any method call may observe their fields.
+        private final boolean inMethod;
 
-        private ReachingDefsVisitor(@NonNull JClassSymbol scope, boolean inStaticCtx) {
+        private ReachingDefsVisitor(@NonNull JClassSymbol scope, boolean inStaticCtx, boolean inMethod) {
             this.enclosingClassScope = scope;
             this.inStaticCtx = inStaticCtx;
+            this.inMethod = inMethod;
         }
 
         /**
@@ -696,6 +701,11 @@ public final class DataflowPass {
             });
 
             if (finallyClause != null) {
+                // The finally is about to run. A return inside it, or after this
+                // try has finished, is no longer waiting on this finally.
+                // myFinally stays set so abruptCompletion still does not merge
+                // those defs into the method end state.
+                before.finallyEntered = true;
                 if (finalState.abruptCompletionTargets.contains(finalState.returnOrThrowTarget)) {
                     // this represents the finally clause when it was entered
                     // because of abrupt completion
@@ -832,6 +842,11 @@ public final class DataflowPass {
             linkConditional(iter, cond, iter, breakTarget, true);
             // do a second round to make sure assignments can reach themselves.
             iter = acceptOpt(body, iter);
+            if (!checkFirstIter) {
+                // in do-while loops the condition is evaluated after the body,
+                // so the defs of the condition must reach it again
+                linkConditional(iter, cond, iter, breakTarget, true);
+            }
 
             SpanInfo result = popTargets(loop, breakTarget, continueTarget);
             result.absorb(iter);
@@ -965,6 +980,11 @@ public final class DataflowPass {
         @Override
         public SpanInfo visit(ASTReturnStatement node, SpanInfo data) {
             super.visit(node, data);
+            if (!data.isInTryWithFinally()) {
+                // assignments to fields may be observed after the method returns,
+                // unless a finally block overwrites them first
+                useAllSelfFields(data, JavaAstUtils.isInStaticCtx(node), enclosingClassScope);
+            }
             return data.abruptCompletion(data.returnOrThrowTarget);
         }
 
@@ -1131,7 +1151,7 @@ public final class DataflowPass {
 
         @Override
         public SpanInfo visit(ASTMethodCall node, SpanInfo state) {
-            if (trackThisInstance() && JavaAstUtils.isCallOnThisInstance(node) != OptionalBool.NO) {
+            if (!inMethod && trackThisInstance() && JavaAstUtils.isCallOnThisInstance(node) != OptionalBool.NO) {
                 state.recordThisLeak(enclosingClassScope, node);
             }
             return visitInvocationExpr(node, state);
@@ -1158,6 +1178,11 @@ public final class DataflowPass {
             state = acceptOpt(node.getQualifier(), state);
             state = acceptOpt(node.getArguments(), state);
 
+            if (inMethod && node instanceof ASTMethodCall) {
+                // the method runs after its receiver and arguments are evaluated
+                state.recordMethodCallInMethod(enclosingClassScope, inStaticCtx, node);
+            }
+
             // todo In 7.0, with the precise type/overload resolution, we
             //  could only target methods that throw checked exceptions
             //  (unless some catch block catches an unchecked exceptions)
@@ -1175,8 +1200,10 @@ public final class DataflowPass {
         }
 
         private static SpanInfo processTypeDecl(ASTTypeDeclaration node, SpanInfo data) {
-            ReachingDefsVisitor instanceVisitor = new ReachingDefsVisitor(node.getSymbol(), false);
-            ReachingDefsVisitor staticVisitor = new ReachingDefsVisitor(node.getSymbol(), true);
+            ReachingDefsVisitor instanceVisitor = new ReachingDefsVisitor(node.getSymbol(), false, false);
+            ReachingDefsVisitor staticVisitor = new ReachingDefsVisitor(node.getSymbol(), true, false);
+            ReachingDefsVisitor instanceMethodVisitor = new ReachingDefsVisitor(node.getSymbol(), false, true);
+            ReachingDefsVisitor staticMethodVisitor = new ReachingDefsVisitor(node.getSymbol(), true, true);
             // process initializers and ctors first
             processInitializers(node.getDeclarations(), data, node.getSymbol(),
                                 instanceVisitor, staticVisitor);
@@ -1190,9 +1217,9 @@ public final class DataflowPass {
                         span.declareSpecialFieldValues(node.getSymbol(), staticCtx);
                         SpanInfo endState;
                         if (staticCtx) {
-                            endState = staticVisitor.acceptOpt(decl, span);
+                            endState = staticMethodVisitor.acceptOpt(decl, span);
                         } else {
-                            endState = instanceVisitor.acceptOpt(decl, span);
+                            endState = instanceMethodVisitor.acceptOpt(decl, span);
                         }
                         useAllSelfFields(endState, staticCtx, node.getSymbol());
                     }
@@ -1352,6 +1379,10 @@ public final class DataflowPass {
         // If != null, then abrupt completion in this span of code (and any descendant)
         // needs to go through the finally span (the finally must absorb it)
         SpanInfo myFinally = null;
+
+        // Set when this span's finally body is entered. myFinally is not cleared
+        // on the normal path, so a finally is pending only while this is false.
+        boolean finallyEntered;
 
 
         /**
@@ -1544,6 +1575,22 @@ public final class DataflowPass {
             }
         }
 
+        /**
+         * Record a method call in a method body. When a method runs, the
+         * class and the `this` instance are already reachable by other code,
+         * so the called method may observe (and modify) their fields, eg through
+         * a callback that reenters this object. This means all defs reaching
+         * this point, for all the fields of the class (only static fields in
+         * a static method), may be used.
+         */
+        public void recordMethodCallInMethod(JClassSymbol enclosingClassSym, boolean inStaticCtx, JavaNode escapingNode) {
+            for (JFieldSymbol field : enclosingClassSym.getDeclaredFields()) {
+                if (!inStaticCtx || field.isStatic()) {
+                    assignOutOfScope(field, escapingNode, SpecialAssignmentKind.UNKNOWN_METHOD_CALL);
+                }
+            }
+        }
+
         // Forks duplicate this context, to preserve the reaching defs
         // of the current context while analysing a sub-block
         // Forks must be merged later if control flow merges again, see ::absorb
@@ -1571,6 +1618,20 @@ public final class DataflowPass {
 
         private SpanInfo doFork(/*nullable*/ SpanInfo parent, Map<JVariableSymbol, VarLocalInfo> reaching) {
             return new SpanInfo(parent, this.global, reaching);
+        }
+
+        /**
+         * Whether abrupt completion in this span still has to go through a finally block.
+         * A finally that has already been entered (e.g. a return inside it, or after the
+         * try statement) is not pending, even though {@code myFinally} stays set.
+         */
+        boolean isInTryWithFinally() {
+            for (SpanInfo span = this; span != null; span = span.parent) {
+                if (span.myFinally != null && !span.finallyEntered) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Abrupt completion for return, continue, break. */
