@@ -4692,4 +4692,22 @@ class Sample {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7269 Lambda with var parameter</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.Consumer;
+
+class Sample {
+    void run() {
+        Consumer<String> consumer = (var value) -> {
+            value = "replacement";
+            System.out.println(value);
+        };
+        consumer.accept("input");
+    }
+}        ]]></code>
+    </test-code>
 </test-data>
