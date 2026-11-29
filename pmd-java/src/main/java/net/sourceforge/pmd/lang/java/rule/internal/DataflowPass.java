@@ -700,6 +700,11 @@ public final class DataflowPass {
             });
 
             if (finallyClause != null) {
+                // The finally is about to run. A return inside it, or after this
+                // try has finished, is no longer waiting on this finally.
+                // myFinally stays set so abruptCompletion still does not merge
+                // those defs into the method end state.
+                before.finallyEntered = true;
                 if (finalState.abruptCompletionTargets.contains(finalState.returnOrThrowTarget)) {
                     // this represents the finally clause when it was entered
                     // because of abrupt completion
@@ -1371,6 +1376,10 @@ public final class DataflowPass {
         // needs to go through the finally span (the finally must absorb it)
         SpanInfo myFinally = null;
 
+        // Set when this span's finally body is entered. myFinally is not cleared
+        // on the normal path, so a finally is pending only while this is false.
+        boolean finallyEntered;
+
 
         /**
          * Inside a try block, we assume that any method/ctor call may
@@ -1607,10 +1616,14 @@ public final class DataflowPass {
             return new SpanInfo(parent, this.global, reaching);
         }
 
-        /** Whether abrupt completion in this span goes through a finally block. */
+        /**
+         * Whether abrupt completion in this span still has to go through a finally block.
+         * A finally that has already been entered (e.g. a return inside it, or after the
+         * try statement) is not pending, even though {@code myFinally} stays set.
+         */
         boolean isInTryWithFinally() {
             for (SpanInfo span = this; span != null; span = span.parent) {
-                if (span.myFinally != null) {
+                if (span.myFinally != null && !span.finallyEntered) {
                     return true;
                 }
             }
