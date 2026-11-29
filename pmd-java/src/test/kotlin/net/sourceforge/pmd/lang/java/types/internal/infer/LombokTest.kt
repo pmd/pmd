@@ -613,9 +613,15 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
                 val builderClass = classSymbol.getDeclaredClass("BookBuilder")!!
                 builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("upperTitle", "title", "build")
 
-                acu.methodCalls().toList().forEach {
+                acu.methodCalls().crossFindBoundaries().toList().forEach {
                     it.overloadSelectionInfo.isFailed shouldBe false
                 }
+
+                // the call from the handwritten method to the generated setter resolves
+                val titleCall = acu.firstMethodCall("title")
+                titleCall.overloadSelectionInfo.isFailed shouldBe false
+                titleCall.methodType.symbol.enclosingClass shouldBe builderClass
+                titleCall.typeMirror.symbol shouldBe builderClass
                 acu.varId("b") shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
             }
         }

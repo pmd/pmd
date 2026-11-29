@@ -367,14 +367,14 @@ final class AstClassSym
         return value.isEmpty() ? typeName + "Builder" : value.replace("*", typeName);
     }
 
-    private static @Nullable Object getConstAttribute(ASTAnnotation annot, String attrName) {
-        ASTMemberValue value = annot.getAttribute(attrName);
-        return value == null ? null : value.getConstValue();
-    }
-
     private static String getStringAttribute(ASTAnnotation annot, String attrName, String defaultValue) {
         Object value = getConstAttribute(annot, attrName);
         return value instanceof String ? (String) value : defaultValue;
+    }
+
+    private static @Nullable Object getConstAttribute(ASTAnnotation annot, String attrName) {
+        ASTMemberValue value = annot.getAttribute(attrName);
+        return value == null ? null : value.getConstValue();
     }
 
     private int getLombokAccessModifier(ASTAnnotation annot) {
