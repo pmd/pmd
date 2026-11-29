@@ -165,6 +165,11 @@ public class ApexDocRule extends AbstractApexRule {
             }
         }
 
+        // is this inside a test class? Its contents are exempt as well
+        if (node.ancestors(ASTUserClass.class).any(this::isAnnotatedAsTest)) {
+            return false;
+        }
+
         // is it a property?
         if (node instanceof ASTProperty && !getProperty(REPORT_PROPERTY_DESCRIPTOR)) {
             return false;
@@ -178,6 +183,19 @@ public class ApexDocRule extends AbstractApexRule {
                     && !modifier.isOverride();
         }
 
+        return false;
+    }
+
+    private boolean isAnnotatedAsTest(ApexNode<?> classNode) {
+        ASTModifierNode modifiers = classNode.firstChild(ASTModifierNode.class);
+        if (modifiers == null) {
+            return false;
+        }
+        for (final ASTAnnotation annotation : modifiers.children(ASTAnnotation.class)) {
+            if ("IsTest".equalsIgnoreCase(annotation.getName())) {
+                return true;
+            }
+        }
         return false;
     }
 

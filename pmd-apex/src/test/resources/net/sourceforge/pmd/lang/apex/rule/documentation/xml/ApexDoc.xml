@@ -812,4 +812,39 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>#7384 helper method, property and inner class of a test class do not need comment</description>
+        <rule-property name="reportPrivate">true</rule-property>
+        <rule-property name="reportProtected">true</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+@IsTest
+private class NoHeaderTest {
+    @IsTest
+    static void testMethodNoDoc() {
+        System.assert(true, 'x');
+    }
+
+    @TestSetup
+    static void setupNoDoc() {
+    }
+
+    private static Integer helperPrivateNoDoc() {
+        return 1;
+    }
+
+    public static Integer helperPublicNoDoc() {
+        return 1;
+    }
+
+    public Integer propNoDoc { get; set; }
+
+    private class InnerNoDoc {
+        public void innerMethodNoDoc() {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
 </test-data>
