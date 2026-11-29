@@ -24,6 +24,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTLiteralExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTParameter;
+import net.sourceforge.pmd.lang.apex.ast.ASTReferenceExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTStandardCondition;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.ast.ASTVariableDeclaration;
@@ -48,6 +49,9 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
             "sobjecttype", "schema.sobjecttype", "sobjectfield", "schema.sobjectfield"
         ).collect(Collectors.toSet()));
     
+    private static final Set<String> REPLACE_METHODS =
+        Collections.unmodifiableSet(Stream.of("replace", "replaceall", "replacefirst").collect(Collectors.toSet()));
+
     private static final String JOIN = "join";
     private static final String ESCAPE_SINGLE_QUOTES = "escapeSingleQuotes";
     private static final String STRING = "String";
@@ -79,16 +83,13 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
             findSelectContainingVariables(a);
         }
 
-        // String foo = String.escapeSingleQuotes(...);
-        for (ASTVariableDeclaration a : node.descendants(ASTVariableDeclaration.class)) {
-            findSanitizedVariables(a);
-            findSelectContainingVariables(a);
-        }
-
-        // baz = String.escapeSingleQuotes(...);
-        for (ASTAssignmentExpression a : node.descendants(ASTAssignmentExpression.class)) {
-            findSanitizedVariables(a);
-            findSelectContainingVariables(a);
+        // Process variable declarations and assignments in source order so
+        // reassignments (e.g. via String.replace) are visible to later statements
+        for (ApexNode<?> a : node.descendants()) {
+            if (a instanceof ASTVariableDeclaration || a instanceof ASTAssignmentExpression) {
+                findSanitizedVariables(a);
+                findSelectContainingVariables(a);
+            }
         }
 
         // Database.query(...) check
@@ -96,6 +97,7 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
             if (!Helper.isTestMethodOrClass(m) && isQueryMethodCall(m)) {
                 reportStrings(m, data);
                 reportVariables(m, data);
+                reportReplaceCalls(m, data);
             }
         }
 
@@ -161,9 +163,17 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
 
     private void findSelectContainingVariables(ApexNode<?> node) {
         final ASTVariableExpression left = node.firstChild(ASTVariableExpression.class);
-        final ASTBinaryExpression right = node.firstChild(ASTBinaryExpression.class);
-        if (left != null && right != null) {
-            recursivelyCheckForSelect(left, right);
+        if (left == null) {
+            return;
+        }
+        final ASTBinaryExpression rightBinary = node.firstChild(ASTBinaryExpression.class);
+        if (rightBinary != null) {
+            recursivelyCheckForSelect(left, rightBinary);
+            return;
+        }
+        final ASTMethodCallExpression rightCall = node.firstChild(ASTMethodCallExpression.class);
+        if (rightCall != null && isStringReplaceCall(rightCall)) {
+            checkStringReplace(left, rightCall);
         }
     }
 
@@ -194,24 +204,104 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
             isSafeVariable = true;
         }
 
+        final String fqVar = Helper.getFQVariableName(var);
         final ASTLiteralExpression literal = node.firstChild(ASTLiteralExpression.class);
         if (literal != null) {
             if (literal.isString()) {
                 if (SELECT_PATTERN.matcher(literal.getImage()).matches()) {
                     if (!isSafeVariable) {
                         // select literal + other unsafe vars
-                        selectContainingVariables.put(Helper.getFQVariableName(var), Boolean.FALSE);
+                        selectContainingVariables.put(fqVar, Boolean.FALSE);
+                        safeVariables.remove(fqVar);
                     } else {
-                        safeVariables.add(Helper.getFQVariableName(var));
+                        safeVariables.add(fqVar);
+                        selectContainingVariables.put(fqVar, Boolean.TRUE);
                     }
                 }
             }
         } else {
             if (!isSafeVariable) {
-                selectContainingVariables.put(Helper.getFQVariableName(var), Boolean.FALSE);
+                selectContainingVariables.put(fqVar, Boolean.FALSE);
+                safeVariables.remove(fqVar);
             }
         }
 
+    }
+
+    private boolean isStringReplaceCall(ASTMethodCallExpression call) {
+        return call.getInputParametersSize() == 2
+                && call.getNumChildren() == 3
+                && call.getChild(0) instanceof ASTReferenceExpression
+                && REPLACE_METHODS.contains(call.getMethodName().toLowerCase(Locale.ROOT));
+    }
+
+    private ASTMethodCallExpression getChainedReplaceReceiver(ASTMethodCallExpression call) {
+        final ASTReferenceExpression ref = (ASTReferenceExpression) call.getChild(0);
+        if (ref.getNames().isEmpty() && ref.getNumChildren() == 1
+                && ref.getChild(0) instanceof ASTMethodCallExpression) {
+            final ASTMethodCallExpression inner = (ASTMethodCallExpression) ref.getChild(0);
+            if (isStringReplaceCall(inner)) {
+                return inner;
+            }
+        }
+        return null;
+    }
+
+    private void checkStringReplace(ASTVariableExpression left, ASTMethodCallExpression replaceCall) {
+        boolean allArgsSafe = true;
+        ASTMethodCallExpression current = replaceCall;
+        ASTMethodCallExpression base;
+        do {
+            if (!isSafeExpression(current.getChild(2))) {
+                allArgsSafe = false;
+            }
+            base = current;
+            current = getChainedReplaceReceiver(current);
+        } while (current != null);
+
+        final ASTReferenceExpression ref = (ASTReferenceExpression) base.getChild(0);
+        boolean isSelect = false;
+        boolean baseSafe = false;
+        if (!ref.getNames().isEmpty() && ref.getNumChildren() == 0) {
+            final String baseFQ = ref.getDefiningType() + ":" + ref.getName();
+            isSelect = selectContainingVariables.containsKey(baseFQ);
+            baseSafe = safeVariables.contains(baseFQ) || Boolean.TRUE.equals(selectContainingVariables.get(baseFQ));
+        } else if (ref.getNumChildren() == 1 && ref.getChild(0) instanceof ASTLiteralExpression) {
+            final ASTLiteralExpression literal = (ASTLiteralExpression) ref.getChild(0);
+            isSelect = literal.isString() && SELECT_PATTERN.matcher(literal.getImage()).matches();
+            baseSafe = true;
+        }
+
+        final String fqLeft = Helper.getFQVariableName(left);
+        final boolean safe = allArgsSafe && baseSafe;
+        if (isSelect) {
+            selectContainingVariables.put(fqLeft, Boolean.valueOf(safe));
+            if (!safe) {
+                safeVariables.remove(fqLeft);
+            }
+        } else if (safe) {
+            safeVariables.add(fqLeft);
+        } else {
+            safeVariables.remove(fqLeft);
+        }
+    }
+
+    private boolean isSafeExpression(ApexNode<?> expr) {
+        if (expr instanceof ASTLiteralExpression) {
+            return true;
+        }
+        if (expr instanceof ASTVariableExpression) {
+            final String fqName = Helper.getFQVariableName((ASTVariableExpression) expr);
+            return safeVariables.contains(fqName) || Boolean.TRUE.equals(selectContainingVariables.get(fqName));
+        }
+        if (expr instanceof ASTMethodCallExpression) {
+            return Helper.isMethodName((ASTMethodCallExpression) expr, STRING, ESCAPE_SINGLE_QUOTES);
+        }
+        if (expr instanceof ASTBinaryExpression) {
+            final ASTBinaryExpression bin = (ASTBinaryExpression) expr;
+            return bin.getOp() == BinaryOperator.ADDITION && bin.children().all(this::isSafeExpression);
+        }
+        return false;
     }
 
     private void reportStrings(ASTMethodCallExpression m, Object data) {
@@ -258,5 +348,48 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
                 }
             }
         }
+    }
+
+    private void reportReplaceCalls(ASTMethodCallExpression m, Object data) {
+        if (m.getNumChildren() <= 1 || !(m.getChild(1) instanceof ASTMethodCallExpression)) {
+            return;
+        }
+        final ASTMethodCallExpression outer = (ASTMethodCallExpression) m.getChild(1);
+        if (!isStringReplaceCall(outer)) {
+            return;
+        }
+        ASTMethodCallExpression current = outer;
+        ASTMethodCallExpression base;
+        do {
+            final ApexNode<?> replacement = current.getChild(2);
+            if (!isSafeExpression(replacement)) {
+                asCtx(data).addViolation(m, getUnsafeExpressionName(replacement));
+                return;
+            }
+            base = current;
+            current = getChainedReplaceReceiver(current);
+        } while (current != null);
+
+        final ASTReferenceExpression ref = (ASTReferenceExpression) base.getChild(0);
+        if (!ref.getNames().isEmpty() && ref.getNumChildren() == 0) {
+            final String baseFQ = ref.getDefiningType() + ":" + ref.getName();
+            if (Boolean.FALSE.equals(selectContainingVariables.get(baseFQ))) {
+                asCtx(data).addViolation(m, ref.getName());
+            }
+        }
+    }
+
+    private String getUnsafeExpressionName(ApexNode<?> expr) {
+        if (expr instanceof ASTVariableExpression) {
+            return expr.getImage();
+        }
+        if (expr instanceof ASTBinaryExpression) {
+            for (ApexNode<?> child : expr.children()) {
+                if (!isSafeExpression(child)) {
+                    return getUnsafeExpressionName(child);
+                }
+            }
+        }
+        return expr.getAstInfo().getTextDocument().getText().slice(expr.getTextRegion()).toString();
     }
 }
