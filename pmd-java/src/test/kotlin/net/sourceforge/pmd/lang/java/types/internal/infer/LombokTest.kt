@@ -625,6 +625,19 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
                 acu.varId("b") shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
             }
         }
+
+        doTest("Do nothing when lombok support is disabled") {
+            val acu = parser.disableLombok().parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.getDeclaredClass("BookBuilder")!!.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("upperTitle")
+
+                // without the generated setter, the call from the handwritten method cannot be resolved
+                val titleCall = acu.firstMethodCall("title")
+                titleCall.overloadSelectionInfo.isFailed shouldBe true
+                titleCall.overloadSelectionInfo.methodType.symbol.isUnresolved shouldBe true
+            }
+        }
     }
 
     parserTestContainer("Lombok @Builder annotation without generated members") {
