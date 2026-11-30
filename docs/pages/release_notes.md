@@ -31,6 +31,8 @@ This is a {{ site.pmd.release_type }} release.
     switching to Java 23. The rule stays off for Java 23 and later.
 
 ### 🐛️ Fixed Issues
+* core
+    * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
 * apex-security
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
 * java
