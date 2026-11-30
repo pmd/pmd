@@ -532,17 +532,15 @@
     </test-code>
 
     <test-code>
-        <description>negative: cast is a leaf of a logical chain</description>
+        <description>negative: switch patterns are out of scope</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
             class Foo {
-                Object m(Object left, Object right) {
-                    if (left instanceof Boolean && right instanceof Boolean) {
-                        left = null;
-                        return (Boolean) left || (Boolean) right;
-                    }
-                    right = null;
-                    return null;
+                int foo(Object o) {
+                    return switch(o) {
+                        case String s -> ((String) o).length();
+                        default -> 1;
+                    };
                 }
             }
         ]]></code>
