@@ -43,4 +43,17 @@ trigger AccountTrigger on Account (after insert, after update) {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#5511 Report only the trigger name, not the trigger body</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1-1</expected-linenumbers>
+        <code><![CDATA[
+trigger AccountTrigger on Account (before insert) {
+    for (Account a : Trigger.new) {
+        a.Name = 'x';
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
