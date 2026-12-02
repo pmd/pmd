@@ -7,7 +7,10 @@
     <test-code>
         <description>#5734: Report a multiline query on the Database.query call</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>3</expected-linenumbers>
+        <expected-linenumbers>3-6</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: userToContactLookupField</message>
+        </expected-messages>
         <code><![CDATA[
 public class Foo {
     public void test1(List<String> fields, String userToContactLookupField) {
@@ -23,7 +26,11 @@ public class Foo {
     <test-code>
         <description>#5734: Report each unsafe variable on the multiline Database.countQuery call</description>
         <expected-problems>2</expected-problems>
-        <expected-linenumbers>3,3</expected-linenumbers>
+        <expected-linenumbers>3-5,3-5</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: condition</message>
+            <message>Avoid untrusted/unescaped variables in DML query: objectName</message>
+        </expected-messages>
         <code><![CDATA[
 public class Foo {
     public void test1(String objectName, String condition) {
@@ -38,7 +45,11 @@ public class Foo {
     <test-code>
         <description>#5734: Report unsafe query variables on the call instead of the argument line</description>
         <expected-problems>2</expected-problems>
-        <expected-linenumbers>4,6</expected-linenumbers>
+        <expected-linenumbers>4-5,6-7</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: query</message>
+            <message>Avoid untrusted/unescaped variables in DML query: query</message>
+        </expected-messages>
         <code><![CDATA[
 public class Foo {
     public void test1(String objectName) {
@@ -55,7 +66,11 @@ public class Foo {
     <test-code>
         <description>#5734: Single-line queries are still reported on the same line</description>
         <expected-problems>2</expected-problems>
-        <expected-linenumbers>3,4</expected-linenumbers>
+        <expected-linenumbers>3-3,4-4</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: objectName</message>
+            <message>Avoid untrusted/unescaped variables in DML query: objectName</message>
+        </expected-messages>
         <code><![CDATA[
 public class Foo {
     public void test1(String objectName) {
