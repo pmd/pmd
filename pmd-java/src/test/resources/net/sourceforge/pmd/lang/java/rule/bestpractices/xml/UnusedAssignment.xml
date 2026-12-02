@@ -5059,4 +5059,92 @@ class Sample {
     }
 }        ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7425 UnusedAssignment FN when all switch branches reassign (used after switch)</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <expected-messages>
+            <message>The initializer for variable 'ret' is never used (overwritten on lines 6 and 9)</message>
+        </expected-messages>
+        <code><![CDATA[
+class Foo {
+    void go(int a) {
+        int ret = -1;
+        switch (a) {
+            case 0:
+                ret = 0;
+                break;
+            default:
+                ret = 7;
+        }
+        System.out.println(ret);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7425 UnusedAssignment FN when all switch branches reassign (issue sample, unused after)</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>3,6,9</expected-linenumbers>
+        <expected-messages>
+            <message>The initializer for variable 'ret' is never used (overwritten on lines 6 and 9)</message>
+            <message>The value assigned to variable 'ret' is never used</message>
+            <message>The value assigned to variable 'ret' is never used</message>
+        </expected-messages>
+        <code><![CDATA[
+class Foo {
+    void go(int a) {
+        int ret = -1;
+        switch (a) {
+            case 0:
+                ret = 0;
+                break;
+            default:
+                ret = 7;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7425 UnusedAssignment FN when all arrow-switch branches reassign</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <expected-messages>
+            <message>The initializer for variable 'ret' is never used (overwritten on lines 5 and 6)</message>
+        </expected-messages>
+        <code><![CDATA[
+class Foo {
+    void go(int a) {
+        int ret = -1;
+        switch (a) {
+            case 0 -> ret = 0;
+            default -> ret = 7;
+        }
+        System.out.println(ret);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7425 Non-total switch still allows the pre-switch assignment to be used</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    void go(int a) {
+        int ret = -1;
+        switch (a) {
+            case 0:
+                ret = 0;
+                break;
+        }
+        System.out.println(ret);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
