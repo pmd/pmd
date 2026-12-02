@@ -12,6 +12,7 @@ This is a minor release.
 * [🚀️ New and noteworthy](#new-and-noteworthy)
 * [🌟️ New and Changed Rules](#new-and-changed-rules)
     * [New Rules](#new-rules)
+    * [Changed Rules](#changed-rules)
 * [🐛️ Fixed Issues](#fixed-issues)
 * [🚨️ API Changes](#api-changes)
 * [✨️ Merged pull requests](#merged-pull-requests)
@@ -25,12 +26,21 @@ This is a minor release.
 *   The new Java rule [`MarkdownJavadocBeforeJava23`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_documentation.html#markdownjavadocbeforejava23)
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+#### Changed Rules
+*   The Apex rule [`ApexSOQLInjection`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_apex_security.html#apexsoqlinjection) now reports violations on the
+    whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
+    The rule message now names the unsafe variable, e.g.
+    "Avoid untrusted/unescaped variables in DML query: userToContactLookupField".
+    Because both the location and the message change, existing `// NOPMD` comments may need
+    to move to the first line of the call. Baselines or tools that match violations by message
+    or line will show these as new violations.
 
 ### 🐛️ Fixed Issues
 * core
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
 * apex-security
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
+    * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
 * java
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
 * java-bestpractices

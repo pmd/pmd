@@ -2068,7 +2068,16 @@
 <ul>
   <li>The new Java rule <a href="pmd_rules_java_documentation.html#markdownjavadocbeforejava23"><code class="language-plaintext highlighter-rouge">MarkdownJavadocBeforeJava23</code></a>
 reports comments starting with <code class="language-plaintext highlighter-rouge">///</code>, so they can be reviewed before
-switching to Java 23. The rule stays off for Java 23 and later.</li>
+switching to Java 23. The rule stays off for Java 23 and later.
+    <h4 id="changed-rules">Changed Rules</h4>
+  </li>
+  <li>The Apex rule <a href="pmd_rules_apex_security.html#apexsoqlinjection"><code class="language-plaintext highlighter-rouge">ApexSOQLInjection</code></a> now reports violations on the
+whole <code class="language-plaintext highlighter-rouge">Database.query</code> / <code class="language-plaintext highlighter-rouge">Database.countQuery</code> call instead of on the unsafe variable.
+The rule message now names the unsafe variable, e.g.
+“Avoid untrusted/unescaped variables in DML query: userToContactLookupField”.
+Because both the location and the message change, existing <code class="language-plaintext highlighter-rouge">// NOPMD</code> comments may need
+to move to the first line of the call. Baselines or tools that match violations by message
+or line will show these as new violations.</li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2081,6 +2090,7 @@ switching to Java 23. The rule stays off for Java 23 and later.</li>
   <li>apex-security
     <ul>
       <li><a href="https://github.com/pmd/pmd/issues/5511">#5511</a>: [apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5734">#5734</a>: [apex] ApexSOQLInjection: Violation range should cover the whole method call</li>
     </ul>
   </li>
   <li>java
