@@ -37,6 +37,9 @@ This is a {{ site.pmd.release_type }} release.
     Because both the location and the message change, existing `// NOPMD` comments may need
     to move to the first line of the call. Baselines or tools that match violations by message
     or line will show these as new violations.
+*   The Java rule {%rule java/errorprone/AvoidBranchingStatementAsLastInLoop %} now also reports
+    `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
+    in which loops should the `throw` statements be reported.
 
 ### 🐛️ Fixed Issues
 * core
