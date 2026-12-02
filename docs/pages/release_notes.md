@@ -29,6 +29,13 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+*   The new Java rule {% rule java/design/IfStatementCanBeSwitch %}
+    finds long chains of if-else statements. Such chains should be replaced by switch statements
+    or switch expressions to make the code more readable. The rule detects both if statements that do 
+    an equality check and statements that do `instanceof` checks. The latter can be replaced by a switch
+    since Java 21, for older versions of Java it's often possible to do other refactoring. Reporting
+    for `instanceof` checks can be turned off by changing the `includeInstanceof` property,
+    the rule also allows configuring the minimal number of branches and null safety handling.
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
