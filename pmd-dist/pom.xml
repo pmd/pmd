@@ -95,7 +95,7 @@
                                 <artifactItem>
                                     <groupId>org.controlsfx</groupId>
                                     <artifactId>controlsfx</artifactId>
-                                    <version>8.40.18</version>
+                                    <version>9.0.0</version>
                                 </artifactItem>
                             </artifactItems>
                             <outputDirectory>${project.build.directory}/controlsfx-8</outputDirectory>
