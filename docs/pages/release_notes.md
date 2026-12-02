@@ -26,6 +26,8 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🌟️ New and Changed Rules
 #### New Rules
+*   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
+    reports assert statements that do not provide a detail message.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
@@ -34,6 +36,7 @@ This is a {{ site.pmd.release_type }} release.
 * java
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java\] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
 * java-bestpractices
+    * [#2949](https://github.com/pmd/pmd/issues/2949): \[java\] New rule: AssertWithoutMessage
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java\] UnusedAssignment: a lambda parameter overwritten before it is read is not reported 
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java\] MethodReturnsInternalArray: document that private methods are not checked 
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: i++ in a do-while condition reported as never used, unlike in a while

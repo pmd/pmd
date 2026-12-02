@@ -155,12 +155,12 @@ public class FooTest {
         </example>
     </rule>
 
-    <rule name="AssertWithoutStackTraceMessage"
+    <rule name="AssertWithoutMessage"
           language="java"
           since="7.31.0"
           message="Assert statements should include a detail message."
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
-          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#assertwithoutstacktracemessage">
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#assertwithoutmessage">
         <description>
             Assert statements should provide a detail message (the second form of `assert`) so assertion failures
             include useful context in stack traces.
