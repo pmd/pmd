@@ -64,6 +64,12 @@ This is a {{ site.pmd.release_type }} release.
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 
 ### 🚨️ API Changes
+#### Deprecations
+* core
+    * {% jdoc !!core::renderers.Renderer#flush() %} has been renamed to {% jdoc core::renderers.Renderer#close() %}.
+      The old name has been deprecated and will remain available until PMD 8.
+    * {% jdoc !!core::renderers.AbstractRenderer#flush() %} has been renamed to {% jdoc core::renderers.AbstractRenderer#close() %}.
+      The old name has been deprecated and will remain available until PMD 8.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
