@@ -663,4 +663,167 @@ class ExtraSideEffect {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Filtered copy: foreach loop without braces, if without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedForeachIf {
+    List<String> filter(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (String value : values)
+            if (value.isEmpty())
+                result.add(value);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Filtered copy: for loop without braces, if without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedForIf {
+    List<String> filter(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (int i = 0; i < values.length; i++)
+            if (values[i].isEmpty())
+                result.add(values[i]);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Filtered copy: loop without braces, add in else branch without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedElse {
+    List<String> filter(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (String value : values)
+            if (value.isEmpty())
+                System.out.println("skipped");
+            else
+                result.add(value);
+        return result;
+    }
+    List<String> filterIndexed(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (int i = 0; i < values.length; i++)
+            if (values[i].isEmpty())
+                System.out.println("skipped");
+            else
+                result.add(values[i]);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>No copy: loop without braces whose body is a nested while without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedNestedWhile {
+    List<String> repeat(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (String value : values)
+            while (result.size() % times != 0)
+                result.add(value);
+        return result;
+    }
+    List<String> repeatIndexed(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length; i++)
+            while (result.size() % times != 0)
+                result.add(values[i]);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>No copy: loop without braces whose body is a nested do-while without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedNestedDoWhile {
+    List<String> repeat(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (String value : values)
+            do result.add(value); while (result.size() % times != 0);
+        return result;
+    }
+    List<String> repeatIndexed(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length; i++)
+            do result.add(values[i]); while (result.size() % times != 0);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>No copy: loop without braces whose body is a nested for/foreach without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedNestedFor {
+    List<String> repeat(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (String value : values)
+            for (int j = 0; j < times; j++)
+                result.add(value);
+        return result;
+    }
+    List<String> repeatIndexed(String[] values, int times) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length; i++)
+            for (int j = 0; j < times; j++)
+                result.add(values[i]);
+        return result;
+    }
+    List<String> cross(String[] values) {
+        List<String> result = new ArrayList<>();
+        for (String outer : values)
+            for (String inner : values)
+                result.add(outer);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code disabled="true">
+        <description>False negative: plain copy with a loop body without braces</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>7,13</expected-linenumbers>
+        <code><![CDATA[
+import java.util.ArrayList;
+import java.util.List;
+class UnbracedCopy {
+    List<String> copy(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (String value : values)
+            result.add(value);
+        return result;
+    }
+    List<String> copyIndexed(String[] values) {
+        List<String> result = new ArrayList<>(values.length);
+        for (int i = 0; i < values.length; i++)
+            result.add(values[i]);
+        return result;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
