@@ -130,7 +130,7 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
     static boolean isLambdaLoop(ASTLambdaExpression lambda) {
         JavaNode node = lambda;
         if (node.getParent() instanceof ASTCastExpression) {
-            node = (JavaNode) node.getParent();
+            node = node.getParent();
         }
         JavaNode argumentList = node.getParent();
         if (argumentList instanceof ASTArgumentList && argumentList.getParent() instanceof ASTMethodCall) {
