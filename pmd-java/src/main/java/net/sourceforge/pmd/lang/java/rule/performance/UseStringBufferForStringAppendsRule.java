@@ -16,7 +16,6 @@ import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
-import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
@@ -115,28 +114,15 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
     }
 
     private static boolean isWithinLoop(Node name) {
-        for (Node ancestor : name.ancestors()) {
-            if (ancestor instanceof ASTLoopStatement) {
-                return true;
-            } else if (ancestor instanceof ASTLambdaExpression && isLambdaLoop((ASTLambdaExpression) ancestor)) {
-                return true;
-            } else if (ancestor instanceof ASTBodyDeclaration) {
-                return false;
-            }
-        }
-        return false;
+        return name.ancestors()
+                .takeWhile(n -> !(n instanceof ASTBodyDeclaration))
+                .any(n -> n instanceof ASTLoopStatement
+                        || n instanceof ASTLambdaExpression && isLambdaLoop((ASTLambdaExpression) n));
     }
 
     private static boolean isLambdaLoop(ASTLambdaExpression lambda) {
-        JavaNode node = lambda;
-        if (node.getParent() instanceof ASTCastExpression) {
-            node = node.getParent();
-        }
-        JavaNode argumentList = node.getParent();
-        if (argumentList instanceof ASTArgumentList && argumentList.getParent() instanceof ASTMethodCall) {
-            return LOOP_METHOD_MATCHER.anyMatch(argumentList.getParent());
-        }
-        return false;
+        JavaNode arg = lambda.getParent() instanceof ASTCastExpression ? lambda.getParent() : lambda;
+        return arg.getParent() instanceof ASTArgumentList
+                && LOOP_METHOD_MATCHER.anyMatch(arg.getParent().getParent());
     }
 }
-
