@@ -699,9 +699,12 @@ for $loop in
       [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
   )
 return $loop/*[last()][not(IfStatement)]
-  /descendant::ExpressionStatement
+  /descendant-or-self::ExpressionStatement
   [ancestor::*[not(self::Block)][1] is $loop]
   [parent::Block[parent::* is $loop]
+   (: Every block between the loop and the statement must contain only this statement.
+      A loop body without braces has no such block: "every" over the empty sequence
+      is true, so it is matched as well. :)
    or (every $block in ancestor::Block[ancestor::*[not(self::Block)][1] is $loop]
        satisfies count($block/*) = 1)]
   /MethodCall

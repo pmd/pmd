@@ -803,7 +803,7 @@ class UnbracedNestedFor {
 }
         ]]></code>
     </test-code>
-    <test-code disabled="true">
+    <test-code>
         <description>False negative: plain copy with a loop body without braces</description>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>7,13</expected-linenumbers>
