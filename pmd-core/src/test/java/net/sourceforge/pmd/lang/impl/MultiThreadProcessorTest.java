@@ -145,7 +145,6 @@ class MultiThreadProcessorTest extends AbstractPMDProcessorTest {
     }
 
     private static void assertNoPmdThreadAlive() throws InterruptedException {
-        // The pool threads exit shortly after the executor has been shut down
         List<Thread> pmdThreads = new ArrayList<>();
         for (Thread thread : Thread.getAllStackTraces().keySet()) {
             if (thread.getName().startsWith("PmdThread")) {
@@ -153,6 +152,11 @@ class MultiThreadProcessorTest extends AbstractPMDProcessorTest {
             }
         }
         for (Thread thread : pmdThreads) {
+            // MultiThreadProcessor#close waits with awaitTermination, but that returns
+            // when the worker threads have left their run loop: a thread can still be
+            // alive for a short moment. Joining avoids a flaky failure here. It returns
+            // immediately if the thread is already dead and only waits the full time
+            // if the executor was never shut down, i.e. if an analysis wasn't joined.
             thread.join(5000);
             assertFalse(thread.isAlive(), "Analysis thread is still running: " + thread.getName());
         }
