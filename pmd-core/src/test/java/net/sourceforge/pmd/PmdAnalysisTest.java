@@ -243,11 +243,24 @@ class PmdAnalysisTest {
 
     @Test
     void failureWhileClosingListenersShouldNotHideAnalysisError() {
+        assertCloseFailureIsSuppressed(new IOException("close failed"));
+    }
+
+    @Test
+    void errorWhileClosingListenersShouldNotHideAnalysisError() {
+        // e.g. the AssertionError of DeterministicOutputListenerWrapper, when not all files were processed
+        assertCloseFailureIsSuppressed(new AssertionError("Closed listener but not all files have been processed"));
+    }
+
+    /**
+     * The analysis fails with an Error and closing the listeners fails with {@code closeFailure}.
+     * The Error of the analysis must be thrown, with {@code closeFailure} added as suppressed.
+     */
+    private static void assertCloseFailureIsSuppressed(Throwable closeFailure) {
         PMDConfiguration config = new PMDConfiguration();
         config.setThreads(0);
         config.setIgnoreIncrementalAnalysis(true);
         config.setReporter(PmdReporter.quiet());
-        IOException closeException = new IOException("close failed");
 
         Error error = assertThrows(Error.class, () -> {
             try (PmdAnalysis pmd = PmdAnalysis.create(config)) {
@@ -258,6 +271,8 @@ class PmdAnalysisTest {
                     }
                 }));
                 pmd.addListener(new GlobalAnalysisListener() {
+                    private boolean closed;
+
                     @Override
                     public FileAnalysisListener startFileAnalysis(TextFile file) {
                         return FileAnalysisListener.noop();
@@ -265,7 +280,15 @@ class PmdAnalysisTest {
 
                     @Override
                     public void close() throws Exception {
-                        throw closeException;
+                        // PmdAnalysis#close() closes the listeners again: fail only once
+                        if (closed) {
+                            return;
+                        }
+                        closed = true;
+                        if (closeFailure instanceof Error) {
+                            throw (Error) closeFailure;
+                        }
+                        throw (Exception) closeFailure;
                     }
                 });
                 pmd.files().addSourceFile(FileId.fromPathLikeString("fname1.dummy"), "some source");
@@ -274,7 +297,7 @@ class PmdAnalysisTest {
         });
 
         assertEquals("analysis error", error.getMessage());
-        assertArrayEquals(new Throwable[] {closeException}, error.getSuppressed());
+        assertArrayEquals(new Throwable[] {closeFailure}, error.getSuppressed());
     }
 
     private static class FakeJvmLanguageModule extends DummyLanguageModule {
