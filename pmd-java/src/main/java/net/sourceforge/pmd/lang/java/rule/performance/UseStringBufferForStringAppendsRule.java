@@ -53,7 +53,9 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
     @Override
     public Object visit(ASTVariableId node, Object data) {
         RuleContext ctx = (RuleContext) data;
-        if (!TypeTestUtil.isA(String.class, node) || node.isForeachVariable()) {
+        if (!TypeTestUtil.isA(String.class, node)
+                || node.isForeachVariable()
+                || node.isLambdaParameter() && isLambdaLoop(node.ancestors(ASTLambdaExpression.class).firstOrThrow())) {
             return null;
         }
 

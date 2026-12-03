@@ -958,4 +958,24 @@ public class Probe {
 }
 ]]></code>
     </test-code>
+    
+    <test-code>
+        <description>no violation: reassigned lambda parameter in forEach</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Map;
+
+public class Foo {
+    void flatten(Map<String, Object> source, String path) {
+        source.forEach((key, value) -> {
+            if (path != null) {
+                key = path + "." + key;
+            }
+            use(key, value);
+        });
+    }
+    void use(String key, Object value) { }
+}
+]]></code>
+    </test-code>
 </test-data>
