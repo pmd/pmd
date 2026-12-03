@@ -29,6 +29,11 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+*   The new Java rule {% rule java/bestpractices/ReplaceOptionalGet %}
+    reports usages of `Optional#get()`, since the method is not transparent about possibly throwing exceptions.
+    Such usages should be either replaced by the more explicit `Optional#orElseThrow()`, or refactored using 
+    safer APIs such as `Optional#ifPresent()`. The rule can be configured to report only usages not guarded by
+    `Optional#isPresent()` (default behavior) or all usages.
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
@@ -46,6 +51,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
 * java
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
+    * [#2719](https://github.com/pmd/pmd/issues/2719) \[java] Use Optional.orElseThrow() instead of Optional.get() on Java 10+
 * java-bestpractices
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
