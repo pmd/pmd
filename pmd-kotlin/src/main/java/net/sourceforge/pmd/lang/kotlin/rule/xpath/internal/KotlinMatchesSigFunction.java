@@ -160,7 +160,7 @@ public final class KotlinMatchesSigFunction extends BaseKotlinXPathFunction {
             }
 
             for (CallSiteAst call : sites) {
-                boolean callSiteMatch = matchesCallSite(call, beginLine, beginCol, endCol, singleLine,
+                boolean callSiteMatch = matchesCallSite(call, beginLine, beginCol, endLine, endCol, singleLine,
                         suffixBeginLines, nestedRanges);
                 boolean sigMatch = callSiteMatch && SignatureMatcherKt.matchesSigPolymorphic(call, sig, ctx::isSubtypeOf);
                 if (sigMatch) {
@@ -171,7 +171,7 @@ public final class KotlinMatchesSigFunction extends BaseKotlinXPathFunction {
         }
 
         private static boolean matchesCallSite(CallSiteAst call,
-                                               int beginLine, int beginCol, int endCol,
+                                               int beginLine, int beginCol, int endLine, int endCol,
                                                boolean singleLine,
                                                Set<Integer> suffixBeginLines,
                                                List<int[]> nestedRanges) {
@@ -197,7 +197,22 @@ public final class KotlinMatchesSigFunction extends BaseKotlinXPathFunction {
                 return true;
             }
             // Multi-line: restrict to lines where a direct PostfixUnarySuffix starts.
-            return suffixBeginLines != null && suffixBeginLines.contains(call.getLine());
+            if (suffixBeginLines == null || !suffixBeginLines.contains(call.getLine())) {
+                return false;
+            }
+            // The call site must lie within the node: on the first line, a call site that
+            // starts before the node belongs to something else on that line, e.g. the
+            // condition of an 'if (a(Date())) throw Foo(\n...\n)' without braces.
+            if (call.getLine() == beginLine && call.getColumn() < beginCol) {
+                return false;
+            }
+            // Likewise for a call site that ends after the node, if the call site records its end.
+            if (call.getEndLine() > 0
+                    && (call.getEndLine() > endLine
+                    || call.getEndLine() == endLine && call.getEndColumn() > endCol)) {
+                return false;
+            }
+            return true;
         }
     }
 }
