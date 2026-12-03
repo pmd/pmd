@@ -2078,7 +2078,7 @@ public final class TypeOps {
     }
 
     /**
-     * @deprecated Since 7.30.0. PMD does not use this method anymore.
+     * @deprecated Since 7.31.0. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with {@code staticOnly} it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {@link ASTMethodCall#getMethodType()}. There is no replacement.
      */
     @Deprecated
     public static List<JMethodSig> getMethodsOf(JTypeMirror type, String name, boolean staticOnly, @NonNull JClassSymbol enclosing) {

@@ -102,7 +102,7 @@ This is a {{ site.pmd.release_type }} release.
     * {% jdoc go::lang.go.ast.GolangLexer %} has been deprecated. The class is an implementation detail and should have never been part of the public API.
 * java
     * {% jdoc !!java::lang.java.types.TypeOps#getMethodsOf(java::lang.java.types.JTypeMirror,java.lang.String,boolean,java::lang.java.symbols.JClassSymbol) %}
-      has been deprecated. PMD does not use it anymore.
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
 * javascript
     * {% jdoc javascript::lang.typescript.ast.TypeScriptLexer %} has been deprecated. The class is an implementation detail and should have never been part of the public API.
 * julia

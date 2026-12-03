@@ -759,7 +759,7 @@ class Scratch {
 
             class Foo implements J {
                 void t(Integer value) {
-                    K.s(value);
+                    K.s(value); // javac: cannot find symbol
                 }
             }
             """.trimIndent()
