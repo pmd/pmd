@@ -47,7 +47,6 @@ import net.sourceforge.pmd.lang.java.symbols.JClassSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFormalParamSymbol;
-import net.sourceforge.pmd.lang.java.symbols.JMethodSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.types.JClassType;
 import net.sourceforge.pmd.lang.java.types.JMethodSig;
@@ -90,7 +89,7 @@ public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
         }
 
         DataflowResult dataflow = DataflowPass.getDataflowResult(method.getRoot());
-        InternalArrayEscapeAnalysis analysis = new InternalArrayEscapeAnalysis(
+        ReturnedArrayFieldAnalysis analysis = new ReturnedArrayFieldAnalysis(
             dataflow, method.getEnclosingType().getSymbol());
 
         for (ASTReturnStatement returnStmt : method.descendants(ASTReturnStatement.class)) {
@@ -156,25 +155,12 @@ public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
             || TypeTestUtil.isExactlyA(Class.class, type);
     }
 
-    private static boolean isFreshArrayProducer(ASTMethodCall call) {
-        String name = call.getMethodName();
-        if ("clone".equals(name)) {
-            ASTExpression qualifier = call.getQualifier();
-            return qualifier != null
-                && qualifier.getTypeMirror().isArray()
-                && ASTList.sizeOrZero(call.getArguments()) == 0
-                && call.getTypeMirror().isArray();
-        }
-        return ("copyOf".equals(name) || "copyOfRange".equals(name))
-            && TypeTestUtil.isDeclaredInClass(java.util.Arrays.class, call.getMethodType());
-    }
-
-    private static final class InternalArrayEscapeAnalysis {
+    private static final class ReturnedArrayFieldAnalysis {
 
         private final DataflowResult dataflow;
         private final JClassSymbol rootClass;
 
-        private InternalArrayEscapeAnalysis(DataflowResult dataflow, JClassSymbol rootClass) {
+        private ReturnedArrayFieldAnalysis(DataflowResult dataflow, JClassSymbol rootClass) {
             this.dataflow = dataflow;
             this.rootClass = rootClass;
         }
@@ -272,41 +258,16 @@ public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
 
         private @Nullable ASTNamedReferenceExpr fromMethodCall(ASTMethodCall call,
                                                                 AnalysisContext context) {
-            if (isFreshArrayProducer(call)) {
+            if (ArrayRuleUtil.shallowCopySource(call) != null) {
                 return null;
             }
 
-            ASTMethodDeclaration helper = getSummarizableHelper(call);
-            if (helper != null) {
+            ASTMethodDeclaration helper = ArrayRuleUtil.getSummarizableHelper(call, rootClass);
+            if (helper != null
+                && (call.getMethodType().getSymbol().isStatic() || JavaAstUtils.isCallOnThisInstance(call).isTrue())) {
                 return summarizeHelper(call, helper, context);
             }
             return fromGenericSignature(call, call.getQualifier(), context);
-        }
-
-        private @Nullable ASTMethodDeclaration getSummarizableHelper(ASTMethodCall call) {
-            OverloadSelectionResult overload = call.getOverloadSelectionInfo();
-            if (overload.isFailed()) {
-                return null;
-            }
-
-            JExecutableSymbol executable = overload.getMethodType().getSymbol();
-            if (!(executable instanceof JMethodSymbol)
-                || !rootClass.equals(executable.getEnclosingClass())) {
-                return null;
-            }
-
-            int modifiers = executable.getModifiers();
-            boolean exactDispatch = executable.isStatic()
-                || Modifier.isPrivate(modifiers)
-                || Modifier.isFinal(modifiers)
-                || rootClass.isFinal();
-            if (!exactDispatch
-                || !executable.isStatic() && !JavaAstUtils.isCallOnThisInstance(call).isTrue()) {
-                return null;
-            }
-
-            ASTMethodDeclaration declaration = ((JMethodSymbol) executable).tryGetNode();
-            return declaration != null && declaration.getBody() != null ? declaration : null;
         }
 
         private @Nullable ASTNamedReferenceExpr summarizeHelper(ASTMethodCall call,
