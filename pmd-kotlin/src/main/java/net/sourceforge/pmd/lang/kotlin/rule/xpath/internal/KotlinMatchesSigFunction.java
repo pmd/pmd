@@ -207,12 +207,9 @@ public final class KotlinMatchesSigFunction extends BaseKotlinXPathFunction {
                 return false;
             }
             // Likewise for a call site that ends after the node, if the call site records its end.
-            if (call.getEndLine() > 0
-                    && (call.getEndLine() > endLine
-                    || call.getEndLine() == endLine && call.getEndColumn() > endCol)) {
-                return false;
-            }
-            return true;
+            return call.getEndLine() <= 0
+                    || call.getEndLine() < endLine
+                    || call.getEndLine() == endLine && call.getEndColumn() <= endCol;
         }
     }
 }
