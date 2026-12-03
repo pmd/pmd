@@ -682,37 +682,22 @@ You must use `new ArrayList<>(Arrays.asList(...))` if that is inconvenient for y
             <property name="xpath">
                 <value>
 <![CDATA[
-(
-for $loop in //ForStatement
-  [ForInit
-    [LocalVariableDeclaration
-      [PrimitiveType[@Kind = 'int']]
-      [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
-    ]
-  ]
-  [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
-  [ForUpdate
-    [StatementExpressionList
-      [UnaryExpression[@Operator = '++']
-       | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
-    ]
-  ]
-return $loop/*[last()][not(IfStatement)]
-  /descendant::ExpressionStatement
-  [ancestor::*[not(self::Block)][1] is $loop]
-  [parent::Block[parent::* is $loop]
-   or (every $block in ancestor::Block[ancestor::*[not(self::Block)][1] is $loop]
-       satisfies count($block/*) = 1)]
-  /MethodCall
-    [pmd-java:matchesSig('java.util.List#add(_)')]
-    [ArgumentList/ArrayAccess
-      [VariableAccess[@Name = $loop/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
-    ]
-)
-|
-(
-for $loop in //ForeachStatement
-  [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+for $loop in
+  (
+    //ForStatement
+      [ForInit/LocalVariableDeclaration
+          [PrimitiveType[@Kind = 'int']]
+          [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
+      ]
+      [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+      [ForUpdate/StatementExpressionList
+          [UnaryExpression[@Operator = '++']
+           | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
+      ]
+    |
+    //ForeachStatement
+      [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+  )
 return $loop/*[last()][not(IfStatement)]
   /descendant::ExpressionStatement
   [ancestor::*[not(self::Block)][1] is $loop]
@@ -722,9 +707,10 @@ return $loop/*[last()][not(IfStatement)]
   /MethodCall
     [pmd-java:matchesSig('java.util.List#add(_)')]
     [ArgumentList
-      [VariableAccess[@Name = $loop/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
+      [ArrayAccess/VariableAccess[@Name = $loop/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+       | VariableAccess[@Name = $loop/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+      ]
     ]
-)
 ]]>
                 </value>
             </property>
