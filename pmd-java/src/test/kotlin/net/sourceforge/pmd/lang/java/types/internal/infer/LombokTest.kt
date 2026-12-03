@@ -491,6 +491,30 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
         }
     }
 
+    parserTest("#5794 Lombok builder referenced in an annotation of the class, with an unresolved superinterface") {
+        val acu = parser.parse(
+            """
+            import com.example.vehicle.Odometer;
+            import lombok.Builder;
+            import lombok.Value;
+            import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
+
+            @Value
+            @Builder(toBuilder = true)
+            @DynamoDbImmutable(builder = PersistentOdometer.PersistentOdometerBuilder.class)
+            public class PersistentOdometer implements Odometer {
+                String unit;
+                Integer value;
+            }
+            """.trimIndent()
+        )
+
+        acu.withTypeDsl {
+            val odometer = acu.typeDeclarations().firstOrThrow().superInterfaceTypeNodes.firstOrThrow()
+            odometer.typeMirror.symbol!!.isUnresolved shouldBe true
+        }
+    }
+
     parserTestContainer("Lombok @Builder annotation on a class") {
         val code =
             """
@@ -699,4 +723,5 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
             }
         }
     }
+
 })
