@@ -4,6 +4,9 @@
 
 package net.sourceforge.pmd.lang.apex.ast;
 
+import net.sourceforge.pmd.lang.document.FileLocation;
+
+import com.google.summit.ast.SourceLocation;
 import com.google.summit.ast.declaration.TypeDeclaration;
 
 abstract class BaseApexClass<T extends TypeDeclaration> extends AbstractApexNode.Single<T> implements ASTUserClassOrInterface<T> {
@@ -27,6 +30,19 @@ abstract class BaseApexClass<T extends TypeDeclaration> extends AbstractApexNode
     @Override
     public String getSimpleName() {
         return node.getId().getString();
+    }
+
+    /**
+     * Only the name of the type is reported, not its body.
+     */
+    @Override
+    public FileLocation getReportLocation() {
+        SourceLocation idLocation = node.getId().getSourceLocation();
+        if (idLocation.isUnknown()) {
+            return super.getReportLocation();
+        }
+
+        return fromSourceLocation(getAstInfo().getTextDocument(), idLocation);
     }
 
     @Override
