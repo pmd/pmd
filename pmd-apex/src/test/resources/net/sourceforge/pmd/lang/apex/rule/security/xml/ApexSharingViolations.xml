@@ -183,4 +183,24 @@ public with sharing class Outer {
 }
      ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#5511 Report only the name of an inner class without modifiers</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1-1,6-6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void violateSharing() {
+        List<Account> accounts = [SELECT Id, Name FROM Account];
+    }
+
+    class Inner
+    {
+        public void violateSharing() {
+            List<Account> accounts = [SELECT Id, Name FROM Account];
+        }
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
