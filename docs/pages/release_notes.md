@@ -44,6 +44,7 @@ This is a {{ site.pmd.release_type }} release.
 * apex-security
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
+    * [#6388](https://github.com/pmd/pmd/issues/6388): \[apex] ApexSOQLInjection: False negative when using placeholders via String.replace
 * java
     * [#7152](https://github.com/pmd/pmd/issues/7152): \[java] Type-name-qualified invocation filters out instance methods before overload resolution
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
