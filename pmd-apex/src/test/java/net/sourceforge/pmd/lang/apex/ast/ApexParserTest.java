@@ -79,8 +79,8 @@ class ApexParserTest extends ApexParserTestBase {
         
         // identifier: "SimpleClass"
         assertEquals("SimpleClass", classNode.getSimpleName());
-        // Class location starts at the "class" keyword. (It excludes modifiers.)
-        assertPosition(classNode, 1, 8, 6, 2);
+        // The reported location of a class is only its identifier, not its body.
+        assertPosition(classNode, 1, 14, 1, 25);
         // "public" modifier for class
         assertPosition(classNode.getChild(0), 1, 1, 1, 7);
 
@@ -200,8 +200,8 @@ class ApexParserTest extends ApexParserTestBase {
 
         ASTUserClassOrInterface<?> classNode = rootNode.getMainNode();
         assertEquals("InnerClassLocations", classNode.getSimpleName());
-        // Class location starts at the "class" keyword. (It excludes any modifiers.)                                                                                                             
-        assertPosition(classNode, 1, 8, 16, 2);
+        // The reported location of a class is only its identifier
+        assertPosition(classNode, 1, 14, 1, 33);
 
         List<ASTUserClass> classes = classNode.descendants(ASTUserClass.class).toList();
         assertEquals(2, classes.size());
@@ -212,10 +212,10 @@ class ApexParserTest extends ApexParserTestBase {
         assertPosition(methods.get(0), 4, 21, 4, 22);
 
         // Position of the first inner class is its identifier
-        assertPosition(classes.get(0), 3, 12, 8, 6);
+        assertPosition(classes.get(0), 3, 18, 3, 22);
 
         assertEquals("bar2", classes.get(1).getSimpleName());
-        assertPosition(classes.get(1), 10, 12, 15, 6);
+        assertPosition(classes.get(1), 10, 18, 10, 22);
     }
 
     // TEST HELPER
