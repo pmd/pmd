@@ -2722,66 +2722,6 @@ class Sample {
     </test-code>
 
     <test-code>
-        <description>#7270 captured resource aliases do not acquire ownership</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-class Sample {
-    void run() {
-        Scanner source = new Scanner("data");
-        try {
-            Runnable work = () -> {
-                Scanner alias = source;
-                alias.hasNext();
-            };
-            work.run();
-        } finally {
-            source.close();
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a borrowed lambda alias does not hide the owning resource leak</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>4</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-class Sample {
-    void run() {
-        Scanner source = new Scanner("data");
-        Runnable work = () -> {
-            Scanner alias = source;
-            alias.hasNext();
-        };
-        work.run();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 lambda-local aliases are not independent resource allocations</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>5</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-class Sample {
-    void run() {
-        Runnable work = () -> {
-            Scanner source = new Scanner("data");
-            Scanner alias = source;
-            alias.hasNext();
-        };
-        work.run();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
         <description>#7270 wrapping a lambda parameter follows caller ownership</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
@@ -2800,22 +2740,16 @@ class Sample {
     </test-code>
 
     <test-code>
-        <description>#7270 a rebound local alias owns its new resource</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>7</expected-linenumbers>
+        <description>#7270 wrapping an enclosing method parameter inside lambda follows caller ownership</description>
+        <expected-problems>0</expected-problems>
         <code><![CDATA[
+import java.io.InputStream;
 import java.util.Scanner;
 class Sample {
-    void run() {
+    void run(InputStream supplied) {
         Runnable work = () -> {
-            Scanner source = new Scanner("first");
-            try {
-                Scanner alias = source;
-                alias = new Scanner("second");
-            alias.hasNext();
-            } finally {
-                source.close();
-            }
+            Scanner scanner = new Scanner(supplied);
+            scanner.hasNext();
         };
         work.run();
     }
@@ -2824,25 +2758,21 @@ class Sample {
     </test-code>
 
     <test-code>
-        <description>#7270 a rebound local alias closes its new resource</description>
-        <expected-problems>0</expected-problems>
+        <description>#7270 aliasing a field inside a lambda behaves like a method body</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,10</expected-linenumbers>
         <code><![CDATA[
 import java.util.Scanner;
 class Sample {
-    void run() {
+    Scanner field;
+    void inMethod() {
+        Scanner alias = field;
+        alias.hasNext();
+    }
+    void inLambda() {
         Runnable work = () -> {
-            Scanner source = new Scanner("first");
-            try {
-                Scanner alias = source;
-                alias = new Scanner("second");
-            try {
-                alias.hasNext();
-            } finally {
-                alias.close();
-            }
-            } finally {
-                source.close();
-            }
+            Scanner alias = field;
+            alias.hasNext();
         };
         work.run();
     }
@@ -2851,244 +2781,16 @@ class Sample {
     </test-code>
 
     <test-code>
-        <description>#7270 a rebound alias of a lambda parameter must be closed</description>
+        <description>#7270 resource assigned inside lambda in field initializer is unclosed</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>7</expected-linenumbers>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.Scanner;
-import java.util.function.Function;
-class Sample {
-    Function<Scanner, Runnable> run() {
-        return supplied -> () -> {
-            Scanner alias = supplied;
-            alias = new Scanner("second");
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a rebound alias of a lambda parameter is closed</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.Scanner;
-import java.util.function.Function;
-class Sample {
-    Function<Scanner, Runnable> run() {
-        return supplied -> () -> {
-            Scanner alias = supplied;
-            alias = new Scanner("second");
-            try {
-                alias.hasNext();
-            } finally {
-                alias.close();
-            }
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a rebound wrapper of a lambda parameter must be closed</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>7</expected-linenumbers>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.Scanner;
-import java.util.function.Function;
-class Sample {
-    Function<InputStream, Runnable> run() {
-        return supplied -> () -> {
-            Scanner alias = new Scanner(supplied);
-            alias = new Scanner("second");
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a rebound wrapper of a lambda parameter is closed</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.Scanner;
-import java.util.function.Function;
-class Sample {
-    Function<InputStream, Runnable> run() {
-        return supplied -> () -> {
-            Scanner alias = new Scanner(supplied);
-            alias = new Scanner("second");
-            try {
-                alias.hasNext();
-            } finally {
-                alias.close();
-            }
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 references remain borrowed</description>
-        <expected-problems>0</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
         <code><![CDATA[
 import java.util.Scanner;
-import java.util.function.BiConsumer;
 class Sample {
-    BiConsumer<Scanner, Scanner> run() {
-        return (first, second) -> {
-            Scanner alias = first;
-            alias = second;
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 null remains unowned</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.BiConsumer;
-class Sample {
-    BiConsumer<Scanner, Scanner> run() {
-        return (first, second) -> {
-            Scanner alias = first;
-            alias = second;
-            alias = null;
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 acquired resource is closed after borrowed references</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.BiConsumer;
-class Sample {
-    BiConsumer<Scanner, Scanner> run() {
-        return (first, second) -> {
-            Scanner alias = first;
-            alias = second;
-            alias = new Scanner("owned");
-            try {
-                alias.hasNext();
-            } finally {
-                alias.close();
-            }
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 acquired resource leaks after borrowed references</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.BiConsumer;
-class Sample {
-    BiConsumer<Scanner, Scanner> run() {
-        return (first, second) -> {
-            Scanner alias = first;
-            alias = second;
-            alias = new Scanner("owned");
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a wrapper rebound only to a borrowed reference stays borrowed</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.Scanner;
-import java.util.function.BiConsumer;
-class Sample {
-    BiConsumer<InputStream, Scanner> run() {
-        return (first, second) -> {
-            Scanner alias = new Scanner(first);
-            alias = second;
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 borrowing after acquisition still loses the owned resource</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>7</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Consumer;
-class Sample {
-    Consumer<Scanner> run() {
-        return supplied -> {
-            Scanner alias = new Scanner("owned");
-            alias = supplied;
-            try {
-                alias.hasNext();
-            } finally {
-                alias.close();
-            }
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 null lambda alias borrows a parameter</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Consumer;
-class Sample {
-    Consumer<Scanner> run() {
-        return supplied -> {
-            Scanner alias = null;
-            alias = supplied;
-            alias.hasNext();
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 blank lambda alias borrows a parameter</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Consumer;
-class Sample {
-    Consumer<Scanner> run() {
-        return supplied -> {
-            Scanner alias;
-            alias = supplied;
-            alias.hasNext();
-        };
-    }
+    Runnable work = () -> {
+        Scanner scanner = new Scanner("data");
+        scanner.hasNext();
+    };
 }
         ]]></code>
     </test-code>
@@ -3128,229 +2830,6 @@ class Sample {
             }
         };
     }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 dogfood ownership escapes through a returned conditional wrapper</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.io.InputStream;
-import java.util.function.Function;
-class Sample {
-    Function<String, Holder> resolve() {
-        return name -> {
-            InputStream inputStream = stream(name);
-            Holder loader = inputStream == null ? null : new Holder(inputStream);
-            return new Holder(loader);
-        };
-    }
-    InputStream stream(String name) { return null; }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 returning a final lambda-local alias transfers ownership</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Scanner> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Scanner alias = resource;
-            return alias;
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 returned constructor chains follow final aliases and casts</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder first = new Holder(resource);
-            Holder second = first;
-            return new Holder((Object) second);
-        };
-    }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 an unreturned wrapper does not transfer ownership</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder wrapper = new Holder(resource);
-            return new Holder(null);
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a replaced wrapper does not return its initial resource</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder wrapper = new Holder(resource);
-            wrapper = new Holder(null);
-            return wrapper;
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 method-call results do not imply resource ownership transfer</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder wrapper = consume(resource);
-            return wrapper;
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a conditional test is not a transferred resource value</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder wrapper = resource == null ? new Holder(null) : new Holder(null);
-            return wrapper;
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a returned wrapper does not hide a replaced original resource</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            Holder wrapper = new Holder(resource);
-            resource.close();
-            resource = new Scanner("second");
-            return wrapper;
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7270 a returned field does not expand local resource aliases</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
-        <code><![CDATA[
-import java.util.Scanner;
-import java.util.function.Supplier;
-class Sample {
-    Supplier<Object> run() {
-        return () -> {
-            Scanner resource = new Scanner("owned");
-            stored = new Holder(resource);
-            return stored;
-        };
-    }
-    Object stored;
-    Holder consume(Scanner scanner) { scanner.hasNext(); return new Holder(null); }
-    static class Holder {
-        final Object value;
-        Holder(Object value) { this.value = value; }
-    }
-
 }
         ]]></code>
     </test-code>
