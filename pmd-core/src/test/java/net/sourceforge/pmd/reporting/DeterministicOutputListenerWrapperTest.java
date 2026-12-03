@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -219,7 +219,7 @@ class DeterministicOutputListenerWrapperTest {
 
         MyRendererSpy() {
             super("rendererspy", "description");
-            setWriter(new PrintWriter(System.out));
+            setWriter(new StringWriter());
         }
 
         @Override

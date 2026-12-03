@@ -10,6 +10,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExpressionStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
@@ -22,6 +23,7 @@ import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.types.OverloadSelectionResult;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class ConsecutiveAppendsShouldReuseRule extends AbstractJavaRule {
 
@@ -32,7 +34,8 @@ public class ConsecutiveAppendsShouldReuseRule extends AbstractJavaRule {
 
     @Override
     public Object visit(ASTExpressionStatement node, Object data) {
-        Node nextSibling = node.asStream().followingSiblings().first();
+        RuleContext ctx = (RuleContext) data;
+        Node nextSibling = getNextStatement(node);
         if (nextSibling instanceof ASTExpressionStatement) {
             @Nullable JVariableSymbol variable = getVariableAppended(node);
             if (variable != null) {
@@ -41,29 +44,46 @@ public class ConsecutiveAppendsShouldReuseRule extends AbstractJavaRule {
                         && nextVariable.equals(variable)
                         && !(node.getParent() instanceof ASTIfStatement)
                 ) {
-                    asCtx(data).addViolation(node);
+                    ctx.addViolation(node);
                 }
             }
         }
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTLocalVariableDeclaration node, Object data) {
-        Node nextSibling = node.asStream().followingSiblings().first();
+        RuleContext ctx = (RuleContext) data;
+        Node nextSibling = getNextStatement(node);
         if (nextSibling instanceof ASTExpressionStatement) {
             @Nullable JVariableSymbol nextVariable = getVariableAppended((ASTExpressionStatement) nextSibling);
             if (nextVariable != null) {
                 ASTVariableId varDecl = nextVariable.tryGetNode();
                 if (varDecl != null && node.getVarIds().any(it -> it == varDecl)
                     && isStringBuilderAppend(varDecl.getInitializer())) {
-                    asCtx(data).addViolation(node);
+                    ctx.addViolation(node);
                 }
             }
         }
-        return data;
+        return null;
     }
 
+
+    private @Nullable Node getNextStatement(Node node) {
+        Node current = node;
+        // Only cross single-statement blocks nested in another block, not control-flow boundaries.
+        while (current.getParent() instanceof ASTBlock
+                && current.getParent().getNumChildren() == 1
+                && current.getParent().getParent() instanceof ASTBlock) {
+            current = current.getParent();
+        }
+
+        Node next = current.getNextSibling();
+        while (next instanceof ASTBlock && next.getNumChildren() == 1) {
+            next = next.getChild(0);
+        }
+        return next;
+    }
 
     private @Nullable JVariableSymbol getVariableAppended(ASTExpressionStatement node) {
         ASTExpression expr = node.getExpr();

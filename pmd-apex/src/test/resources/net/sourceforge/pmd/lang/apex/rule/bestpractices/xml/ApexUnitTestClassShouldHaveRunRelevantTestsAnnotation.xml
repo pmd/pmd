@@ -136,4 +136,19 @@ private class OpportunityEOD {
         ]]>
       </code>
    </test-code>
+
+    <test-code>
+        <description>#5511 Report only the class name, not the class body</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2-2</expected-linenumbers>
+        <code><![CDATA[
+@IsTest
+private class FooTest {
+    @IsTest
+    static void test() {
+        System.assert(true);
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
