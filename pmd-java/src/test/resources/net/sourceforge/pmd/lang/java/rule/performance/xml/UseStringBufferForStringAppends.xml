@@ -939,4 +939,23 @@ public class Issue7271CustomForEach {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>anonymous class in loop</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.List;
+public class Probe {
+    private String log = "";
+    public void process(List<String> values) {
+        for (String v : values) {
+            Runnable r = new Runnable() {
+                public void run() { log += v; }
+            };
+            r.run();
+        }
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
