@@ -97,7 +97,7 @@ public abstract class AbstractRenderer extends AbstractPropertySource implements
     }
 
     /**
-     * @deprecated Since 7.31.0.
+     * @deprecated Since 7.31.0. Use {@link #close()} instead.
      */
     @Deprecated
     @Override
@@ -105,6 +105,9 @@ public abstract class AbstractRenderer extends AbstractPropertySource implements
         close();
     }
 
+    /**
+     * @since 7.31.0
+     */
     @Override
     public void close() {
         if (writer == null) {

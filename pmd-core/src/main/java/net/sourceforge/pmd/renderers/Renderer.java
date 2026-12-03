@@ -171,13 +171,16 @@ public interface Renderer extends PropertySource {
     void end() throws IOException;
 
     /**
-     * @deprecated Since 7.31.0.
+     * @deprecated Since 7.31.0. Use {@link #close()} instead.
      */
     @Deprecated
     default void flush() throws IOException {
         close();
     }
 
+    /**
+     * @since 7.31.0
+     */
     void close() throws IOException;
 
     /**
