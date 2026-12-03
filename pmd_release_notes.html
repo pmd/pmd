@@ -2095,6 +2095,7 @@ or line will show these as new violations.</li>
   </li>
   <li>java
     <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7152">#7152</a>: [java] Type-name-qualified invocation filters out instance methods before overload resolution</li>
       <li><a href="https://github.com/pmd/pmd/issues/7392">#7392</a>: [java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor</li>
     </ul>
   </li>
@@ -2143,6 +2144,12 @@ or line will show these as new violations.</li>
 The old name has been deprecated and will remain available until PMD 8.</li>
       <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#flush()"><code>AbstractRenderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#close()"><code>close</code></a>.
 The old name has been deprecated and will remain available until PMD 8.</li>
+    </ul>
+  </li>
+  <li>java
+    <ul>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/types/TypeOps.html#getMethodsOf(net.sourceforge.pmd.lang.java.types.JTypeMirror,java.lang.String,boolean,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#getMethodsOf</code></a>
+has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with <code class="language-plaintext highlighter-rouge">staticOnly</code> it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/ASTMethodCall.html#getMethodType()"><code>ASTMethodCall#getMethodType</code></a>. There is no replacement.</li>
     </ul>
   </li>
 </ul>
