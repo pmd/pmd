@@ -8,10 +8,19 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.emptyString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemErr;
 import static uk.org.webcompere.systemstubs.SystemStubs.withEnvironmentVariable;
 
@@ -21,8 +30,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -30,6 +41,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedStatic;
 
 import net.sourceforge.pmd.lang.JvmLanguagePropertyBundle;
 import net.sourceforge.pmd.lang.LanguageProcessorRegistry;
@@ -38,6 +50,7 @@ import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.lang.java.JavaLanguageModule;
 import net.sourceforge.pmd.lang.java.symbols.JClassSymbol;
 import net.sourceforge.pmd.lang.java.types.TypeSystem;
+import net.sourceforge.pmd.util.AuxClasspathLoader;
 import net.sourceforge.pmd.util.CollectionUtil;
 import net.sourceforge.pmd.util.internal.AuxClasspathUtil;
 import net.sourceforge.pmd.util.log.PmdReporter;
@@ -212,6 +225,95 @@ class JavaLanguageProcessorTest {
         }
 
         assertThat(classLoader.getOpenResources(), is(empty()));
+    }
+
+    /**
+     * Same as {@link #closeShouldCloseStreamsOfClassesThatWereNeverParsed()}, but the classes
+     * are found via the aux classpath property, i.e. by the {@link AuxClasspathLoader}.
+     * The streams handed out by the loader are tracked with a spy, so that this works on every platform.
+     */
+    @Test
+    void closeShouldCloseStreamsFromAuxClasspathLoaderThatWereNeverParsed() throws Exception {
+        List<TrackedStream> streams = new CopyOnWriteArrayList<>();
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        // only the platform classpath (jrt-fs), which is added automatically
+        properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, "");
+        properties.setProperty(JavaLanguageProperties.DISABLE_AUX_CLASSPATH_WARNINGS, true);
+
+        try (MockedStatic<AuxClasspathLoader> loader = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
+            loader.when(() -> AuxClasspathLoader.create(anyString(), any())).thenAnswer(creation -> {
+                AuxClasspathLoader spyLoader = spy((AuxClasspathLoader) creation.callRealMethod());
+                doAnswer(lookup -> {
+                    InputStream stream = (InputStream) lookup.callRealMethod();
+                    if (stream == null) {
+                        return null;
+                    }
+                    TrackedStream tracked = new TrackedStream(lookup.getArgument(0), stream);
+                    streams.add(tracked);
+                    return tracked;
+                }).when(spyLoader).findResource(anyString());
+                return spyLoader;
+            });
+
+            try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+                TypeSystem ts = processor.getTypeSystem();
+                // only looked up, never parsed: the stream stays open until the processor is closed
+                assertNotNull(ts.getClassSymbol("java.util.ArrayList"));
+                assertNotNull(ts.getClassSymbol("java.util.HashMap"));
+            }
+        }
+
+        assertThat(streams, is(not(empty())));
+        assertThat(streams.stream().filter(s -> !s.closed).map(s -> s.name).collect(Collectors.toList()), is(empty()));
+    }
+
+    /**
+     * Same as above, but with a class file on the aux classpath and without mocks.
+     *
+     * <p>This can only be verified where the open files of the process can be listed,
+     * i.e. on Linux. On Windows, deleting the file would succeed even if it was still open,
+     * because the JDK opens files with {@code FILE_SHARE_DELETE}.
+     */
+    @Test
+    void closeShouldCloseClassFilesFromAuxClasspathThatWereNeverParsed() throws Exception {
+        Path procFd = Paths.get("/proc/self/fd");
+        assumeTrue(Files.isDirectory(procFd), "needs /proc/self/fd to find out about open files");
+
+        Class<?> someClass = JavaLanguageProcessorTest.class;
+        Path classFile = tempDir.resolve(someClass.getName().replace('.', '/') + ".class");
+        Files.createDirectories(classFile.getParent());
+        try (InputStream in = someClass.getResourceAsStream(someClass.getSimpleName() + ".class")) {
+            Files.copy(in, classFile);
+        }
+
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        // the platform classpath is added automatically
+        properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, tempDir.toString());
+        properties.setProperty(JavaLanguageProperties.DISABLE_AUX_CLASSPATH_WARNINGS, true);
+
+        try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+            // only looked up, never parsed: the stream stays open until the processor is closed
+            assertNotNull(processor.getTypeSystem().getClassSymbol(someClass.getName()));
+            assertThat(listOpenFiles(procFd), hasItem(classFile.toRealPath()));
+        }
+
+        assertThat(listOpenFiles(procFd), not(hasItem(classFile.toRealPath())));
+    }
+
+    private static List<Path> listOpenFiles(Path procFd) throws IOException {
+        List<Path> openFiles = new ArrayList<>();
+        try (DirectoryStream<Path> fds = Files.newDirectoryStream(procFd)) {
+            for (Path fd : fds) {
+                try {
+                    openFiles.add(Files.readSymbolicLink(fd));
+                } catch (IOException e) {
+                    // the file descriptor was closed in the meantime, e.g. the one of this directory stream
+                }
+            }
+        }
+        return openFiles;
     }
 
     private void assertPlatformClassesFound(String auxClasspath) throws Exception {

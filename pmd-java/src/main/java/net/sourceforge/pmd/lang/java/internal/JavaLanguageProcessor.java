@@ -25,6 +25,7 @@ import net.sourceforge.pmd.lang.java.rule.xpath.internal.GetModifiersFun;
 import net.sourceforge.pmd.lang.java.rule.xpath.internal.MatchesSignatureFunction;
 import net.sourceforge.pmd.lang.java.rule.xpath.internal.MetricFunction;
 import net.sourceforge.pmd.lang.java.rule.xpath.internal.NodeIsFunction;
+import net.sourceforge.pmd.lang.java.types.InternalApiBridge;
 import net.sourceforge.pmd.lang.java.types.TypeSystem;
 import net.sourceforge.pmd.lang.java.types.internal.infer.TypeInferenceLogger;
 import net.sourceforge.pmd.lang.java.types.internal.infer.TypeInferenceLogger.SimpleLogger;
@@ -174,7 +175,7 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
     public void close() throws Exception {
         this.typeSystem.logStats();
         // a type system set via setTypeSystem is shared with others, so it must stay usable
-        this.ownTypeSystem.close();
+        InternalApiBridge.closeTypeSystem(ownTypeSystem);
         if (this.auxClasspathLoader != null) {
             this.auxClasspathLoader.close();
         }

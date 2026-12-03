@@ -778,7 +778,7 @@ public final class TypeSystem {
      * Called at the end of the analysis to release any resource the
      * bootstrap symbol resolver may still be holding open.
      */
-    public void close() {
+    void close() {
         resolver.close();
     }
 
