@@ -45,6 +45,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
 * java
+    * [#7152](https://github.com/pmd/pmd/issues/7152): \[java] Type-name-qualified invocation filters out instance methods before overload resolution
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
 * java-bestpractices
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
@@ -71,6 +72,9 @@ This is a {{ site.pmd.release_type }} release.
       The old name has been deprecated and will remain available until PMD 8.
     * {% jdoc !!core::renderers.AbstractRenderer#flush() %} has been renamed to {% jdoc core::renderers.AbstractRenderer#close() %}.
       The old name has been deprecated and will remain available until PMD 8.
+* java
+    * {% jdoc !!java::lang.java.types.TypeOps#getMethodsOf(java::lang.java.types.JTypeMirror,java.lang.String,boolean,java::lang.java.symbols.JClassSymbol) %}
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->

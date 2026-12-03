@@ -2077,6 +2077,13 @@ public final class TypeOps {
         return capture(t);
     }
 
+    /**
+     * @deprecated Since 7.31.0. This method does not compute the candidate methods of a qualified method call
+     * correctly (JLS 15.12.2.1): with {@code staticOnly} it leaves out instance methods, and without it it returns 
+     * accessible methods that are not members of the type. To find the method a call resolves to, use
+     * {@link net.sourceforge.pmd.lang.java.ast.ASTMethodCall#getMethodType()}. There is no replacement.
+     */
+    @Deprecated
     public static List<JMethodSig> getMethodsOf(JTypeMirror type, String name, boolean staticOnly, @NonNull JClassSymbol enclosing) {
         if (staticOnly && type.isInterface()) {
             // static methods, start on interface
