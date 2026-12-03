@@ -454,7 +454,11 @@ public final class PmdAnalysis implements AutoCloseable {
                         analyses.add(lpRegistry.getProcessor(lang).launchAnalysis(analysisTask));
                     }
                 } finally {
-                    joinAnalyses(analyses);
+                    // closes every analysis, even if one of them throws an Error
+                    Exception e = IOUtil.closeAll(analyses);
+                    if (e != null) {
+                        reporter.errorEx("Error while joining analysis", e);
+                    }
                 }
 
             } catch (LanguageTerminationException e) {
@@ -465,40 +469,6 @@ public final class PmdAnalysis implements AutoCloseable {
             throw e;
         } finally {
             closeListener(listener, analysisFailure);
-        }
-    }
-
-    /**
-     * Waits for all analyses to finish. Every analysis is closed, even if
-     * closing a previous one threw an {@link Error}. Exceptions are only
-     * reported, the first Error is rethrown after all analyses are closed.
-     */
-    @SuppressWarnings("PMD.CloseResource") // each analysis is closed in the loop
-    private void joinAnalyses(List<AutoCloseable> analyses) {
-        Exception exception = null;
-        Error error = null;
-        for (AutoCloseable analysis : analyses) {
-            try {
-                analysis.close();
-            } catch (Exception e) {
-                if (exception == null) {
-                    exception = e;
-                } else {
-                    addSuppressed(exception, e);
-                }
-            } catch (Error e) {
-                if (error == null) {
-                    error = e;
-                } else {
-                    addSuppressed(error, e);
-                }
-            }
-        }
-        if (exception != null) {
-            reporter.errorEx("Error while joining analysis", exception);
-        }
-        if (error != null) {
-            throw error;
         }
     }
 
