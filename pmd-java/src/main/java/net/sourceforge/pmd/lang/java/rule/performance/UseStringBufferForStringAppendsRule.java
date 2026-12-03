@@ -114,7 +114,7 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
         return !isWithinLoop(name);
     }
 
-    static boolean isWithinLoop(Node name) {
+    private static boolean isWithinLoop(Node name) {
         for (Node ancestor : name.ancestors()) {
             if (ancestor instanceof ASTLoopStatement) {
                 return true;
@@ -127,7 +127,7 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
         return false;
     }
 
-    static boolean isLambdaLoop(ASTLambdaExpression lambda) {
+    private static boolean isLambdaLoop(ASTLambdaExpression lambda) {
         JavaNode node = lambda;
         if (node.getParent() instanceof ASTCastExpression) {
             node = node.getParent();

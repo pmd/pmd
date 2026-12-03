@@ -532,7 +532,7 @@ public class Foo {
     </test-code>
 
     <test-code>
-        <description>[java] UseStringBufferForStringAppends: False positive if only one concatenation #1736</description>
+        <description>False positive if only one concatenation #1736</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 public class UseStringBufferForStringAppendsFP {
@@ -690,7 +690,7 @@ class Tester {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: an append inside a forEach lambda is not reported</description>
+        <description>#7271 an append inside a forEach lambda is not reported</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -709,7 +709,7 @@ public class Issue7271 {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: compound append inside forEach lambda</description>
+        <description>#7271 compound append inside forEach lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -728,7 +728,7 @@ public class Issue7271Compound {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside Map.forEach lambda</description>
+        <description>#7271 append inside Map.forEach lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -747,7 +747,7 @@ public class Issue7271Map {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside Stream.forEach lambda</description>
+        <description>#7271 append inside Stream.forEach lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -766,7 +766,7 @@ public class Issue7271Stream {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside non-loop lambda should not be reported</description>
+        <description>#7271 append inside non-loop lambda should not be reported</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import java.util.Optional;
@@ -784,7 +784,7 @@ public class Issue7271NonLoop {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: non-loop lambda inside loop should report outer loop</description>
+        <description>#7271 non-loop lambda inside loop should report outer loop</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>10</expected-linenumbers>
         <code><![CDATA[
@@ -806,7 +806,7 @@ public class Issue7271Nested {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: expression lambda inside forEach</description>
+        <description>#7271 expression lambda inside forEach</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>7</expected-linenumbers>
         <code><![CDATA[
@@ -823,7 +823,25 @@ public class Issue7271ExpressionLambda {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside Iterator.forEachRemaining lambda</description>
+        <description>#7271 lambda with cast inside forEach</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>7,8</expected-linenumbers>
+        <code><![CDATA[
+import java.util.List;
+import java.util.function.Consumer;
+
+class Foo {
+    private String log = "";
+    void bar(List<String> list) {
+        list.forEach((Consumer<String>) s -> log += s);
+        list.forEach((Consumer<String>) s -> { log += s; });
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7271 append inside Iterator.forEachRemaining lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -842,7 +860,26 @@ public class Issue7271Iterator {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside Stream.forEachOrdered lambda</description>
+        <description>#7271 append inside Iterator.forEachRemaining lambda</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Spliterator;
+
+public class Issue7271Spliterator {
+    private String log = "";
+
+    public void process(Spliterator<String> it) {
+        it.forEachRemaining(val -> {
+            log += val;
+        });
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7271 append inside Stream.forEachOrdered lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -861,7 +898,7 @@ public class Issue7271StreamForEachOrdered {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside IntStream.forEach lambda</description>
+        <description>#7271 append inside IntStream.forEach lambda</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -880,7 +917,7 @@ public class Issue7271IntStream {
     </test-code>
 
     <test-code>
-        <description>#7271 [java] UseStringBufferForStringAppends: append inside custom non-standard forEach should not be reported</description>
+        <description>#7271 append inside custom non-standard forEach should not be reported</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import java.util.function.Consumer;
@@ -903,4 +940,3 @@ public class Issue7271CustomForEach {
 ]]></code>
     </test-code>
 </test-data>
-
