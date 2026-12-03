@@ -15,6 +15,7 @@ This is a minor release.
     * [Changed Rules](#changed-rules)
 * [🐛️ Fixed Issues](#fixed-issues)
 * [🚨️ API Changes](#api-changes)
+    * [Deprecations](#deprecations)
 * [✨️ Merged pull requests](#merged-pull-requests)
 * [📦️ Dependency updates](#dependency-updates)
 * [📈️ Stats](#stats)
@@ -61,6 +62,12 @@ This is a minor release.
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 
 ### 🚨️ API Changes
+#### Deprecations
+* core
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#flush()"><code>Renderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#close()"><code>close</code></a>.
+      The old name has been deprecated and will remain available until PMD 8.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#flush()"><code>AbstractRenderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#close()"><code>close</code></a>.
+      The old name has been deprecated and will remain available until PMD 8.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
