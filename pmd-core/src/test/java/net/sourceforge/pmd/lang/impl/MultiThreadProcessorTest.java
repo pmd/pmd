@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.lang.impl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -99,6 +100,8 @@ class MultiThreadProcessorTest extends AbstractPMDProcessorTest {
         });
 
         assertEquals("test error", error.getMessage());
+        // b-slow was not interrupted, it could finish normally
+        assertArrayEquals(new Throwable[0], error.getSuppressed());
         // the files that were running or already done are still reported
         String report = output.toString();
         for (String name : new String[] {"b-slow", "c1", "c2", "c3"}) {
@@ -157,8 +160,9 @@ class MultiThreadProcessorTest extends AbstractPMDProcessorTest {
 
     /**
      * Throws an Error for files named "a-error", busy-waits for files named
-     * "b-slow" (ignoring interrupts, like a long-running analysis would) and
-     * reports a violation otherwise.
+     * "b-slow" (ignoring interrupts, like a long-running analysis would, but
+     * throws an Error afterwards if it was interrupted) and reports a violation
+     * otherwise.
      *
      * <p>Needs an accessible (non-private) no-arg constructor, because each analysis thread uses
      * a copy of the rule.
@@ -184,6 +188,9 @@ class MultiThreadProcessorTest extends AbstractPMDProcessorTest {
             }
             if (fileName.startsWith("b-slow")) {
                 busyWait(1000);
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new Error("b-slow was interrupted");
+                }
             }
             ctx.addViolation(target);
         }

@@ -81,7 +81,11 @@ final class MultiThreadProcessor extends AbstractPMDProcessor {
                     // But the files that are already running must finish before
                     // the error is rethrown, otherwise their reports arrive after
                     // the listeners have been closed (see #6869).
-                    executor.shutdownNow();
+                    // They are not interrupted (unlike with shutdownNow), so that
+                    // they can complete normally and their results are reported.
+                    for (Future<?> future : futureList) {
+                        future.cancel(false);
+                    }
                 }
             }
 
@@ -104,8 +108,8 @@ final class MultiThreadProcessor extends AbstractPMDProcessor {
 
     /**
      * Other files may have failed with an error as well, while they were still
-     * running when the first error was found. Only the futures that are done are
-     * checked: the futures of the files that were never started never complete.
+     * running when the first error was found. The futures of the files that were
+     * never started have been cancelled and are skipped.
      */
     private void addOtherErrorsAsSuppressed(Error firstError) {
         for (Future<?> task : futureList) {
