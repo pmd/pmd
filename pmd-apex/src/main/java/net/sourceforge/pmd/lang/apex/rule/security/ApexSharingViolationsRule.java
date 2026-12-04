@@ -136,7 +136,8 @@ public class ApexSharingViolationsRule extends AbstractApexRule {
 
     private void reportViolation(ApexNode<?> node, Object data) {
         ASTModifierNode modifier = node.firstChild(ASTModifierNode.class);
-        if (modifier != null) {
+        // A class without modifiers has a modifier node without location; report the class name instead
+        if (modifier != null && modifier.hasRealLoc()) {
             if (localCacheOfReportedNodes.put(modifier, data) == null) {
                 asCtx(data).addViolation(modifier);
             }

@@ -8,31 +8,55 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.sourceforge.pmd.lang.ast.Node;
+import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
+import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
+import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
+import net.sourceforge.pmd.lang.java.types.InvocationMatcher.CompoundInvocationMatcher;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
+import net.sourceforge.pmd.reporting.RuleContext;
 
+/**
+ * This rule is used to check whether user appends string directly instead of using StringBuffer or StringBuilder
+ * @since 3.1 (as xpath) / 3.8 (as Java)
+ */
 public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRule {
+
+    private static final CompoundInvocationMatcher LOOP_METHOD_MATCHER = InvocationMatcher.parseAll(
+        "java.lang.Iterable#forEach(_*)",
+        "java.util.Iterator#forEachRemaining(_*)",
+        "java.util.Spliterator#forEachRemaining(_*)",
+        "java.util.Map#forEach(_*)",
+        "java.util.stream.Stream#forEach(_*)",
+        "java.util.stream.Stream#forEachOrdered(_*)",
+        "java.util.stream.IntStream#forEach(_*)",
+        "java.util.stream.IntStream#forEachOrdered(_*)",
+        "java.util.stream.LongStream#forEach(_*)",
+        "java.util.stream.LongStream#forEachOrdered(_*)",
+        "java.util.stream.DoubleStream#forEach(_*)",
+        "java.util.stream.DoubleStream#forEachOrdered(_*)"
+    );
 
     public UseStringBufferForStringAppendsRule() {
         super(ASTVariableId.class);
     }
 
-    /**
-     * This method is used to check whether user appends string directly instead of using StringBuffer or StringBuilder
-     * @param node This is the expression of part of java code to be checked.
-     * @param data This is the data to return.
-     * @return Object This returns the data passed in. If violation happens, violation is added to data.
-     */
     @Override
     public Object visit(ASTVariableId node, Object data) {
-        if (!TypeTestUtil.isA(String.class, node) || node.isForeachVariable()) {
-            return data;
+        RuleContext ctx = (RuleContext) data;
+        if (!TypeTestUtil.isA(String.class, node)
+                || node.isForeachVariable()
+                || node.isLambdaParameter() && isLambdaLoop(node.ancestors(ASTLambdaExpression.class).firstOrThrow())) {
+            return null;
         }
 
         // Remember how often the variable has been used on the right hand side
@@ -71,7 +95,7 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
             if (usage.getAccessType() == AccessType.WRITE && !isSimpleAssignment) {
                 if (isWithinLoop(usage)) {
                     // always report appends within a loop
-                    asCtx(data).addViolation(usage);
+                    ctx.addViolation(usage);
                 } else {
                     possibleViolations.add(usage);
                 }
@@ -81,17 +105,26 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
         // only report, if it is used more than once
         // then all usage locations are reported
         if (usageCounter > 1) {
-            possibleViolations.forEach(v -> asCtx(data).addViolation(v));
+            possibleViolations.forEach(v -> ctx.addViolation(v));
         }
 
-        return data;
+        return null;
     }
 
     private boolean isNotWithinLoop(Node name) {
-        return name.ancestors(ASTLoopStatement.class).isEmpty();
+        return !isWithinLoop(name);
     }
 
-    private boolean isWithinLoop(Node name) {
-        return !isNotWithinLoop(name);
+    private static boolean isWithinLoop(Node name) {
+        return name.ancestors()
+                .takeWhile(n -> !(n instanceof ASTBodyDeclaration))
+                .any(n -> n instanceof ASTLoopStatement
+                        || n instanceof ASTLambdaExpression && isLambdaLoop((ASTLambdaExpression) n));
+    }
+
+    private static boolean isLambdaLoop(ASTLambdaExpression lambda) {
+        JavaNode arg = lambda.getParent() instanceof ASTCastExpression ? lambda.getParent() : lambda;
+        return arg.getParent() instanceof ASTArgumentList
+                && LOOP_METHOD_MATCHER.anyMatch(arg.getParent().getParent());
     }
 }
