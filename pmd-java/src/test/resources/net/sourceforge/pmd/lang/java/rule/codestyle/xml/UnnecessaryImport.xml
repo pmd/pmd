@@ -1573,4 +1573,127 @@ public class Foo {
         ]]></code>
     </test-code>
 
+    <test-code>
+        <description>#7433 repeated calls preserve remaining named static imports</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+import static java.lang.Math.abs;
+import static java.lang.Math.max;
+import static java.lang.Math.min;
+class Foo {
+    int test() {
+        abs(-1);
+        abs(-2L);
+        max(1, 2);
+        max(1L, 2L);
+        return abs(-3);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 skipped method resolution still visits argument types</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import static java.lang.Math.abs;
+import java.util.ArrayList;
+class Foo {
+    void consume(Object value) { }
+    void test() {
+        abs(-1);
+        consume(new ArrayList<String>());
+        consume(abs(-2));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 skipped method resolution still visits static fields in lambdas</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import static java.lang.Math.abs;
+import static java.lang.Integer.MAX_VALUE;
+import java.util.List;
+class Foo {
+    void consume(java.util.function.Supplier<?> value) { }
+    void test() {
+        abs(-1);
+        consume(() -> List.of(MAX_VALUE));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 static on-demand import used only in a later nested call</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import static java.lang.Math.*;
+class Foo {
+    void consume(int value) { }
+    void test() {
+        consume(1);
+        consume(abs(-1));
+        consume(max(1, 2));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 failed overload resolution preserves a matching unresolved import</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+import static unknown.Assertions.check;
+import static java.lang.Math.min;
+class Foo {
+    void test() {
+        check(1);
+        check(2);
+        missing();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 local and inherited methods leave shadowed imports unused</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,2</expected-linenumbers>
+        <code><![CDATA[
+import static java.lang.Math.abs;
+import static java.lang.Math.max;
+class Foo extends Parent {
+    static int abs(int value) { return value; }
+    void test() {
+        abs(-1);
+        abs(-2);
+        max(1, 2);
+        max(3, 4);
+    }
+}
+class Parent {
+    static int max(int left, int right) { return left; }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7433 qualified calls leave static imports unused</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1</expected-linenumbers>
+        <code><![CDATA[
+import static java.lang.Math.abs;
+class Foo {
+    int test() {
+        return Math.abs(-1);
+    }
+}
+        ]]></code>
+    </test-code>
+
 </test-data>
