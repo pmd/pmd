@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTForLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTIfElseBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
+import net.sourceforge.pmd.lang.apex.ast.ASTModifierNode;
 import net.sourceforge.pmd.lang.apex.ast.ASTPrefixExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTReferenceExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTSwitchStatement;
@@ -95,11 +96,15 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
                 return true;
             }
             ASTReferenceExpression ref = call.firstChild(ASTReferenceExpression.class);
-            if (ref == null) {
+            if (ref == null || ref.isSafeNav()) {
                 return false;
             }
             if (ref.getNames().isEmpty()) {
                 return ref.getNumChildren() == 1 && ref.getChild(0) instanceof ASTThisVariableExpression;
+            }
+            ASTModifierNode modifiers = currentMethod.getModifiers();
+            if (ref.getNumChildren() > 0 || modifiers == null || !modifiers.isStatic()) {
+                return false;
             }
             String refName = ref.getName();
             String definingType = currentMethod.getDefiningType();
@@ -108,10 +113,6 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
             }
             ASTUserClass enclosingClass = currentMethod.ancestors(ASTUserClass.class).first();
             return enclosingClass != null && enclosingClass.getSimpleName().equalsIgnoreCase(refName);
-        }
-
-        void setCurrentMethod(ASTMethod method) {
-            currentMethod = method;
         }
     }
 
@@ -233,8 +234,11 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
 
     @Override
     public Void visit(ASTMethod node, State state) {
-        state.setCurrentMethod(node);
-        return super.visit(node, state);
+        ASTMethod previousMethod = state.currentMethod;
+        state.currentMethod = node;
+        super.visit(node, state);
+        state.currentMethod = previousMethod;
+        return null;
     }
 
     @Override
