@@ -38,6 +38,9 @@ This is a minor release.
     Because both the location and the message change, existing `// NOPMD` comments may need
     to move to the first line of the call. Baselines or tools that match violations by message
     or line will show these as new violations.
+*   The Java rule [`AvoidBranchingStatementAsLastInLoop`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop) now also reports
+    `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
+    in which loops should the `throw` statements be reported.
 
 ### 🐛️ Fixed Issues
 * core
@@ -64,6 +67,7 @@ This is a minor release.
 * java-documentation
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
+    * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: false negative for throw in loops 
     * [#7270](https://github.com/pmd/pmd/issues/7270): \[java] CloseResource: False negative when a resource declared inside a lambda body
     * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block
 * java-performance

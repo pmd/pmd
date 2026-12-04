@@ -2082,6 +2082,9 @@ The rule message now names the unsafe variable, e.g.
 Because both the location and the message change, existing <code class="language-plaintext highlighter-rouge">// NOPMD</code> comments may need
 to move to the first line of the call. Baselines or tools that match violations by message
 or line will show these as new violations.</li>
+  <li>The Java rule <a href="pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop"><code class="language-plaintext highlighter-rouge">AvoidBranchingStatementAsLastInLoop</code></a> now also reports
+<code class="language-plaintext highlighter-rouge">throw</code> statements in loops. The rule now provides a new property <code class="language-plaintext highlighter-rouge">checkThrowLoopTypes</code> that determines
+in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2132,6 +2135,7 @@ or line will show these as new violations.</li>
   </li>
   <li>java-errorprone
     <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2261">#2261</a>: [java] AvoidBranchingStatements: false negative for throw in loops</li>
       <li><a href="https://github.com/pmd/pmd/issues/7270">#7270</a>: [java] CloseResource: False negative when a resource declared inside a lambda body</li>
       <li><a href="https://github.com/pmd/pmd/issues/7278">#7278</a>: [java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block</li>
     </ul>
