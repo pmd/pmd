@@ -424,16 +424,18 @@ public final class DataflowPass {
             GlobalAlgoState global = data.global;
             SpanInfo before = acceptOpt(switchLike.getTestedExpression(), data);
 
-            SpanInfo breakTarget = before.fork();
-            global.breakTargets.push(breakTarget);
-            accLabels(switchLike, global, breakTarget, null);
-
             // If switch non-total then there is a path where the switch completes normally
             // (value not matched).
             // Todo make that an attribute of ASTSwitchLike, check for totality when pattern matching is involved
             boolean isTotal = switchLike.hasDefaultCase()
                 || switchLike instanceof ASTSwitchExpression
                 || switchLike.isExhaustiveEnumSwitch();
+
+            // A total switch has no implicit unmatched path, so pre-switch
+            // reaching defs must not seed the break target (#7425).
+            SpanInfo breakTarget = isTotal ? before.forkEmpty() : before.fork();
+            global.breakTargets.push(breakTarget);
+            accLabels(switchLike, global, breakTarget, null);
 
             PSet<SpanInfo> successors = HashTreePSet.empty();
             boolean allBranchesCompleteAbruptly = true;
@@ -451,7 +453,9 @@ public final class DataflowPass {
                     allBranchesCompleteAbruptly &= current.hasCompletedAbruptly.isTrue();
 
                     if (isFallingThrough == OptionalBool.NO) {
-                        current = before.fork();
+                        // Do not carry pre-switch defs: this may be joined
+                        // with the break target after the last branch (#7425).
+                        current = before.forkEmpty();
                     }
                 }
             }
