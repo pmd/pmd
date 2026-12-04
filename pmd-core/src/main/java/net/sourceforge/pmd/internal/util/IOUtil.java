@@ -135,6 +135,10 @@ public final class IOUtil {
      * it is saved and returned. If more than one exception occurs, the
      * following are accumulated as suppressed exceptions in the first.
      *
+     * <p>All resources are closed, even if closing one of them throws an
+     * {@link Error}. The first Error is then thrown after all resources are
+     * closed, with further Errors and the exception (if any) added as suppressed.
+     *
      * @param closeables Resources to close
      *
      * @return An exception, or null if no 'close' routine threw
@@ -142,6 +146,7 @@ public final class IOUtil {
     @SuppressWarnings("PMD.CloseResource") // false-positive
     public static Exception closeAll(Collection<? extends AutoCloseable> closeables) {
         Exception composed = null;
+        Error error = null;
         for (AutoCloseable it : closeables) {
             try {
                 it.close();
@@ -151,7 +156,19 @@ public final class IOUtil {
                 } else {
                     composed.addSuppressed(e);
                 }
+            } catch (Error e) {
+                if (error == null) {
+                    error = e;
+                } else {
+                    error.addSuppressed(e);
+                }
             }
+        }
+        if (error != null) {
+            if (composed != null) {
+                error.addSuppressed(composed);
+            }
+            throw error;
         }
         return composed;
     }
@@ -164,7 +181,15 @@ public final class IOUtil {
      */
     public static void ensureClosed(List<? extends AutoCloseable> toClose,
                                     @Nullable Exception pendingException) throws Exception {
-        Exception closeException = closeAll(toClose);
+        Exception closeException;
+        try {
+            closeException = closeAll(toClose);
+        } catch (Error e) {
+            if (pendingException != null) {
+                e.addSuppressed(pendingException);
+            }
+            throw e;
+        }
         if (closeException != null) {
             if (pendingException != null) {
                 closeException.addSuppressed(pendingException);
