@@ -646,7 +646,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.25.2</version>
+                    <version>2.25.3</version>
                 </plugin>
                 <plugin>
                     <groupId>org.sonatype.central</groupId>
@@ -696,7 +696,7 @@
                 <plugin>
                     <groupId>com.github.siom79.japicmp</groupId>
                     <artifactId>japicmp-maven-plugin</artifactId>
-                    <version>0.27.0</version>
+                    <version>0.28.0</version>
                     <configuration>
                         <parameter>
                             <breakBuildBasedOnSemanticVersioning>true</breakBuildBasedOnSemanticVersioning>
@@ -817,7 +817,7 @@
                     <dependency>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>extra-enforcer-rules</artifactId>
-                        <version>1.12.1</version>
+                        <version>1.13.0</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -996,7 +996,7 @@
             <dependency>
                 <groupId>org.apache.groovy</groupId>
                 <artifactId>groovy</artifactId>
-                <version>5.1.3</version>
+                <version>5.1.4</version>
             </dependency>
             <dependency>
                 <groupId>com.google.code.gson</groupId>
@@ -1085,7 +1085,7 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-core</artifactId>
-                <version>5.24.0</version>
+                <version>5.25.0</version>
                 <scope>test</scope>
             </dependency>
 
@@ -1140,15 +1140,9 @@
             </dependency>
             <dependency>
                 <groupId>org.jetbrains.kotlin</groupId>
-                <artifactId>kotlin-test-junit</artifactId>
+                <artifactId>kotlin-test-junit5</artifactId>
                 <version>${kotlin.version}</version>
                 <scope>test</scope>
-                <exclusions>
-                    <exclusion>
-                        <groupId>junit</groupId>
-                        <artifactId>junit</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>io.kotest</groupId>
@@ -1449,6 +1443,7 @@
         <module>pmd-jsp</module>
         <module>pmd-julia</module>
         <module>pmd-kotlin</module>
+        <module>pmd-lang-dummy</module>
         <module>pmd-lang-test</module>
         <module>pmd-matlab</module>
         <module>pmd-modelica</module>

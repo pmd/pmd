@@ -58,6 +58,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTLabeledStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaParameter;
 import net.sourceforge.pmd.lang.java.ast.ASTLocalVariableDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
@@ -700,6 +701,11 @@ public final class DataflowPass {
             });
 
             if (finallyClause != null) {
+                // The finally is about to run. A return inside it, or after this
+                // try has finished, is no longer waiting on this finally.
+                // myFinally stays set so abruptCompletion still does not merge
+                // those defs into the method end state.
+                before.finallyEntered = true;
                 if (finalState.abruptCompletionTargets.contains(finalState.returnOrThrowTarget)) {
                     // this represents the finally clause when it was entered
                     // because of abrupt completion
@@ -750,9 +756,12 @@ public final class DataflowPass {
             SpanInfo before = data;
 
             JavaNode lambdaBody = node.getChild(node.getNumChildren() - 1);
-            // if it's an expression, then no assignments may occur in it,
-            // but it can still use some variables of the context
-            acceptOpt(lambdaBody, before.forkCapturingNonLocal());
+            SpanInfo lambdaState = before.forkCapturingNonLocal();
+            for (ASTLambdaParameter parameter : node.getParameters()) {
+                lambdaState.declareBlank(parameter.getVarId());
+            }
+            // Captured definitions are still reachable, while parameter definitions are local.
+            acceptOpt(lambdaBody, lambdaState);
             return before;
         }
 
@@ -833,6 +842,11 @@ public final class DataflowPass {
             linkConditional(iter, cond, iter, breakTarget, true);
             // do a second round to make sure assignments can reach themselves.
             iter = acceptOpt(body, iter);
+            if (!checkFirstIter) {
+                // in do-while loops the condition is evaluated after the body,
+                // so the defs of the condition must reach it again
+                linkConditional(iter, cond, iter, breakTarget, true);
+            }
 
             SpanInfo result = popTargets(loop, breakTarget, continueTarget);
             result.absorb(iter);
@@ -966,6 +980,11 @@ public final class DataflowPass {
         @Override
         public SpanInfo visit(ASTReturnStatement node, SpanInfo data) {
             super.visit(node, data);
+            if (!data.isInTryWithFinally()) {
+                // assignments to fields may be observed after the method returns,
+                // unless a finally block overwrites them first
+                useAllSelfFields(data, JavaAstUtils.isInStaticCtx(node), enclosingClassScope);
+            }
             return data.abruptCompletion(data.returnOrThrowTarget);
         }
 
@@ -1361,6 +1380,10 @@ public final class DataflowPass {
         // needs to go through the finally span (the finally must absorb it)
         SpanInfo myFinally = null;
 
+        // Set when this span's finally body is entered. myFinally is not cleared
+        // on the normal path, so a finally is pending only while this is false.
+        boolean finallyEntered;
+
 
         /**
          * Inside a try block, we assume that any method/ctor call may
@@ -1595,6 +1618,20 @@ public final class DataflowPass {
 
         private SpanInfo doFork(/*nullable*/ SpanInfo parent, Map<JVariableSymbol, VarLocalInfo> reaching) {
             return new SpanInfo(parent, this.global, reaching);
+        }
+
+        /**
+         * Whether abrupt completion in this span still has to go through a finally block.
+         * A finally that has already been entered (e.g. a return inside it, or after the
+         * try statement) is not pending, even though {@code myFinally} stays set.
+         */
+        boolean isInTryWithFinally() {
+            for (SpanInfo span = this; span != null; span = span.parent) {
+                if (span.myFinally != null && !span.finallyEntered) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Abrupt completion for return, continue, break. */

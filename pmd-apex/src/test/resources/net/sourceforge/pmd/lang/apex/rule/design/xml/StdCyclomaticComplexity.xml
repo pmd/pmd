@@ -205,4 +205,17 @@ trigger Accounts on Account (before insert, before update, before delete, after 
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#5511 Report only the class name, not the class body</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1-1,2-2</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void foo() {
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
