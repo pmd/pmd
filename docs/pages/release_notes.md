@@ -29,6 +29,7 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
@@ -73,6 +74,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚨️ API Changes
 #### Deprecations
 * core
+    * {% jdoc !!core::renderers.HTMLRenderer#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report) %} has been deprecated.
+      It was only used to allow SummaryHTMLRenderer access to HTMLRenderers internals. This has now been refactored.
     * {% jdoc !!core::renderers.Renderer#flush() %} has been renamed to {% jdoc core::renderers.Renderer#close() %}.
       The old name has been deprecated and will remain available until PMD 8.
     * {% jdoc !!core::renderers.AbstractRenderer#flush() %} has been renamed to {% jdoc core::renderers.AbstractRenderer#close() %}.
