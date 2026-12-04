@@ -4589,6 +4589,115 @@ public class Foo {
     </test-code>
 
     <test-code>
+        <description>[java] Increment in a do-while condition is read by the next check #7310</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void count() {
+        int i = 0;
+        do { } while (i++ < 10);
+    }
+
+    void countWhile() {
+        int i = 0;
+        while (i++ < 10) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Increment in a do-while condition overwritten by the body #7310</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <expected-messages>
+            <message>The updated value of variable 'i' is never used (overwritten on line 5)</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    void count() {
+        int i;
+        do {
+            i = 5;
+        } while (i++ < 10);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field assigned in a loop condition is not reported as unused #7310</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    Object[] table;
+    Object next;
+    int index;
+
+    Object nextNode() {
+        Object e = next;
+        Object[] t = table;
+        do { } while (index < t.length && (next = t[index++]) == null);
+        return e;
+    }
+
+    Object nextNodeWhile() {
+        Object e = next;
+        Object[] t = table;
+        while (index < t.length && (next = t[index++]) == null) { }
+        return e;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field assigned in a loop condition overwritten before a return #7310</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <expected-messages>
+            <message>The value assigned to field 'next' is never used (overwritten on lines 9 and 10)</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    Object[] table;
+    Object next;
+    int index;
+
+    Object nextNode() {
+        Object e = next;
+        Object[] t = table;
+        do { } while (index < t.length && (next = t[index++]) == null);
+        next = null;
+        return e;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field assigned before a return and overwritten in a finally #7310</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <expected-messages>
+            <message>The value assigned to field 'f' is never used (overwritten on line 8)</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    int f;
+    void m() {
+        try {
+            f = 1;
+            return;
+        } finally {
+            f = 2;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>[java] Field may be observed by a call on another object in a method #5016</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
@@ -4682,5 +4791,272 @@ public class Foo {
     }
 }
         ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field store that reaches a return is not a dead store #7338</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int state;
+
+    // false positive: conditional overwrite, method exits via return
+    int valueReturn(boolean c) {
+        state = 1; // reported
+        if (c) {
+            state = 2;
+        }
+        return 0;
+    }
+
+    // false positive: same with explicit void return
+    void voidReturn(boolean c) {
+        state = 1; // reported
+        if (c) {
+            state = 2;
+        }
+        return;
+    }
+
+    // false positive: early return keeps the first value
+    int earlyReturn(boolean c) {
+        state = 1; // reported
+        if (c) {
+            return 1;
+        }
+        state = 2;
+        return 0;
+    }
+
+    // OK: identical code, normal completion
+    void normalCompletion(boolean c) {
+        state = 1; // not reported
+        if (c) {
+            state = 2;
+        }
+    }
+
+    // OK: identical code with a local variable
+    int localVariable(boolean c) {
+        int s = 1; // not reported
+        if (c) {
+            s = 2;
+        }
+        System.out.println(s);
+        return 0;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field store overwritten on every path before return is still reported #7338</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <expected-messages>
+            <message>The value assigned to field 'f' is never used (overwritten on line 6)</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    private int f;
+
+    void overwrittenBeforeReturn() {
+        f = 1;
+        f = 2;
+        return;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field store that reaches a return inside finally is not a dead store #7338</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int state;
+
+    void returnInsideFinally(boolean c) {
+        state = 1;
+        try {
+        } finally {
+            if (c) {
+                state = 2;
+            }
+            return;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field store that reaches a return after try/finally is not a dead store #7338</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int state;
+
+    void returnAfterFinally(boolean c) {
+        state = 1;
+        try {
+        } finally {
+        }
+        if (c) {
+            state = 2;
+        }
+        return;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[java] Field store before a return in an inner finally is reported when an outer finally overwrites it #7338</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <expected-messages>
+            <message>The value assigned to field 'state' is never used (overwritten on line 12)</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    private int state;
+
+    void returnInInnerFinallyOuterOverwrites() {
+        state = 1;
+        try {
+            try {
+            } finally {
+                return;
+            }
+        } finally {
+            state = 2;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 overwritten inferred lambda parameter</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.Consumer;
+class Sample {
+    void run() {
+        Consumer<String> consumer = value -> {
+            value = "replacement";
+            System.out.println(value);
+        };
+        consumer.accept("input");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 overwritten explicit lambda parameter</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.Consumer;
+class Sample {
+    void run() {
+        Consumer<String> consumer = (String value) -> {
+            value = "replacement";
+            System.out.println(value);
+        };
+        consumer.accept("input");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 multiple lambda parameters keep independent definitions</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.BiFunction;
+class Sample {
+    String run() {
+        BiFunction<String, String, String> mapper = (left, right) -> {
+            left = "replacement";
+            return left + right;
+        };
+        return mapper.apply("first", "second");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 nested lambda retains captured outer parameter use</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.Consumer;
+import java.util.function.Function;
+class Sample {
+    Consumer<String> run() {
+        Function<String, Consumer<String>> factory = outer -> inner -> {
+            inner = "replacement";
+            System.out.println(outer + inner);
+        };
+        return factory.apply("prefix");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 reading a lambda parameter before overwriting is valid</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.function.Consumer;
+class Sample {
+    void run() {
+        Consumer<String> consumer = value -> {
+            System.out.println(value);
+            value = "replacement";
+            System.out.println(value);
+        };
+        consumer.accept("input");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 unused lambda parameters remain outside default unused-variable reporting</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.function.Consumer;
+class Sample {
+    void run() {
+        Consumer<String> consumer = value -> System.out.println("constant");
+        consumer.accept("input");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7269 Lambda with var parameter</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.Consumer;
+
+class Sample {
+    void run() {
+        Consumer<String> consumer = (var value) -> {
+            value = "replacement";
+            System.out.println(value);
+        };
+        consumer.accept("input");
+    }
+}        ]]></code>
     </test-code>
 </test-data>

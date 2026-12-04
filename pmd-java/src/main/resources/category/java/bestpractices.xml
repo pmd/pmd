@@ -154,6 +154,38 @@ public class FooTest {
         ]]>
         </example>
     </rule>
+
+    <rule name="AssertWithoutMessage"
+          language="java"
+          since="7.31.0"
+          message="Assert statements should include a detail message."
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#assertwithoutmessage">
+        <description>
+            Assert statements should provide a detail message (the second form of `assert`) so assertion failures
+            include useful context in stack traces.
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+<![CDATA[
+//AssertStatement[count(*) = 1]
+]]>
+                </value>
+            </property>
+        </properties>
+        <example>
+<![CDATA[
+int i = ...;
+int j = ...;
+assert i == j; // violation
+assert i == j: "Inequality"; // OK
+assert i == j: equalString(i, j); // OK
+]]>
+        </example>
+    </rule>
+
     <rule name="AvoidMessageDigestField"
           language="java"
           since="6.18.0"
@@ -1121,6 +1153,9 @@ public class Bar {
         <description>
 Exposing internal arrays to the caller violates object encapsulation since elements can be
 removed or replaced outside of the object that owns it. It is safer to return a copy of the array.
+
+Private methods are not reported, since an array returned from a private
+method does not leave the object that owns it.
         </description>
         <priority>3</priority>
         <example>
