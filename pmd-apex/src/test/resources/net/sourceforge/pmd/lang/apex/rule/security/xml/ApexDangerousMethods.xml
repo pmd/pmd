@@ -91,4 +91,17 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Dangerous method qualified with System namespace</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public Foo() {
+        System.Configuration.disableTriggerCRUDSecurity();
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

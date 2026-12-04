@@ -203,4 +203,16 @@ public class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Class without sharing calling a Database method qualified with System namespace</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public List<SObject> test1() {
+        return System.Database.query('SELECT Id FROM Account LIMIT 100');
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

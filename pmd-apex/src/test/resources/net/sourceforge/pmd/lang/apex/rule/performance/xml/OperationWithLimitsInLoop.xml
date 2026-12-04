@@ -542,4 +542,21 @@ trigger DataGeneratorStepTrigger on DataGeneratorStep__e (after insert) {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Operations with limits qualified with System namespace in loop</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>4,5,6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void test1(Account acc) {
+        for (Integer i = 0; i < 10; i++) {
+            System.Database.insert(acc);
+            System.Messaging.sendEmail(new Messaging.SingleEmailMessage[]{});
+            System.Approval.process(new Approval.ProcessSubmitRequest());
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

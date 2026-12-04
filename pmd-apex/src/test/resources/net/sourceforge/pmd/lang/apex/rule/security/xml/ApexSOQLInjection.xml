@@ -828,4 +828,18 @@ public without sharing class ExampleClass {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Unsafe SOQL in Database methods qualified with System namespace</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,4</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void test1(String t1) {
+        System.Database.query('SELECT Id FROM Account' + t1);
+        System.Database.countQuery('SELECT COUNT() FROM Account' + t1);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

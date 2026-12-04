@@ -5,6 +5,7 @@
 package net.sourceforge.pmd.lang.apex.rule.bestpractices;
 
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
+import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 
 public class ApexAssertionsShouldIncludeMessageRule extends AbstractApexUnitTestRule {
 
@@ -23,7 +24,8 @@ public class ApexAssertionsShouldIncludeMessageRule extends AbstractApexUnitTest
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
-        String methodName = node.getFullMethodName();
+        String fullMethodName = node.getFullMethodName();
+        String methodName = Helper.withoutSystemNamespace(fullMethodName);
 
         if (FAIL.equalsIgnoreCase(methodName) && node.getNumChildren() == 1) {
             asCtx(data).addViolationWithMessage(node,
@@ -37,7 +39,7 @@ public class ApexAssertionsShouldIncludeMessageRule extends AbstractApexUnitTest
                 && node.getNumChildren() == 2) {
             asCtx(data).addViolationWithMessage(node,
                     "''{0}'' should have 2 parameters.",
-                    methodName);
+                    fullMethodName);
         } else if ((ASSERT_EQUALS.equalsIgnoreCase(methodName)
                 || ASSERT_NOT_EQUALS.equalsIgnoreCase(methodName)
                 || ARE_EQUAL.equalsIgnoreCase(methodName)
@@ -47,7 +49,7 @@ public class ApexAssertionsShouldIncludeMessageRule extends AbstractApexUnitTest
                 && node.getNumChildren() == 3) {
             asCtx(data).addViolationWithMessage(node,
                     "''{0}'' should have 3 parameters.",
-                    methodName);
+                    fullMethodName);
         }
         return data;
     }

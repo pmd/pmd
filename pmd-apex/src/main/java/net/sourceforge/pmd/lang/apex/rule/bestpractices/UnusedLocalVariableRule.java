@@ -28,6 +28,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableDeclaration;
 import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
+import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 
 public class UnusedLocalVariableRule extends AbstractApexRule {
@@ -96,7 +97,8 @@ public class UnusedLocalVariableRule extends AbstractApexRule {
 
     private List<String> findBindingsInSOQLStringLiterals(ASTBlockStatement variableContext) {
         List<ASTMethodCallExpression> methodCalls = variableContext.descendants(ASTMethodCallExpression.class)
-            .filter(m -> DATABASE_QUERY_METHODS.contains(m.getFullMethodName().toLowerCase(Locale.ROOT)))
+            .filter(m -> DATABASE_QUERY_METHODS.contains(
+                    Helper.withoutSystemNamespace(m.getFullMethodName()).toLowerCase(Locale.ROOT)))
             .collect(Collectors.toList());
 
         List<String> stringLiterals = new ArrayList<>();
