@@ -48,6 +48,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * java
+    * [#7147](https://github.com/pmd/pmd/issues/7147): \[java] Protected access check ignores enclosing classes, the qualifier type and the constructor form
     * [#7152](https://github.com/pmd/pmd/issues/7152): \[java] Type-name-qualified invocation filters out instance methods before overload resolution
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
@@ -78,7 +79,15 @@ This is a {{ site.pmd.release_type }} release.
       The old name has been deprecated and will remain available until PMD 8.
 * java
     * {% jdoc !!java::lang.java.types.TypeOps#getMethodsOf(java::lang.java.types.JTypeMirror,java.lang.String,boolean,java::lang.java.symbols.JClassSymbol) %}
-      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1):
+      with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type.
+      To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
+    * {% jdoc !!java::lang.java.types.TypeOps#accessibleMethodFilter(java.lang.String,java::lang.java.symbols.JClassSymbol) %},
+      {% jdoc !!java::lang.java.types.TypeOps#lazyFilterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %} and
+      {% jdoc !!java::lang.java.types.TypeOps#filterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %}
+      have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
+      or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
+      {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
