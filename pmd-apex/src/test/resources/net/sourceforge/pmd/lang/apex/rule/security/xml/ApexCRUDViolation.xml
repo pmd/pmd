@@ -1977,4 +1977,40 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>#4819 No CRUD check for Database DML method whose result is used</description>
+        <expected-problems>7</expected-problems>
+        <expected-linenumbers>3,4,5,6,6,7,9</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public List<Database.SaveResult> bar(List<Account> accounts) {
+        Database.update(accounts);
+        List<Database.SaveResult> results = Database.update(accounts);
+        results = Database.insert(accounts, false);
+        System.debug(Database.upsert(accounts));
+        if (Database.delete(accounts)[0].isSuccess()) {
+        }
+        return Database.update(accounts);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4819 Proper CRUD check for Database DML method whose result is used</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public List<Database.SaveResult> bar(List<Account> accounts) {
+        if (Account.sObjectType.getDescribe().isUpdateable()) {
+            List<Database.SaveResult> results = Database.update(accounts);
+            results = Database.update(accounts, AccessLevel.USER_MODE);
+            System.debug(Database.update(accounts));
+            return Database.update(accounts);
+        }
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
