@@ -1752,4 +1752,48 @@ class Scratch {
             call.methodType.shouldMatchMethod(named = "m", declaredIn = t_A, withFormals = listOf(ts.STRING), returning = void)
         }
     }
+
+    parserTest("#7147 unqualified call of a protected method of another package") {
+        val (acu, spy) = parser.parseWithTypeInferenceSpy(
+            """
+        package javasymbols.testdata.deep;
+
+        import javasymbols.testdata.ProtectedMembers;
+
+        class Sub extends ProtectedMembers {
+            Sub() { super(0); }
+
+            void t(Integer value) {
+                // javac selects m(Object)
+                m(value);
+            }
+
+            class Inner {
+                void t(Integer value) {
+                    // m is inherited by the enclosing Sub: javac selects m(Object)
+                    m(value);
+                }
+            }
+
+            void u(Integer value) {
+                new Runnable() {
+                    public void run() {
+                        // javac selects m(Object)
+                        m(value);
+                    }
+                };
+            }
+        }
+        """.trimIndent()
+        )
+
+        val (direct, inner, anonymous) = acu.methodCalls().crossFindBoundaries().toList()
+
+        spy.shouldBeOk {
+            val decl = ProtectedMembers::class.decl
+            direct.methodType.shouldMatchMethod(named = "m", declaredIn = decl, withFormals = listOf(ts.OBJECT), returning = void)
+            inner.methodType.shouldMatchMethod(named = "m", declaredIn = decl, withFormals = listOf(ts.OBJECT), returning = void)
+            anonymous.methodType.shouldMatchMethod(named = "m", declaredIn = decl, withFormals = listOf(ts.OBJECT), returning = void)
+        }
+    }
 })
