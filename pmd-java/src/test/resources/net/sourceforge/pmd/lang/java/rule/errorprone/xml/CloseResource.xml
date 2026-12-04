@@ -2895,4 +2895,23 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7270 closing an inherited field outside finally is reported even though its declaration is not in the current file</description>
+        <rule-property name="closeNotInFinally">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <expected-messages>
+            <message>'in' is not closed within a finally block, thus might not be closed at all in case of exceptions</message>
+        </expected-messages>
+        <code><![CDATA[
+import java.io.*;
+class Foo extends FilterInputStream {
+    Foo(InputStream in) { super(in); }
+    void shutdown() throws IOException {
+        in.close();
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

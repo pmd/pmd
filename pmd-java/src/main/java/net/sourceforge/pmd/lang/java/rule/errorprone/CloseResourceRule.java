@@ -869,7 +869,7 @@ public class CloseResourceRule extends AbstractJavaRule {
                     .map(JVariableSig::getSymbol)
                     .map(JVariableSymbol::tryGetNode)
                     .orElse(null);
-            if (isNotInFinallyBlock(closedVar) && astVariableId != null && !reportedVarNames.contains(astVariableId)) {
+            if (isNotInFinallyBlock(closedVar) && (astVariableId == null || !reportedVarNames.contains(astVariableId))) {
                 ctx.addViolationWithMessage(closedVar, CLOSE_IN_FINALLY_BLOCK_MESSAGE,
                                             closedVar.getName());
             }
