@@ -217,7 +217,7 @@ public without sharing class Foo {
     <rule name="ApexSOQLInjection"
           language="apex"
           since="5.5.3"
-          message="Avoid untrusted/unescaped variables in DML query"
+          message="Avoid untrusted/unescaped variables in DML query: {0}"
           class="net.sourceforge.pmd.lang.apex.rule.security.ApexSOQLInjectionRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_security.html#apexsoqlinjection">
         <description>
