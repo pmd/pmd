@@ -2833,4 +2833,66 @@ class Sample {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7270 wrapping an enclosing method parameter inside an anonymous class method follows caller ownership</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.InputStream;
+import java.util.Scanner;
+class Sample {
+    void run(InputStream supplied) {
+        Runnable work = new Runnable() {
+            @Override
+            public void run() {
+                Scanner scanner = new Scanner(supplied);
+                scanner.hasNext();
+            }
+        };
+        work.run();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7270 a lambda in the method does not reset the reported variables of the enclosing method</description>
+        <rule-property name="closeNotInFinally">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>7</expected-linenumbers>
+        <expected-messages>
+            <message>Ensure that resources like this ResultSet object are closed after use</message>
+        </expected-messages>
+        <code><![CDATA[
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+public class Foo {
+    void bar() {
+        ResultSet rs;
+        Statement stmt = getConnection().createStatement();
+        try {
+            rs = stmt.getResultSet();
+            Runnable log = () -> {
+                System.out.println("fetched");
+            };
+            log.run();
+            rs.getString(0);
+            rs.close();
+        } catch (Exception e) {
+        } finally {
+            try {
+                stmt.close();
+            } catch (Exception e) {
+            }
+        }
+    }
+
+    Connection getConnection() {
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

@@ -62,6 +62,7 @@ import net.sourceforge.pmd.lang.java.symbols.JTypeDeclSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
+import net.sourceforge.pmd.lang.java.types.JVariableSig;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.reporting.RuleContext;
@@ -151,7 +152,7 @@ public class CloseResourceRule extends AbstractJavaRule {
     private final List<InvocationMatcher> managedResourceMethodPatterns = new ArrayList<>();
 
     // keeps track of already reported violations to avoid duplicated violations for the same variable
-    private final Set<String> reportedVarNames = new HashSet<>();
+    private final Set<ASTVariableId> reportedVarNames = new HashSet<>();
 
     public CloseResourceRule() {
         definePropertyDescriptor(CLOSE_TARGETS_DESCRIPTOR);
@@ -224,22 +225,11 @@ public class CloseResourceRule extends AbstractJavaRule {
         if (scope.getBody() == null) {
             return visitChildren.get();
         }
-        Set<String> previousReportedVarNames = new HashSet<>(reportedVarNames);
-        try {
-            checkForResources(scope, ctx);
-            return visitChildren.get();
-        } finally {
-            reportedVarNames.clear();
-            reportedVarNames.addAll(previousReportedVarNames);
-        }
+        checkForResources(scope.getBody(), ctx);
+        return visitChildren.get();
     }
 
-    private void checkForResources(ReturnScopeNode scope, RuleContext ctx) {
-        ASTBlock body = scope.getBody();
-        if (body == null) {
-            return;
-        }
-        reportedVarNames.clear();
+    private void checkForResources(ASTBlock body, RuleContext ctx) {
         Map<ASTVariableId, TypeNode> resVars = getResourceVariables(body);
         for (Map.Entry<ASTVariableId, TypeNode> resVarEntry : resVars.entrySet()) {
             ASTVariableId resVar = resVarEntry.getKey();
@@ -247,16 +237,16 @@ public class CloseResourceRule extends AbstractJavaRule {
             TypeNode resVarType = wrappedResourceTypeOrReturn(resVar, runtimeType);
 
             if (isWrappingResourceSpecifiedInTry(resVar)) {
-                reportedVarNames.add(resVar.getName());
+                reportedVarNames.add(resVar);
                 ctx.addViolationWithMessage(resVar, WRAPPING_TRY_WITH_RES_VAR_MESSAGE,
                                             resVar.getName());
             } else if (shouldVarOfTypeBeClosedInMethod(resVar, resVarType)) {
-                reportedVarNames.add(resVar.getName());
+                reportedVarNames.add(resVar);
                 addCloseResourceViolation(resVar, runtimeType, ctx);
             } else if (isNotAllowedResourceType(resVarType)) {
                 ASTExpressionStatement reassigningStatement = getFirstReassigningStatementBeforeBeingClosed(resVar, body);
                 if (reassigningStatement != null) {
-                    reportedVarNames.add(resVar.getName());
+                    reportedVarNames.add(resVar);
                     ctx.addViolationWithMessage(reassigningStatement, REASSIGN_BEFORE_CLOSED_MESSAGE,
                                                 resVar.getName());
                 }
@@ -873,7 +863,12 @@ public class CloseResourceRule extends AbstractJavaRule {
 
         if (isCloseTargetMethodCall(node) && node.getQualifier() instanceof ASTVariableAccess) {
             ASTVariableAccess closedVar = (ASTVariableAccess) node.getQualifier();
-            if (isNotInFinallyBlock(closedVar) && !reportedVarNames.contains(closedVar.getName())) {
+            ASTVariableId astVariableId = Optional.of(closedVar)
+                    .map(ASTVariableAccess::getSignature)
+                    .map(JVariableSig::getSymbol)
+                    .map(JVariableSymbol::tryGetNode)
+                    .orElse(null);
+            if (isNotInFinallyBlock(closedVar) && astVariableId != null && !reportedVarNames.contains(astVariableId)) {
                 ctx.addViolationWithMessage(closedVar, CLOSE_IN_FINALLY_BLOCK_MESSAGE,
                                             closedVar.getName());
             }
