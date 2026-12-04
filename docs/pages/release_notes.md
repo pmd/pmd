@@ -24,11 +24,58 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### New Rules
+*   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
+    reports comments starting with `///`, so they can be reviewed before
+    switching to Java 23. The rule stays off for Java 23 and later.
+#### Changed Rules
+*   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
+    whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
+    The rule message now names the unsafe variable, e.g.
+    "Avoid untrusted/unescaped variables in DML query: userToContactLookupField".
+    Because both the location and the message change, existing `// NOPMD` comments may need
+    to move to the first line of the call. Baselines or tools that match violations by message
+    or line will show these as new violations.
+
 ### 🐛️ Fixed Issues
+* core
+    * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
+* apex-security
+    * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
+    * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
 * java
+    * [#7152](https://github.com/pmd/pmd/issues/7152): \[java] Type-name-qualified invocation filters out instance methods before overload resolution
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
+    * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
+* java-bestpractices
+    * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
+    * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
+    * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
+    * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
+* java-design
+    * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
+* java-documentation
+    * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
+* java-errorprone
+    * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block
+* java-performance
+    * [#3775](https://github.com/pmd/pmd/issues/3775): \[java] ConsecutiveAppendsShouldReuse: False Negative when .append is wrapped by brace
+    * [#7271](https://github.com/pmd/pmd/issues/7271): \[java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda
+    * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
+* java-security
+    * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 
 ### 🚨️ API Changes
+#### Deprecations
+* core
+    * {% jdoc !!core::renderers.Renderer#flush() %} has been renamed to {% jdoc core::renderers.Renderer#close() %}.
+      The old name has been deprecated and will remain available until PMD 8.
+    * {% jdoc !!core::renderers.AbstractRenderer#flush() %} has been renamed to {% jdoc core::renderers.AbstractRenderer#close() %}.
+      The old name has been deprecated and will remain available until PMD 8.
+* java
+    * {% jdoc !!java::lang.java.types.TypeOps#getMethodsOf(java::lang.java.types.JTypeMirror,java.lang.String,boolean,java::lang.java.symbols.JClassSymbol) %}
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use {% jdoc !!java::lang.java.ast.ASTMethodCall#getMethodType() %}. There is no replacement.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->

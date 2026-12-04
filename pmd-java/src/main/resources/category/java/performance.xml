@@ -12,18 +12,23 @@ Rules that flag suboptimal code.
     <rule name="AddEmptyString"
           language="java"
           since="4.0"
+          deprecated="true"
           message="Do not add empty strings"
           class="net.sourceforge.pmd.lang.java.rule.performance.AddEmptyStringRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_performance.html#addemptystring">
         <description>
-The conversion of literals to strings by concatenating them with empty strings is inefficient.
-It is much better to use one of the type-specific `toString()` methods instead or `String.valueOf()`.
+Reports the conversion of values to strings by concatenating them with empty strings.
+
+**Deprecated:** This rule is deprecated since PMD 7.30.0 and will be removed with PMD 8.0.0.
+It has no replacement. Its performance claim is not valid on modern JDKs:
+constant string concatenations are evaluated at compile time, and replacing concatenation
+with a `toString()` or `String.valueOf()` call does not generally improve performance.
         </description>
         <priority>3</priority>
         <example>
 <![CDATA[
-String s = "" + 123;                // inefficient
-String t = Integer.toString(456);   // preferred approach
+String s = "" + 123;                // reported, might be inefficient in old JDKs
+String t = Integer.toString(456);   // not reported
 ]]>
         </example>
     </rule>
@@ -74,7 +79,7 @@ If you want to copy/move elements inside the _same_ array (e.g. shift the elemen
     [not(.//BreakStatement[not(parent::SwitchFallthroughBranch)])]
     [not(.//ThrowStatement)]
     [not(.//ReturnStatement)]
-    [count(Block//AssignmentExpression[@Operator='=']
+    [count((Block | ExpressionStatement)//AssignmentExpression[@Operator='=']
                                       (: no nested arrays or method calls as array index :)
                                       [count(ArrayAccess[not(.//ArrayAccess)]
                                                         [not(.//MethodCall)])=2]
@@ -677,34 +682,38 @@ You must use `new ArrayList<>(Arrays.asList(...))` if that is inconvenient for y
             <property name="xpath">
                 <value>
 <![CDATA[
-//ForStatement
-  [ForInit
-    [LocalVariableDeclaration
-      [PrimitiveType[@Kind = 'int']]
-      [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
-    ]
-  ]
-  [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
-  [ForUpdate
-    [StatementExpressionList
-      [UnaryExpression[@Operator = '++']
-       | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
-    ]
-  ]
-  /*[last()][not(IfStatement)]/ExpressionStatement/
-    MethodCall
-      [pmd-java:matchesSig('java.util.List#add(_)')]
-      [ArgumentList/ArrayAccess
-        [VariableAccess[@Name = ancestor::ForStatement/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
+for $loop in
+  (
+    //ForStatement
+      [ForInit/LocalVariableDeclaration
+          [PrimitiveType[@Kind = 'int']]
+          [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
       ]
-|
-//ForeachStatement
-  [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
-  /*[last()][not(IfStatement)]/ExpressionStatement/MethodCall
-      [pmd-java:matchesSig('java.util.List#add(_)')]
-      [ArgumentList
-        [VariableAccess[@Name = ancestor::ForeachStatement/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
+      [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+      [ForUpdate/StatementExpressionList
+          [UnaryExpression[@Operator = '++']
+           | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
       ]
+    |
+    //ForeachStatement
+      [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+  )
+return $loop/*[last()][not(IfStatement)]
+  /descendant-or-self::ExpressionStatement
+  [ancestor::*[not(self::Block)][1] is $loop]
+  [parent::Block[parent::* is $loop]
+   (: Every block between the loop and the statement must contain only this statement.
+      A loop body without braces has no such block: "every" over the empty sequence
+      is true, so it is matched as well. :)
+   or (every $block in ancestor::Block[ancestor::*[not(self::Block)][1] is $loop]
+       satisfies count($block/*) = 1)]
+  /MethodCall
+    [pmd-java:matchesSig('java.util.List#add(_)')]
+    [ArgumentList
+      [ArrayAccess/VariableAccess[@Name = $loop/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+       | VariableAccess[@Name = $loop/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+      ]
+    ]
 ]]>
                 </value>
             </property>
