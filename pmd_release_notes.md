@@ -27,6 +27,7 @@ This is a minor release.
 *   The new Java rule [`MarkdownJavadocBeforeJava23`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_documentation.html#markdownjavadocbeforejava23)
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+
 #### Changed Rules
 *   The Apex rule [`ApexSOQLInjection`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_apex_security.html#apexsoqlinjection) now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
@@ -46,6 +47,7 @@ This is a minor release.
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * java
+    * [#7147](https://github.com/pmd/pmd/issues/7147): \[java] Protected access check ignores enclosing classes, the qualifier type and the constructor form
     * [#7152](https://github.com/pmd/pmd/issues/7152): \[java] Type-name-qualified invocation filters out instance methods before overload resolution
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
@@ -70,13 +72,23 @@ This is a minor release.
 ### 🚨️ API Changes
 #### Deprecations
 * core
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/HTMLRenderer.html#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report)"><code>HTMLRenderer#renderBody</code></a> has been deprecated.
+      It was only used to allow SummaryHTMLRenderer access to HTMLRenderers internals. This has now been refactored.
     * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#flush()"><code>Renderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#close()"><code>close</code></a>.
       The old name has been deprecated and will remain available until PMD 8.
     * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#flush()"><code>AbstractRenderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/AbstractRenderer.html#close()"><code>close</code></a>.
       The old name has been deprecated and will remain available until PMD 8.
 * java
     * <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/types/TypeOps.html#getMethodsOf(net.sourceforge.pmd.lang.java.types.JTypeMirror,java.lang.String,boolean,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#getMethodsOf</code></a>
-      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1): with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type. To find the method a call resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/ASTMethodCall.html#getMethodType()"><code>ASTMethodCall#getMethodType</code></a>. There is no replacement.
+      has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1):
+      with `staticOnly` it leaves out instance methods, and without it it returns accessible methods that are not members of the type.
+      To find the method a call resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/ASTMethodCall.html#getMethodType()"><code>ASTMethodCall#getMethodType</code></a>. There is no replacement.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/types/TypeOps.html#accessibleMethodFilter(java.lang.String,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#accessibleMethodFilter</code></a>,
+      <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/types/TypeOps.html#lazyFilterAccessible(java.util.List,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#lazyFilterAccessible</code></a> and
+      <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/types/TypeOps.html#filterAccessible(java.util.List,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#filterAccessible</code></a>
+      have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
+      or method reference resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/InvocationNode.html#getMethodType()"><code>getMethodType</code></a> or
+      <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/ASTMethodReference.html#getReferencedMethod()"><code>getReferencedMethod</code></a>. There is no replacement.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
