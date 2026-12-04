@@ -403,4 +403,18 @@ public class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Variable used as bind in Database.query qualified with System namespace</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> test1() {
+        String name = 'Acme';
+        System.debug(System.Database.countQuery('SELECT COUNT() FROM Account WHERE Name = :name'));
+        return System.Database.query('SELECT Id FROM Account WHERE Name = :name');
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
