@@ -85,7 +85,9 @@ This is a {{ site.pmd.release_type }} release.
     * {% jdoc !!java::lang.java.types.TypeOps#accessibleMethodFilter(java.lang.String,java::lang.java.symbols.JClassSymbol) %},
       {% jdoc !!java::lang.java.types.TypeOps#lazyFilterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %} and
       {% jdoc !!java::lang.java.types.TypeOps#filterAccessible(java.util.List,java::lang.java.symbols.JClassSymbol) %}
-      are not used by PMD anymore. They do not follow JLS 6.6.2 for protected members of another package.
+      have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
+      or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
+      {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->

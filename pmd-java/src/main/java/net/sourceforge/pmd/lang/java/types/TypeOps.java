@@ -2049,8 +2049,13 @@ public final class TypeOps {
 
 
     /**
-     * @deprecated Since 7.31.0. PMD does not use this method anymore. It does not follow
-     * JLS 6.6.2 for protected members of another package.
+     * @deprecated Since 7.31.0. This method does not check protected access correctly (JLS 6.6.2):
+     * it accepts a protected method of another package whenever the access site is a subclass of the
+     * declaring class, ignoring the enclosing classes, the qualifier type and the form of the access.
+     * To find the method that a call or method reference resolves to, use
+     * {@link net.sourceforge.pmd.lang.java.ast.InvocationNode#getMethodType()} or
+     * {@link net.sourceforge.pmd.lang.java.ast.ASTMethodReference#getReferencedMethod()}.
+     * There is no replacement.
      */
     @Deprecated
     public static Predicate<JMethodSymbol> accessibleMethodFilter(String name, @NonNull JClassSymbol symbol) {
@@ -2058,8 +2063,13 @@ public final class TypeOps {
     }
 
     /**
-     * @deprecated Since 7.31.0. PMD does not use this method anymore. It does not follow
-     * JLS 6.6.2 for protected members of another package.
+     * @deprecated Since 7.31.0. This method does not check protected access correctly (JLS 6.6.2):
+     * it accepts a protected method of another package whenever the access site is a subclass of the
+     * declaring class, ignoring the enclosing classes, the qualifier type and the form of the access.
+     * To find the method that a call or method reference resolves to, use
+     * {@link net.sourceforge.pmd.lang.java.ast.InvocationNode#getMethodType()} or
+     * {@link net.sourceforge.pmd.lang.java.ast.ASTMethodReference#getReferencedMethod()}.
+     * There is no replacement.
      */
     @Deprecated
     public static Iterable<JMethodSig> lazyFilterAccessible(List<JMethodSig> visible, @NonNull JClassSymbol accessSite) {
@@ -2067,8 +2077,13 @@ public final class TypeOps {
     }
 
     /**
-     * @deprecated Since 7.31.0. PMD does not use this method anymore. It does not follow
-     * JLS 6.6.2 for protected members of another package.
+     * @deprecated Since 7.31.0. This method does not check protected access correctly (JLS 6.6.2):
+     * it accepts a protected method of another package whenever the access site is a subclass of the
+     * declaring class, ignoring the enclosing classes, the qualifier type and the form of the access.
+     * To find the method that a call or method reference resolves to, use
+     * {@link net.sourceforge.pmd.lang.java.ast.InvocationNode#getMethodType()} or
+     * {@link net.sourceforge.pmd.lang.java.ast.ASTMethodReference#getReferencedMethod()}.
+     * There is no replacement.
      */
     @Deprecated
     public static List<JMethodSig> filterAccessible(List<JMethodSig> visible, @NonNull JClassSymbol accessSite) {
