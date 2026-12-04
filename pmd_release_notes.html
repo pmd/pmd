@@ -2066,6 +2066,8 @@
 <h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
 <h4 id="new-rules">New Rules</h4>
 <ul>
+  <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#assertwithoutmessage"><code class="language-plaintext highlighter-rouge">AssertWithoutMessage</code></a>
+reports assert statements that do not provide a detail message.</li>
   <li>The new Java rule <a href="pmd_rules_java_documentation.html#markdownjavadocbeforejava23"><code class="language-plaintext highlighter-rouge">MarkdownJavadocBeforeJava23</code></a>
 reports comments starting with <code class="language-plaintext highlighter-rouge">///</code>, so they can be reviewed before
 switching to Java 23. The rule stays off for Java 23 and later.</li>
@@ -2111,6 +2113,7 @@ or line will show these as new violations.</li>
   </li>
   <li>java-bestpractices
     <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2949">#2949</a>: [java] New rule: AssertWithoutMessage</li>
       <li><a href="https://github.com/pmd/pmd/issues/7269">#7269</a>: [java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read</li>
       <li><a href="https://github.com/pmd/pmd/issues/7308">#7308</a>: [java] MethodReturnsInternalArray: document that private methods are not checked</li>
       <li><a href="https://github.com/pmd/pmd/issues/7310">#7310</a>: [java] UnusedAssignment: False positive for i++ in a do-while condition</li>

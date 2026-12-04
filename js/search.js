@@ -1548,6 +1548,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/bestpractices.md",
+  "title": "AssertWithoutMessage (Java, Best Practices)",
+  "tags": "",
+  "keywords": "Assert Without Message",
+  "url": "pmd_rules_java_bestpractices.html#assertwithoutmessage",
+  "summary": "Assert statements should provide a detail message (the second form of `assert`) so assertion failures..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/bestpractices.md",
   "title": "AvoidMessageDigestField (Java, Best Practices)",
   "tags": "",
   "keywords": "Avoid Message Digest Field",
