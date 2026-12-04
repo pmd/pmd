@@ -150,6 +150,48 @@ public class Foo {
     </test-code>
 
     <test-code>
+        <description>Issue #3791: custom annotation on an empty constructor</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Target;
+
+@Target(ElementType.CONSTRUCTOR)
+@interface KeepConstructor {}
+
+public class Foo {
+    @KeepConstructor
+    public Foo() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Issue #3791: unresolved qualified annotation on a constructor calling super()</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    @framework.KeepConstructor
+    public Foo() {
+        super();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>An annotation on the class does not exempt its unannotated constructor</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+@Deprecated
+public class Foo {
+    public Foo() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>Issue #1003: UnnecessaryConstructor triggered on required empty constructor (Dagger @Inject)</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
@@ -196,19 +238,6 @@ public class Foo {
 public enum Foo {
     MON, TUE;
     private Foo() {}
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>Verify ignoredAnnotations property is used</description>
-        <rule-property name="ignoredAnnotations">java.lang.Deprecated</rule-property>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    @Deprecated
-    public Foo() {
-    }
 }
         ]]></code>
     </test-code>
