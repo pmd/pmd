@@ -168,6 +168,7 @@ public class CloseResourceRule extends AbstractJavaRule {
         closeTargets.clear();
         simpleTypes.clear();
         types.clear();
+        reportedVarNames.clear();
 
         if (getProperty(CLOSE_TARGETS_DESCRIPTOR) != null) {
             closeTargets.addAll(getProperty(CLOSE_TARGETS_DESCRIPTOR));
