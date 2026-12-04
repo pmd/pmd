@@ -1556,11 +1556,16 @@ This rule has been renamed from "DoNotCallSystemExit" in PMD 6.29.0.
             <property name="xpath">
                 <value>
 <![CDATA[
-//(MethodDeclaration[@MainMethod = false()] | Initializer)//MethodCall[
+//MethodCall[
     pmd-java:matchesSig("java.lang.System#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#halt(int)")
-]
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
+|
+//MethodReference[
+    (@MethodName = "exit" and *[1][pmd-java:typeIs("java.lang.System") or pmd-java:typeIs("java.lang.Runtime")])
+    or (@MethodName = "halt" and *[1][pmd-java:typeIs("java.lang.Runtime")])
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
 ]]>
                 </value>
             </property>
