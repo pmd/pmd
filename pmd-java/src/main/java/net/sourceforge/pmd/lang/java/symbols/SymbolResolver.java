@@ -119,7 +119,13 @@ public interface SymbolResolver {
                 stack.forEach(SymbolResolver::logStats);
             }
 
+            /**
+             * @internalApi This method should not be called directly.
+             * None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
+             * @since 7.31.0
+             */
             @Override
+            @InternalApi
             public void close() {
                 stack.forEach(SymbolResolver::close);
             }
@@ -136,7 +142,9 @@ public interface SymbolResolver {
      * still be held open, such as a stream for a class that was looked up
      * but whose bytecode detail was never actually needed.
      *
-     * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
+     * @internalApi This method should not be called directly.
+     * None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
+     * @since 7.31.0
      */
     @InternalApi
     default void close() {
