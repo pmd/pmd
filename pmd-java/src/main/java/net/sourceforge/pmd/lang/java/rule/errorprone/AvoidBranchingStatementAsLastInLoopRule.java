@@ -20,6 +20,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTForStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTSwitchStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTThrowStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTWhileStatement;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
@@ -50,7 +51,7 @@ public class AvoidBranchingStatementAsLastInLoopRule extends AbstractJavaRulecha
     private static final List<LoopTypes> DEFAULTS = Arrays.asList(LoopTypes.FOR, LoopTypes.DO, LoopTypes.WHILE);
 
     private enum LoopTypes {
-        FOR, DO, WHILE;
+        FOR, DO, WHILE
     }
 
     // TODO I don't think we need this configurability.
@@ -81,14 +82,16 @@ public class AvoidBranchingStatementAsLastInLoopRule extends AbstractJavaRulecha
     private static final PropertyDescriptor<List<LoopTypes>> CHECK_BREAK_LOOP_TYPES_PROPERTY = propertyFor("break");
     private static final PropertyDescriptor<List<LoopTypes>> CHECK_CONTINUE_LOOP_TYPES_PROPERTY = propertyFor("continue");
     private static final PropertyDescriptor<List<LoopTypes>> CHECK_RETURN_LOOP_TYPES_PROPERTY = propertyFor("return");
+    private static final PropertyDescriptor<List<LoopTypes>> CHECK_THROW_LOOP_TYPES_PROPERTY = propertyFor("throw");
 
 
 
     public AvoidBranchingStatementAsLastInLoopRule() {
-        super(ASTBreakStatement.class, ASTContinueStatement.class, ASTReturnStatement.class);
+        super(ASTBreakStatement.class, ASTContinueStatement.class, ASTReturnStatement.class, ASTThrowStatement.class);
         definePropertyDescriptor(CHECK_BREAK_LOOP_TYPES_PROPERTY);
         definePropertyDescriptor(CHECK_CONTINUE_LOOP_TYPES_PROPERTY);
         definePropertyDescriptor(CHECK_RETURN_LOOP_TYPES_PROPERTY);
+        definePropertyDescriptor(CHECK_THROW_LOOP_TYPES_PROPERTY);
     }
 
 
@@ -168,6 +171,13 @@ public class AvoidBranchingStatementAsLastInLoopRule extends AbstractJavaRulecha
         return null;
     }
 
+    @Override
+    public Object visit(ASTThrowStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+        checkInternal(CHECK_THROW_LOOP_TYPES_PROPERTY, node, ctx);
+        return null;
+    }
+
 
     @Override
     public String dysfunctionReason() {
@@ -205,6 +215,7 @@ public class AvoidBranchingStatementAsLastInLoopRule extends AbstractJavaRulecha
     private boolean checksNothingInternal() {
         return getProperty(CHECK_BREAK_LOOP_TYPES_PROPERTY).isEmpty()
                 && getProperty(CHECK_CONTINUE_LOOP_TYPES_PROPERTY).isEmpty()
-                && getProperty(CHECK_RETURN_LOOP_TYPES_PROPERTY).isEmpty();
+                && getProperty(CHECK_RETURN_LOOP_TYPES_PROPERTY).isEmpty()
+                && getProperty(CHECK_THROW_LOOP_TYPES_PROPERTY).isEmpty();
     }
 }
