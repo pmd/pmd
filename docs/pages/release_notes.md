@@ -26,6 +26,8 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🌟️ New and Changed Rules
 #### New Rules
+*   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
+    reports assert statements that do not provide a detail message.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
@@ -38,6 +40,9 @@ This is a {{ site.pmd.release_type }} release.
     Because both the location and the message change, existing `// NOPMD` comments may need
     to move to the first line of the call. Baselines or tools that match violations by message
     or line will show these as new violations.
+*   The Java rule {%rule java/errorprone/AvoidBranchingStatementAsLastInLoop %} now also reports
+    `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
+    in which loops should the `throw` statements be reported.
 
 ### 🐛️ Fixed Issues
 * core
@@ -54,6 +59,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
 * java-bestpractices
+    * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert false positive with BDDMockito's then()
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
@@ -64,6 +70,7 @@ This is a {{ site.pmd.release_type }} release.
 * java-documentation
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
+    * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: false negative for throw in loops 
     * [#7270](https://github.com/pmd/pmd/issues/7270): \[java] CloseResource: False negative when a resource declared inside a lambda body
     * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block
 * java-performance
