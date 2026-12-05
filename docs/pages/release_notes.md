@@ -71,6 +71,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
     * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: false negative for throw in loops 
+    * [#4469](https://github.com/pmd/pmd/issues/4469): \[java] DoNotTerminateVM: false negative when system exit in lambda
     * [#7270](https://github.com/pmd/pmd/issues/7270): \[java] CloseResource: False negative when a resource declared inside a lambda body
     * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block
     * [#7309](https://github.com/pmd/pmd/issues/7309): \[java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked
