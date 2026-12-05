@@ -361,6 +361,63 @@
     </test-code>
 
     <test-code>
+        <description>Method calls on other objects or overloaded methods are not counted as recursion (#7294)</description>
+        <expected-problems>5</expected-problems>
+        <expected-messages>
+            <message>'ValueCollection#add(String)' has value 1.</message>
+            <message>'ValueCollection#add(String, String)' has value 0.</message>
+            <message>'ValueCollection#add(ValueCollection)' has value 1.</message>
+            <message>'ValueCollection#recurseWithThis(Integer)' has value 4.</message>
+            <message>'ValueCollection#recurseStatic(Integer)' has value 4.</message>
+        </expected-messages>
+        <code>
+            <![CDATA[
+            public class ValueCollection {
+              private List<String> values = new List<String>();
+              private ValueCollection valueCollection;
+
+              public void add(String value) {
+                if (value != null) { // +1
+                  values.add(value);
+                  this.values.add(value);
+                  valueCollection.add(value);
+                  valueCollection?.add(value);
+                  add(value, value);
+                }
+              }
+
+              public void add(String value1, String value2) {
+                values.add(value1);
+                values.add(value2);
+              }
+
+              public static void add(ValueCollection valueCollection) {
+                if (valueCollection != null) { // +1
+                  valueCollection.add('x');
+                }
+              }
+
+              public Integer recurseWithThis(Integer n) {
+                if (n <= 1) { // +1
+                  return 1;
+                } else { // +1
+                  return n * this.recurseWithThis(n - 1); // +2
+                }
+              }
+
+              public static Integer recurseStatic(Integer n) {
+                if (n <= 1) { // +1
+                  return OtherClass.recurseStatic(0);
+                } else { // +1
+                  return n * ValueCollection.recurseStatic(n - 1); // +2
+                }
+              }
+            }
+            ]]>
+        </code>
+    </test-code>
+
+    <test-code>
         <description>Switch statements only gain 1 complexity regardless of the number of cases</description>
         <expected-problems>1</expected-problems>
         <expected-messages>
