@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <!-- System.getProperty("line.separator") tests -->
+    <test-code>
+        <description>System.getProperty("line.separator") - violation</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void bar() {
+        // violation - should use System.lineSeparator()
+        String ls = System.getProperty("line.separator");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>System.getProperty("line.separator") - no violation with lineSeparator()</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public void bar() {
+        // correct - no violation
+        String ls = System.lineSeparator();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <!-- System.getProperty("file.separator") tests -->
+    <test-code>
+        <description>System.getProperty("file.separator") - violation</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.io.File;
+public class Foo {
+    public void bar() {
+        String fs = System.getProperty("file.separator");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>System.getProperty("file.separator") - no violation with File.separator</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.File;
+public class Foo {
+    public void bar() {
+        String fs = File.separator;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <!-- System.getProperty("path.separator") tests -->
+    <test-code>
+        <description>System.getProperty("path.separator") - violation</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.io.File;
+public class Foo {
+    public void bar() {
+        String ps = System.getProperty("path.separator");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>System.getProperty("path.separator") - no violation with File.pathSeparator</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.File;
+public class Foo {
+    public void bar() {
+        String ps = File.pathSeparator;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <expected-messages>
+            <message>Prefer using System.lineSeparator() instead of System.getProperty("line.separator")</message>
+            <message>Prefer using File.separator instead of System.getProperty("file.separator")</message>
+            <message>Prefer using File.pathSeparator instead of System.getProperty("path.separator")</message>
+        </expected-messages>
+        <code><![CDATA[
+import java.io.File;
+public class Foo {
+    public void bar() {
+        // violations
+        String ls = System.getProperty("line.separator");
+        String fs = System.getProperty("file.separator");
+        String ps = System.getProperty("path.separator");
+        // OK - different property
+        String version = System.getProperty("java.version");
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>System.getProperty with dynamic property name - no violation</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public void bar() {
+        String propName = "line.separator";
+        // no violation - property is determined at runtime
+        String ls = System.getProperty(propName);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>System.getProperty("line.separator") with default value - no violation</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public void bar() {
+        // no violation - this uses a different overload
+        String ls = System.getProperty("line.separator", "\n");
+    }
+}
+        ]]></code>
+    </test-code>
+
+</test-data>
+
