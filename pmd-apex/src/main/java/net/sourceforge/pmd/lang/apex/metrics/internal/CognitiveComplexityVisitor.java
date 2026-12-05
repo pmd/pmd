@@ -9,18 +9,21 @@ import net.sourceforge.pmd.lang.apex.ast.ASTBooleanExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTCatchBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTDoLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTEmptyReferenceExpression;
+import net.sourceforge.pmd.lang.apex.ast.ASTField;
 import net.sourceforge.pmd.lang.apex.ast.ASTForEachStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTForLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTIfElseBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTModifierNode;
+import net.sourceforge.pmd.lang.apex.ast.ASTParameter;
 import net.sourceforge.pmd.lang.apex.ast.ASTPrefixExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTReferenceExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTSwitchStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTTernaryExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTThisVariableExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
+import net.sourceforge.pmd.lang.apex.ast.ASTVariableDeclaration;
 import net.sourceforge.pmd.lang.apex.ast.ASTWhileLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.ast.ApexVisitorBase;
@@ -108,11 +111,19 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
             }
             String refName = ref.getName();
             String definingType = currentMethod.getDefiningType();
-            if (definingType != null && definingType.equalsIgnoreCase(refName)) {
-                return true;
-            }
             ASTUserClass enclosingClass = currentMethod.ancestors(ASTUserClass.class).first();
-            return enclosingClass != null && enclosingClass.getSimpleName().equalsIgnoreCase(refName);
+            boolean matchesType = definingType != null && definingType.equalsIgnoreCase(refName)
+                || enclosingClass != null && enclosingClass.getSimpleName().equalsIgnoreCase(refName);
+            if (!matchesType) {
+                return false;
+            }
+            String rootName = ref.getImage();
+            return currentMethod.children(ASTParameter.class).none(p -> rootName.equalsIgnoreCase(p.getImage()))
+                && currentMethod.descendants(ASTVariableDeclaration.class)
+                    .none(v -> rootName.equalsIgnoreCase(v.getImage()))
+                && (enclosingClass == null || enclosingClass.descendants(ASTField.class)
+                    .none(f -> f.getModifiers() != null && f.getModifiers().isStatic()
+                        && rootName.equalsIgnoreCase(f.getName())));
         }
     }
 

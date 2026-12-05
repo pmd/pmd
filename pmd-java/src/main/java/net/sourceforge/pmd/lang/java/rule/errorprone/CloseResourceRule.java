@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -26,12 +27,10 @@ import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
-import net.sourceforge.pmd.lang.java.ast.ASTExecutableDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExpressionStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTFinallyClause;
 import net.sourceforge.pmd.lang.java.ast.ASTFormalParameter;
-import net.sourceforge.pmd.lang.java.ast.ASTFormalParameters;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
@@ -53,6 +52,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTVariableDeclarator;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
+import net.sourceforge.pmd.lang.java.ast.ReturnScopeNode;
 import net.sourceforge.pmd.lang.java.ast.TypeNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.ast.internal.PrettyPrintingUtil;
@@ -62,6 +62,7 @@ import net.sourceforge.pmd.lang.java.symbols.JTypeDeclSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
+import net.sourceforge.pmd.lang.java.types.JVariableSig;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.reporting.RuleContext;
@@ -151,7 +152,7 @@ public class CloseResourceRule extends AbstractJavaRule {
     private final List<InvocationMatcher> managedResourceMethodPatterns = new ArrayList<>();
 
     // keeps track of already reported violations to avoid duplicated violations for the same variable
-    private final Set<String> reportedVarNames = new HashSet<>();
+    private final Set<ASTVariableId> reportedVarNames = new HashSet<>();
 
     public CloseResourceRule() {
         definePropertyDescriptor(CLOSE_TARGETS_DESCRIPTOR);
@@ -167,6 +168,7 @@ public class CloseResourceRule extends AbstractJavaRule {
         closeTargets.clear();
         simpleTypes.clear();
         types.clear();
+        reportedVarNames.clear();
 
         if (getProperty(CLOSE_TARGETS_DESCRIPTOR) != null) {
             closeTargets.addAll(getProperty(CLOSE_TARGETS_DESCRIPTOR));
@@ -205,36 +207,47 @@ public class CloseResourceRule extends AbstractJavaRule {
     @Override
     public Object visit(ASTConstructorDeclaration node, Object data) {
         RuleContext ctx = (RuleContext) data;
-        checkForResources(node, ctx);
-        return super.visit(node, ctx);
+        return visitReturnScope(node, ctx, () -> super.visit(node, ctx));
     }
 
     @Override
     public Object visit(ASTMethodDeclaration node, Object data) {
         RuleContext ctx = (RuleContext) data;
-        checkForResources(node, ctx);
-        return super.visit(node, ctx);
+        return visitReturnScope(node, ctx, () -> super.visit(node, ctx));
     }
 
-    private void checkForResources(ASTExecutableDeclaration methodOrConstructor, RuleContext ctx) {
-        reportedVarNames.clear();
-        Map<ASTVariableId, TypeNode> resVars = getResourceVariables(methodOrConstructor);
+    @Override
+    public Object visit(ASTLambdaExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+        return visitReturnScope(node, ctx, () -> super.visit(node, ctx));
+    }
+
+    private Object visitReturnScope(ReturnScopeNode scope, RuleContext ctx, Supplier<Object> visitChildren) {
+        if (scope.getBody() == null) {
+            return visitChildren.get();
+        }
+        checkForResources(scope.getBody(), ctx);
+        return visitChildren.get();
+    }
+
+    private void checkForResources(ASTBlock body, RuleContext ctx) {
+        Map<ASTVariableId, TypeNode> resVars = getResourceVariables(body);
         for (Map.Entry<ASTVariableId, TypeNode> resVarEntry : resVars.entrySet()) {
             ASTVariableId resVar = resVarEntry.getKey();
             TypeNode runtimeType = resVarEntry.getValue();
             TypeNode resVarType = wrappedResourceTypeOrReturn(resVar, runtimeType);
 
             if (isWrappingResourceSpecifiedInTry(resVar)) {
-                reportedVarNames.add(resVar.getName());
+                reportedVarNames.add(resVar);
                 ctx.addViolationWithMessage(resVar, WRAPPING_TRY_WITH_RES_VAR_MESSAGE,
                                             resVar.getName());
-            } else if (shouldVarOfTypeBeClosedInMethod(resVar, resVarType, methodOrConstructor)) {
-                reportedVarNames.add(resVar.getName());
+            } else if (shouldVarOfTypeBeClosedInMethod(resVar, resVarType)) {
+                reportedVarNames.add(resVar);
                 addCloseResourceViolation(resVar, runtimeType, ctx);
             } else if (isNotAllowedResourceType(resVarType)) {
-                ASTExpressionStatement reassigningStatement = getFirstReassigningStatementBeforeBeingClosed(resVar, methodOrConstructor);
+                ASTExpressionStatement reassigningStatement = getFirstReassigningStatementBeforeBeingClosed(resVar, body);
                 if (reassigningStatement != null) {
-                    reportedVarNames.add(resVar.getName());
+                    reportedVarNames.add(resVar);
                     ctx.addViolationWithMessage(reassigningStatement, REASSIGN_BEFORE_CLOSED_MESSAGE,
                                                 resVar.getName());
                 }
@@ -242,14 +255,10 @@ public class CloseResourceRule extends AbstractJavaRule {
         }
     }
 
-    private Map<ASTVariableId, TypeNode> getResourceVariables(ASTExecutableDeclaration method) {
+    private Map<ASTVariableId, TypeNode> getResourceVariables(ASTBlock body) {
         Map<ASTVariableId, TypeNode> resVars = new HashMap<>();
 
-        if (method.getBody() == null) {
-            return resVars;
-        }
-
-        List<ASTVariableId> vars = method.getBody().descendants(ASTVariableId.class)
+        List<ASTVariableId> vars = body.descendants(ASTVariableId.class)
             .filterNot(ASTVariableId::isFormalParameter)
             .filterNot(ASTVariableId::isExceptionBlockParameter)
             .filter(this::isVariableNotSpecifiedInTryWithResource)
@@ -379,9 +388,8 @@ public class CloseResourceRule extends AbstractJavaRule {
         return false;
     }
 
-    private boolean shouldVarOfTypeBeClosedInMethod(ASTVariableId var, TypeNode type,
-                                                    ASTExecutableDeclaration method) {
-        return isNotAllowedResourceType(type) && isNotWrappingResourceMethodParameter(var, method)
+    private boolean shouldVarOfTypeBeClosedInMethod(ASTVariableId var, TypeNode type) {
+        return isNotAllowedResourceType(type) && isNotWrappingResourceMethodParameter(var)
                 && isResourceVariableUnclosed(var);
     }
 
@@ -403,28 +411,25 @@ public class CloseResourceRule extends AbstractJavaRule {
         return false;
     }
 
-    private boolean isNotWrappingResourceMethodParameter(ASTVariableId var,
-                                                         ASTExecutableDeclaration method) {
-        return !isWrappingResourceMethodParameter(var, method);
+    private boolean isNotWrappingResourceMethodParameter(ASTVariableId var) {
+        return !isWrappingResourceMethodParameter(var);
     }
 
     /**
-     * Checks whether the variable is a resource and initialized from a method parameter.
+     * Checks whether the variable is a resource and initialized from a method or lambda parameter.
      * @param var the resource variable that is being initialized
-     * @param method the method or constructor in which the variable is declared
-     * @return <code>true</code> if the variable is a resource and initialized from a method parameter. <code>false</code>
+     * @return <code>true</code> if the variable is a resource and initialized from a parameter. <code>false</code>
      *         otherwise.
      */
-    private boolean isWrappingResourceMethodParameter(ASTVariableId var, ASTExecutableDeclaration method) {
+    private boolean isWrappingResourceMethodParameter(ASTVariableId var) {
         ASTVariableAccess wrappedVarName = getWrappedVariableName(var);
-        ASTFormalParameters methodParams = method.getFormalParameters();
         if (wrappedVarName != null) {
             // get the parent node where it's used (no casts)
             Node parentUse = wrappedVarName.getParent();
             if (parentUse instanceof ASTCastExpression) {
                 parentUse = parentUse.getParent();
             }
-            return isReferencingMethodParameter(wrappedVarName, methodParams,
+            return isReferencingMethodParameter(wrappedVarName,
                 parentUse instanceof ASTVariableDeclarator || parentUse instanceof ASTAssignmentExpression);
         } else if (var.getParent() instanceof ASTTypePattern && var.getIndexInParent() == 2) {
             JavaNode check = null;
@@ -436,21 +441,19 @@ public class CloseResourceRule extends AbstractJavaRule {
                 check = sw.getTestedExpression();
             }
             if (check instanceof ASTVariableAccess) {
-                return isReferencingMethodParameter((ASTVariableAccess) check, methodParams, false);
+                return isReferencingMethodParameter((ASTVariableAccess) check, false);
             }
         }
         return false;
     }
 
-    private boolean isReferencingMethodParameter(ASTVariableAccess wrappedVarName,
-            ASTFormalParameters methodParams, boolean isAssignment) {
-        for (ASTFormalParameter param: methodParams) {
-            if ((isAssignment || isResourceTypeOrSubtype(param))
-                    && JavaAstUtils.isReferenceToVar(wrappedVarName, param.getVarId().getSymbol())) {
-                return true;
-            }
-        }
-        return false;
+    private boolean isReferencingMethodParameter(ASTVariableAccess wrappedVarName, boolean isAssignment) {
+        @Nullable
+        JVariableSymbol parameterSymbol = wrappedVarName.getReferencedSym();
+        @Nullable
+        ASTVariableId parameter = parameterSymbol == null ? null : parameterSymbol.tryGetNode();
+        return parameter != null && parameter.isFormalParameter()
+                && (isAssignment || isResourceTypeOrSubtype(parameter));
     }
 
     private ASTVariableAccess getWrappedVariableName(ASTVariableId var) {
@@ -861,7 +864,12 @@ public class CloseResourceRule extends AbstractJavaRule {
 
         if (isCloseTargetMethodCall(node) && node.getQualifier() instanceof ASTVariableAccess) {
             ASTVariableAccess closedVar = (ASTVariableAccess) node.getQualifier();
-            if (isNotInFinallyBlock(closedVar) && !reportedVarNames.contains(closedVar.getName())) {
+            ASTVariableId astVariableId = Optional.of(closedVar)
+                    .map(ASTVariableAccess::getSignature)
+                    .map(JVariableSig::getSymbol)
+                    .map(JVariableSymbol::tryGetNode)
+                    .orElse(null);
+            if (isNotInFinallyBlock(closedVar) && (astVariableId == null || !reportedVarNames.contains(astVariableId))) {
                 ctx.addViolationWithMessage(closedVar, CLOSE_IN_FINALLY_BLOCK_MESSAGE,
                                             closedVar.getName());
             }
@@ -874,8 +882,8 @@ public class CloseResourceRule extends AbstractJavaRule {
         return closedVar.ancestors(ASTFinallyClause.class).isEmpty();
     }
 
-    private ASTExpressionStatement getFirstReassigningStatementBeforeBeingClosed(ASTVariableId variable, ASTExecutableDeclaration methodOrConstructor) {
-        List<ASTExpressionStatement> statements = methodOrConstructor.descendants(ASTExpressionStatement.class).toList();
+    private ASTExpressionStatement getFirstReassigningStatementBeforeBeingClosed(ASTVariableId variable, ASTBlock body) {
+        List<ASTExpressionStatement> statements = body.descendants(ASTExpressionStatement.class).toList();
         boolean variableClosed = false;
         boolean isInitialized = isNotNullInitialized(variable);
         ASTExpression initializingExpression = initializerExpressionOf(variable);

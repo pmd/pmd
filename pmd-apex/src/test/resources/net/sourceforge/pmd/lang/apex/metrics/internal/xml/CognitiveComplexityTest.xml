@@ -362,10 +362,11 @@
 
     <test-code>
         <description>Method calls on other objects or overloaded methods are not counted as recursion (#7294)</description>
-        <expected-problems>4</expected-problems>
+        <expected-problems>5</expected-problems>
         <expected-messages>
             <message>'ValueCollection#add(String)' has value 1.</message>
             <message>'ValueCollection#add(String, String)' has value 0.</message>
+            <message>'ValueCollection#add(ValueCollection)' has value 1.</message>
             <message>'ValueCollection#recurseWithThis(Integer)' has value 4.</message>
             <message>'ValueCollection#recurseStatic(Integer)' has value 4.</message>
         </expected-messages>
@@ -388,6 +389,12 @@
               public void add(String value1, String value2) {
                 values.add(value1);
                 values.add(value2);
+              }
+
+              public static void add(ValueCollection valueCollection) {
+                if (valueCollection != null) { // +1
+                  valueCollection.add('x');
+                }
               }
 
               public Integer recurseWithThis(Integer n) {
