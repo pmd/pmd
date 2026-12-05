@@ -1510,6 +1510,40 @@ public class Foo {
 
     <rule name="ReplaceVectorWithList" deprecated="true" ref="ReplaceJavaUtilVector" />
 
+    <rule name="ReplaceSystemPropertyCalls"
+          language="java"
+          minimumLanguageVersion="7"
+          since="7.31.0"
+          message="Prefer using {0} instead of System.getProperty(&quot;{1}&quot;)"
+          class="net.sourceforge.pmd.lang.java.rule.bestpractices.ReplaceSystemPropertyCallsRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#replacesystempropertycalls">
+        <description>
+            Detects calls to `System.getProperty()` for properties that have direct accessor methods
+            available and suggests using those methods instead.
+
+            For example, `System.getProperty("line.separator")` should be replaced with
+            `System.lineSeparator()` which is available since Java 7 and provides better performance.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+public class Foo {
+    void bad() {
+        String lineSeparator = System.getProperty("line.separator");  // violation
+        String fileSeparator = System.getProperty("file.separator");  // violation
+        String pathSeparator = System.getProperty("path.separator");  // violation
+    }
+
+    void good() {
+        String lineSeparator = System.lineSeparator();  // correct
+        String fileSeparator = File.separator;  // correct
+        String pathSeparator = File.pathSeparator;  // correct
+    }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="SimplifiableTestAssertion"
           language="java"
           since="6.37.0"
