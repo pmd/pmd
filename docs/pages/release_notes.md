@@ -31,6 +31,9 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
+*   The new Java rule {% rule java/bestpractices/TooManyLifecycleMethods %}
+    reports classes that use the same test framework lifecycle annotation (such as `@BeforeAll` or `@BeforeEach`)
+    on multiple methods. That might make the test setup hard to understand.
 
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
