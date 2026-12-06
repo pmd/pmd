@@ -26,15 +26,18 @@ import net.sourceforge.pmd.util.CollectionUtil;
  * @since 7.31.0
  */
 public class ReplaceSystemPropertyCallsRule extends AbstractJavaRulechainRule {
-
+    private static final InvocationMatcher GET_PROPERTY = InvocationMatcher.parse("java.lang.System#getProperty(java.lang.String)");
     /**
      * Maps each system property to the recommended replacement method.
      */
-    private static final Map<String, String> PROPERTY_TO_REPLACEMENT = CollectionUtil.mapOf(
-            "line.separator", "System.lineSeparator()",
-            "file.separator", "File.separator",
-            "path.separator", "File.pathSeparator"
-    );
+    private static final Map<String, String> PROPERTY_TO_REPLACEMENT = CollectionUtil.buildMap(map -> {
+        map.put("line.separator", "System.lineSeparator()");
+        map.put("file.separator", "File.separator");
+        map.put("file.encoding", "Charset.defaultCharset()");
+        map.put("path.separator", "File.pathSeparator");
+        map.put("java.version", "Runtime.version()");
+        map.put("java.runtime.version", "Runtime.version()");
+    });
 
     public ReplaceSystemPropertyCallsRule() {
         super(ASTMethodCall.class);
@@ -45,20 +48,17 @@ public class ReplaceSystemPropertyCallsRule extends AbstractJavaRulechainRule {
         RuleContext ctx = (RuleContext) data;
 
         // Check if this is a call to System.getProperty(String)
-        if (isSystemGetPropertyCall(node)) {
+        if (GET_PROPERTY.matchesCall(node)) {
             String propertyName = extractPropertyName(node);
             if (propertyName != null && PROPERTY_TO_REPLACEMENT.containsKey(propertyName)) {
-                ctx.addViolation(node, PROPERTY_TO_REPLACEMENT.get(propertyName), propertyName);
+                if (!propertyName.endsWith("version")
+                        || node.getLanguageVersion().compareToVersion("9") > 0) {
+                    ctx.addViolation(node, PROPERTY_TO_REPLACEMENT.get(propertyName), propertyName);
+                }
             }
         }
 
         return null;
-    }
-
-    private boolean isSystemGetPropertyCall(ASTMethodCall node) {
-        // Match calls like System.getProperty(String)
-        InvocationMatcher matcher = InvocationMatcher.parse("java.lang.System#getProperty(java.lang.String)");
-        return matcher.matchesCall(node);
     }
 
     private String extractPropertyName(ASTMethodCall node) {
