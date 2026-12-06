@@ -4,6 +4,8 @@
 
 package net.sourceforge.pmd.lang.java.rule.codestyle;
 
+import static net.sourceforge.pmd.properties.internal.PropertyParsingUtil.DEPRECATED_RULE_PROPERTY_MARKER;
+
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -23,9 +25,8 @@ import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
- * This rule detects when a constructor is not necessary;
- * i.e., when there is only one constructor, it’s public, has an empty body,
- * and takes no arguments.
+ * Reports a sole constructor that is equivalent to the default constructor
+ * and has no annotations or Javadoc.
  */
 public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
 
@@ -39,6 +40,11 @@ public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
         return Arrays.asList("javax.inject.Inject",
                 "com.google.inject.Inject",
                 "org.springframework.beans.factory.annotation.Autowired");
+    }
+
+    @Override
+    protected String defaultIgnoredAnnotationsDescription() {
+        return DEPRECATED_RULE_PROPERTY_MARKER + "All annotated constructors are ignored regardless of this property's value.";
     }
 
     @Override
@@ -71,7 +77,7 @@ public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
 
     private boolean isExplicitDefaultConstructor(ASTTypeDeclaration declarator, ASTConstructorDeclaration ctor) {
         return ctor.getArity() == 0
-            && !hasIgnoredAnnotation(ctor)
+            && ctor.getDeclaredAnnotations().isEmpty()
             && hasDefaultCtorVisibility(declarator, ctor)
             && isEmptyBlock(ctor.getBody())
             && ctor.getThrowsList() == null;
