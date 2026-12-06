@@ -13,7 +13,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
-import net.sourceforge.pmd.lang.java.rule.AbstractJavaRule;
+import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
@@ -21,7 +21,7 @@ import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
 
-public class IfStatementCanBeSwitchRule extends AbstractJavaRule {
+public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
 
     private static final PropertyDescriptor<Integer> MAX_IF_STATEMENTS_DESCRIPTOR
             = PropertyFactory.intProperty("minimumBranches")
@@ -43,6 +43,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRule {
     private boolean nullHandled;
 
     public IfStatementCanBeSwitchRule() {
+        super(ASTIfStatement.class);
         definePropertyDescriptor(MAX_IF_STATEMENTS_DESCRIPTOR);
         definePropertyDescriptor(ONLY_NULL_SAFE);
         definePropertyDescriptor(INCLUDE_INSTANCEOF);
@@ -60,9 +61,9 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRule {
     public Object visit(ASTIfStatement node, Object data) {
         // if we already checked this if-else chain, don't check again
         if (node.getParent() instanceof ASTIfStatement && ((ASTIfStatement) node.getParent()).getElseBranch() == node) {
-            return super.visit(node, data);
+            return null;
         }
-        RuleContext ctx = asCtx(data);
+        RuleContext ctx = (RuleContext) data;
         nullHandled = !onlyNullSafe;
         ASTExpression checkSubject = extractCheckSubject(node);
         if (checkSubject != null) {
@@ -75,7 +76,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRule {
                 }
             }
         }
-        return super.visit(node, data);
+        return null;
     }
 
     private ASTExpression extractCheckSubject(ASTIfStatement node) {

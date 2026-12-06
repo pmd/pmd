@@ -809,7 +809,7 @@ of Object-Oriented Systems.* Springer, Berlin, 1 edition, October 2006. Page 80.
 
     <rule name="IfStatementCanBeSwitch"
           language="java"
-          since="7.29.0"
+          since="7.31.0"
           message="The if statement can be converted to a switch"
           class="net.sourceforge.pmd.lang.java.rule.design.IfStatementCanBeSwitchRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#ifstatementcanbeswitch">

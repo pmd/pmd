@@ -7,7 +7,7 @@
         <description>Too many if statements</description>
         <expected-problems>1</expected-problems>
         <code><![CDATA[
-class Tester注 {
+class Tester {
     public void handle(int i) {
         if (i == 1) {
         } else if (i == 2) {
@@ -23,7 +23,7 @@ class Tester注 {
         <expected-problems>1</expected-problems>
         <expected-linenumbers>3</expected-linenumbers>
         <code><![CDATA[
-class Tester注 {
+class Tester {
     public void handle(Object c) {
         if (c instanceof Long) {
         } else if (c instanceof Integer) {
@@ -39,10 +39,27 @@ class Tester注 {
         <description>Few if statements with instanceof</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
-class Tester注 {
+class Tester {
     public void handle(Object c) {
         if (c instanceof Long) {
         } else if (c instanceof Integer) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+
+    <test-code>
+        <description>Mix of instanceof and equality branches</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c.equals("a")) {
         }
     }
 }
@@ -55,7 +72,7 @@ class Tester注 {
         <rule-property name="includeInstanceof">false</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
-class Tester注 {
+class Tester {
     public void handle(Object c) {
         if (c instanceof Long) {
         } else if (c instanceof Integer) {
@@ -71,7 +88,7 @@ class Tester注 {
         <rule-property name="includeInstanceof">false</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
-class Tester注 {
+class Tester {
     public void handle(Object c) {
         if (c instanceof Long) {
         } else if (c instanceof Integer) {
