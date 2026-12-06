@@ -2071,6 +2071,9 @@ reports assert statements that do not provide a detail message.</li>
   <li>The new Java rule <a href="pmd_rules_java_documentation.html#markdownjavadocbeforejava23"><code class="language-plaintext highlighter-rouge">MarkdownJavadocBeforeJava23</code></a>
 reports comments starting with <code class="language-plaintext highlighter-rouge">///</code>, so they can be reviewed before
 switching to Java 23. The rule stays off for Java 23 and later.</li>
+  <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#toomanylifecyclemethods"><code class="language-plaintext highlighter-rouge">TooManyLifecycleMethods</code></a>
+reports classes that use the same test framework lifecycle annotation (such as <code class="language-plaintext highlighter-rouge">@BeforeAll</code> or <code class="language-plaintext highlighter-rouge">@BeforeEach</code>)
+on multiple methods. That might make the test setup hard to understand.</li>
 </ul>
 
 <h4 id="changed-rules">Changed Rules</h4>

@@ -1932,6 +1932,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/bestpractices.md",
+  "title": "TooManyLifecycleMethods (Java, Best Practices)",
+  "tags": "",
+  "keywords": "Too Many Lifecycle Methods",
+  "url": "pmd_rules_java_bestpractices.html#toomanylifecyclemethods",
+  "summary": "Test frameworks like JUnit and TestNG allow lifecycle annotations on methods, but having more than..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/bestpractices.md",
   "title": "TypeNameMismatch (Java, Best Practices)",
   "tags": "",
   "keywords": "Type Name Mismatch",
