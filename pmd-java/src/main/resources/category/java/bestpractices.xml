@@ -1627,6 +1627,33 @@ class Foo{
         </example>
     </rule>
 
+
+    <rule name="TooManyLifecycleMethods"
+          language="java"
+          since="7.31.0"
+          message="@{0} is used more than once in this class"
+          class="net.sourceforge.pmd.lang.java.rule.bestpractices.TooManyLifecycleMethodsRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#toomanylifecyclemethods">
+        <description>
+            JUnit Jupiter allows lifecycle annotations on methods, but having more than one method
+            with the same lifecycle annotation in a class is usually unnecessary and can make the
+            test setup or cleanup difficult to understand. This rule reports each additional method
+            that uses `@BeforeEach`, `@AfterEach`, `@BeforeAll`, or `@AfterAll`.
+        </description>
+        <priority>3</priority>
+        <example>
+            <![CDATA[
+class MyTest {
+    @BeforeEach
+    void setupDatabase() { }
+
+    @BeforeEach
+    void setupNetwork() { } // violation: only one method may use @BeforeEach
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="TypeNameMismatch"
           language="java"
           since="7.28.0"
