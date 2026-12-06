@@ -61,62 +61,80 @@ public class ApexSharingViolationsRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTSoqlExpression node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTSoslExpression node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpsertStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpdateStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUndeleteStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlMergeStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlInsertStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlDeleteStatement node, Object data) {
-        checkForViolation(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isAnyDatabaseMethodCall(node)) {
-            checkForViolation(node, data);
+            checkForViolation(node, ctx);
         }
 
-        return data;
+        return null;
     }
 
-    private void checkForViolation(ApexNode<?> node, Object data) {
+    private void checkForViolation(ApexNode<?> node, RuleContext ctx) {
         // The closest ASTUserClass class in the tree hierarchy is the node that requires the sharing declaration
         ASTUserClass sharingDeclarationClass = node.ancestors(ASTUserClass.class).first();
 
@@ -128,22 +146,22 @@ public class ApexSharingViolationsRule extends AbstractApexRule {
             ASTUserClass testAnnotationClass = Optional.ofNullable(outerClass).orElse(sharingDeclarationClass);
 
             if (!Helper.isTestMethodOrClass(testAnnotationClass) && !Helper.isSystemLevelClass(sharingDeclarationClass) && !isSharingPresent(sharingDeclarationClass)) {
-                // The violation is reported on the class, not the node that performs data access
-                reportViolation(sharingDeclarationClass, data);
+                // The violation is reported on the class, not the node that performs ctx access
+                reportViolation(sharingDeclarationClass, ctx);
             }
         }
     }
 
-    private void reportViolation(ApexNode<?> node, Object data) {
+    private void reportViolation(ApexNode<?> node, RuleContext ctx) {
         ASTModifierNode modifier = node.firstChild(ASTModifierNode.class);
         // A class without modifiers has a modifier node without location; report the class name instead
         if (modifier != null && modifier.hasRealLoc()) {
-            if (localCacheOfReportedNodes.put(modifier, data) == null) {
-                asCtx(data).addViolation(modifier);
+            if (localCacheOfReportedNodes.put(modifier, ctx) == null) {
+                ctx.addViolation(modifier);
             }
         } else {
-            if (localCacheOfReportedNodes.put(node, data) == null) {
-                asCtx(data).addViolation(node);
+            if (localCacheOfReportedNodes.put(node, ctx) == null) {
+                ctx.addViolation(node);
             }
         }
     }

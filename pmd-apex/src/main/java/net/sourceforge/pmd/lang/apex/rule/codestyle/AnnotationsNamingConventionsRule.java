@@ -11,6 +11,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTField;
 import net.sourceforge.pmd.lang.apex.ast.ASTFieldDeclarationStatements;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Rule that checks if Apex annotations are written in PascalCase. This rule
@@ -21,10 +22,12 @@ public class AnnotationsNamingConventionsRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTAnnotation annotation, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (annotation.isResolved() && isNotField(annotation) && !isPascalCase(annotation)) {
-            asCtx(data).addViolation(annotation, annotation.getRawName(), annotation.getName());
+            ctx.addViolation(annotation, annotation.getRawName(), annotation.getName());
         }
-        return data;
+        return null;
     }
 
     @Override
