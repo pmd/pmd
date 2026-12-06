@@ -15,6 +15,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTUserEnum;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserInterface;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class ClassNamingConventionsRule extends AbstractNamingConventionsRule {
     private static final Map<String, String> DESCRIPTOR_TO_DISPLAY_NAME = new HashMap<>();
@@ -57,34 +58,40 @@ public class ClassNamingConventionsRule extends AbstractNamingConventionsRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.isNested()) {
-            checkMatches(INNER_CLASS_REGEX, node, data);
+            checkMatches(INNER_CLASS_REGEX, node, ctx);
         } else if (node.getModifiers().isTest()) {
-            checkMatches(TEST_CLASS_REGEX, node, data);
+            checkMatches(TEST_CLASS_REGEX, node, ctx);
         } else if (node.getModifiers().isAbstract()) {
-            checkMatches(ABSTRACT_CLASS_REGEX, node, data);
+            checkMatches(ABSTRACT_CLASS_REGEX, node, ctx);
         } else {
-            checkMatches(CLASS_REGEX, node, data);
+            checkMatches(CLASS_REGEX, node, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTUserInterface node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.isNested()) {
-            checkMatches(INNER_INTERFACE_REGEX, node, data);
+            checkMatches(INNER_INTERFACE_REGEX, node, ctx);
         } else {
-            checkMatches(INTERFACE_REGEX, node, data);
+            checkMatches(INTERFACE_REGEX, node, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTUserEnum node, Object data) {
-        checkMatches(ENUM_REGEX, node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        checkMatches(ENUM_REGEX, node, ctx);
+        return null;
     }
 
     @Override

@@ -179,8 +179,10 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
         for (ASTMethod n : node.descendants(ASTMethod.class)) {
@@ -190,42 +192,44 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
             classMethods.put(sb.toString(), n);
         }
 
-        return super.visit(node, data);
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isAnyDatabaseMethodCall(node)) {
 
             if (hasAccessLevelArgument(node)) {
-                return data;
+                return null;
             }
 
             switch (node.getMethodName().toLowerCase(Locale.ROOT)) {
             case "insert":
             case "insertasync":
             case "insertimmediate":
-                checkForCRUD(node, data, IS_CREATEABLE);
+                checkForCRUD(node, ctx, IS_CREATEABLE);
                 break;
             case "update":
             case "updateasync":
             case "updateimmediate":
-                checkForCRUD(node, data, IS_UPDATEABLE);
+                checkForCRUD(node, ctx, IS_UPDATEABLE);
                 break;
             case "delete":
             case "deleteasync":
             case "deleteimmediate":
-                checkForCRUD(node, data, IS_DELETABLE);
+                checkForCRUD(node, ctx, IS_DELETABLE);
                 break;
             case "undelete":
-                checkForCRUD(node, data, IS_UNDELETABLE);
+                checkForCRUD(node, ctx, IS_UNDELETABLE);
                 break;
             case "upsert":
-                checkForCRUD(node, data, IS_CREATEABLE);
-                checkForCRUD(node, data, IS_UPDATEABLE);
+                checkForCRUD(node, ctx, IS_CREATEABLE);
+                checkForCRUD(node, ctx, IS_UPDATEABLE);
                 break;
             case "merge":
-                checkForCRUD(node, data, IS_MERGEABLE);
+                checkForCRUD(node, ctx, IS_MERGEABLE);
                 break;
             default:
                 break;
@@ -235,7 +239,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
             collectCRUDMethodLevelChecks(node);
         }
 
-        return data;
+        return null;
     }
 
     /**
@@ -268,86 +272,102 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTDmlInsertStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_CREATEABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_CREATEABLE);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlDeleteStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_DELETABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_DELETABLE);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUndeleteStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_UNDELETABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_UNDELETABLE);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpdateStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_UPDATEABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_UPDATEABLE);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpsertStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_CREATEABLE);
-        checkForCRUD(node, data, IS_UPDATEABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_CREATEABLE);
+        checkForCRUD(node, ctx, IS_UPDATEABLE);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlMergeStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (hasRunAsMode(node)) {
-            return data;
+            return null;
         }
 
-        checkForCRUD(node, data, IS_MERGEABLE);
-        return data;
+        checkForCRUD(node, ctx, IS_MERGEABLE);
+        return null;
     }
 
     @Override
     public Object visit(final ASTAssignmentExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         final ASTSoqlExpression soql = node.descendants(ASTSoqlExpression.class).first();
         if (soql != null) {
-            checkForAccessibility(soql, data);
+            checkForAccessibility(soql, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(final ASTVariableDeclaration node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         String type = node.getType();
         addVariableToMapping(Helper.getFQVariableName(node), type);
 
         final ASTSoqlExpression soql = node.descendants(ASTSoqlExpression.class).first();
         if (soql != null) {
-            checkForAccessibility(soql, data);
+            checkForAccessibility(soql, ctx);
         }
 
-        return data;
+        return null;
 
     }
 
@@ -355,11 +375,13 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
     public Object visit(ASTParameter node, Object data) {
         String type = node.getType();
         addVariableToMapping(Helper.getFQVariableName(node), type);
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(final ASTFieldDeclaration node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         ASTFieldDeclarationStatements field = node.ancestors(ASTFieldDeclarationStatements.class).first();
         if (field != null) {
             String namesString = field.getTypeName();
@@ -367,30 +389,34 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         }
         final ASTSoqlExpression soql = node.descendants(ASTSoqlExpression.class).first();
         if (soql != null) {
-            checkForAccessibility(soql, data);
+            checkForAccessibility(soql, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(final ASTReturnStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         final ASTSoqlExpression soql = node.descendants(ASTSoqlExpression.class).first();
         if (soql != null) {
-            checkForAccessibility(soql, data);
+            checkForAccessibility(soql, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(final ASTForEachStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         final ASTSoqlExpression soql = node.firstChild(ASTSoqlExpression.class);
         if (soql != null) {
-            checkForAccessibility(soql, data);
+            checkForAccessibility(soql, ctx);
         }
 
-        return super.visit(node, data);
+        return super.visit(node, ctx);
     }
 
     private void addVariableToMapping(final String variableName, final String type) {
@@ -421,7 +447,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
             addVariableToMapping(Helper.getFQVariableName(field), fieldType);
         }
 
-        return data;
+        return null;
 
     }
 
@@ -550,7 +576,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         }
     }
 
-    private void checkForCRUD(final ApexNode<?> node, final Object data, final String crudMethod) {
+    private void checkForCRUD(final ApexNode<?> node, final RuleContext ctx, final String crudMethod) {
         final Set<ASTMethodCallExpression> prevCalls = getPreviousMethodCalls(node);
         for (ASTMethodCallExpression prevCall : prevCalls) {
             collectCRUDMethodLevelChecks(prevCall);
@@ -564,8 +590,8 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
             return;
         }
 
-        checkInlineObject(node, data, crudMethod);
-        checkInlineNonArgsObject(node, data, crudMethod);
+        checkInlineObject(node, ctx, crudMethod);
+        checkInlineNonArgsObject(node, ctx, crudMethod);
 
         final ASTVariableExpression variable = getDmlTargetVariable(node);
         if (variable != null) {
@@ -574,20 +600,20 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
                 StringBuilder typeCheck = new StringBuilder().append(node.getDefiningType())
                         .append(":").append(type);
 
-                validateCRUDCheckPresent(node, data, crudMethod, typeCheck.toString());
+                validateCRUDCheckPresent(node, ctx, crudMethod, typeCheck.toString());
             }
         }
 
         final ASTNewListLiteralExpression inlineListLiteral = node.firstChild(ASTNewListLiteralExpression.class);
         if (inlineListLiteral != null) {
-            checkInlineObject(inlineListLiteral, data, crudMethod);
-            checkInlineNonArgsObject(inlineListLiteral, data, crudMethod);
+            checkInlineObject(inlineListLiteral, ctx, crudMethod);
+            checkInlineNonArgsObject(inlineListLiteral, ctx, crudMethod);
         }
 
         final ASTNewListInitExpression inlineListInit = node.firstChild(ASTNewListInitExpression.class);
         if (inlineListInit != null) {
-            checkInlineObject(inlineListInit, data, crudMethod);
-            checkInlineNonArgsObject(inlineListInit, data, crudMethod);
+            checkInlineObject(inlineListInit, ctx, crudMethod);
+            checkInlineNonArgsObject(inlineListInit, ctx, crudMethod);
         }
     }
 
@@ -607,21 +633,21 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         return null;
     }
 
-    private void checkInlineObject(final ApexNode<?> node, final Object data, final String crudMethod) {
+    private void checkInlineObject(final ApexNode<?> node, final RuleContext ctx, final String crudMethod) {
 
         final ASTNewKeyValueObjectExpression newObj = node.firstChild(ASTNewKeyValueObjectExpression.class);
         if (newObj != null) {
             final String type = Helper.getFQVariableName(newObj);
-            validateCRUDCheckPresent(node, data, crudMethod, type);
+            validateCRUDCheckPresent(node, ctx, crudMethod, type);
         }
     }
 
-    private void checkInlineNonArgsObject(final ApexNode<?> node, final Object data, final String crudMethod) {
+    private void checkInlineNonArgsObject(final ApexNode<?> node, final RuleContext ctx, final String crudMethod) {
 
         final ASTNewObjectExpression newEmptyObj = node.firstChild(ASTNewObjectExpression.class);
         if (newEmptyObj != null) {
             final String type = Helper.getFQVariableName(newEmptyObj);
-            validateCRUDCheckPresent(node, data, crudMethod, type);
+            validateCRUDCheckPresent(node, ctx, crudMethod, type);
         }
     }
 
@@ -731,7 +757,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
 
     }
 
-    private boolean validateCRUDCheckPresent(final ApexNode<?> node, final Object data, final String crudMethod,
+    private boolean validateCRUDCheckPresent(final ApexNode<?> node, final RuleContext ctx, final String crudMethod,
             final String typeCheck) {
         boolean missingKey = !typeToDMLOperationMapping.containsKey(typeCheck);
         boolean isImproperDMLCheck = !isProperESAPICheckForDML(typeCheck, crudMethod)
@@ -742,7 +768,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         if (missingKey) {
             if (isImproperDMLCheck) {
                 if (noSecurityEnforced && noUserMode && noSystemMode) {
-                    asCtx(data).addViolation(node);
+                    ctx.addViolation(node);
                     return true;
                 }
             }
@@ -762,14 +788,14 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
             }
 
             if (!properChecksHappened) {
-                asCtx(data).addViolation(node);
+                ctx.addViolation(node);
                 return true;
             }
         }
         return false;
     }
 
-    private void checkForAccessibility(final ASTSoqlExpression node, Object data) {
+    private void checkForAccessibility(final ASTSoqlExpression node, RuleContext ctx) {
         // TODO: This includes sub-relation queries which are incorrectly flagged because you authorize the type
         //  and not the sub-relation name. Should we (optionally) exclude sub-relations until/unless they can be
         //  resolved to the proper SObject type?
@@ -802,10 +828,10 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
                     .append(":").append(type);
 
             if (typesFromSOQL.isEmpty()) {
-                violationAdded = validateCRUDCheckPresent(node, data, ANY, typeCheck.toString());
+                violationAdded = validateCRUDCheckPresent(node, ctx, ANY, typeCheck.toString());
             } else {
                 for (String typeFromSOQL : typesFromSOQL) {
-                    violationAdded |= validateCRUDCheckPresent(node, data, ANY, typeFromSOQL);
+                    violationAdded |= validateCRUDCheckPresent(node, ctx, ANY, typeFromSOQL);
                 }
             }
         }
@@ -823,10 +849,10 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
                 if (varToTypeMapping.containsKey(variableWithClass)) {
                     String type = varToTypeMapping.get(variableWithClass);
                     if (typesFromSOQL.isEmpty()) {
-                        violationAdded = validateCRUDCheckPresent(node, data, ANY, type);
+                        violationAdded = validateCRUDCheckPresent(node, ctx, ANY, type);
                     } else {
                         for (String typeFromSOQL : typesFromSOQL) {
-                            violationAdded |= validateCRUDCheckPresent(node, data, ANY, typeFromSOQL);
+                            violationAdded |= validateCRUDCheckPresent(node, ctx, ANY, typeFromSOQL);
                         }
                     }
                 }
@@ -842,10 +868,10 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         final ASTReturnStatement returnStatement = node.ancestors(ASTReturnStatement.class).first();
         if (returnStatement != null) {
             if (typesFromSOQL.isEmpty()) {
-                violationAdded = validateCRUDCheckPresent(node, data, ANY, returnType);
+                violationAdded = validateCRUDCheckPresent(node, ctx, ANY, returnType);
             } else {
                 for (String typeFromSOQL : typesFromSOQL) {
-                    violationAdded |= validateCRUDCheckPresent(node, data, ANY, typeFromSOQL);
+                    violationAdded |= validateCRUDCheckPresent(node, ctx, ANY, typeFromSOQL);
                 }
             }
         }
@@ -866,12 +892,12 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
                     StringBuilder typeCheck = new StringBuilder().append(variableDeclFor.getDefiningType())
                             .append(":").append(type);
 
-                    violationAdded = validateCRUDCheckPresent(node, data, ANY, typeCheck.toString());
+                    violationAdded = validateCRUDCheckPresent(node, ctx, ANY, typeCheck.toString());
                 }
 
             } else {
                 for (String typeFromSOQL : typesFromSOQL) {
-                    violationAdded |= validateCRUDCheckPresent(node, data, ANY, typeFromSOQL);
+                    violationAdded |= validateCRUDCheckPresent(node, ctx, ANY, typeFromSOQL);
                 }
             }
         }
@@ -889,10 +915,10 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
                     .append(":").append(type);
 
             if (typesFromSOQL.isEmpty()) {
-                validateCRUDCheckPresent(node, data, ANY, typeCheck.toString());
+                validateCRUDCheckPresent(node, ctx, ANY, typeCheck.toString());
             } else {
                 for (String typeFromSOQL : typesFromSOQL) {
-                    validateCRUDCheckPresent(node, data, ANY, typeFromSOQL);
+                    validateCRUDCheckPresent(node, ctx, ANY, typeFromSOQL);
                 }
             }
         }
