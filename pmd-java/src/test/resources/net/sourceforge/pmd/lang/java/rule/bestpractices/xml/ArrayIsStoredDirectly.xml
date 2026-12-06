@@ -361,4 +361,300 @@ class Tester {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7341: aliases and entry values at conditional field stores</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>8,10,15,16</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Collections;
+class Example {
+    Object data;
+    void store(int[] a, boolean b) {
+        int[] alias = a;
+        a = new int[1];
+        data = a;
+        data = Collections.singletonList(alias).get(0); // report
+        if (b) { alias = a; }
+        data = alias; // report
+        alias = a;
+        data = alias;
+    }
+    void choose(int[] a, int[] b, boolean flag) {
+        data = flag ? a : b; // report
+        data = flag ? b.clone() : a; // report
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Only matching generic positions contribute to the returned array</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>13,16,19</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    Object data;
+    interface Pair<A, B> { A first(); B second(); }
+    interface Swapped<X, Y> extends Pair<Y, X> { }
+    static native <A, B> Swapped<A, B> pair(A a, B b);
+    static native <T> List<List<T>> wrap(T a);
+    static native <T> T first(List<? extends T> source);
+    static native int[] opaque(int[] input);
+    void store(int[] a) {
+        Swapped<int[], int[]> p = pair(a, a.clone());
+        data = p.first();
+        data = p.second(); // report
+        Pair<int[], int[]> base = p;
+        data = base.first();
+        data = base.second(); // report
+        data = wrap(a);
+        data = wrap(a).get(0);
+        data = first(wrap(a).get(0)); // report
+        data = opaque(a);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A shallow copy preserves contained array identities</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>11,12,13,14,15,16</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Arrays;
+class Example {
+    Object data;
+    void store(int[] a, int[][] p) {
+        int[][] rows = { a };
+        data = rows;
+        data = p[0];
+        data = a.clone();
+        data = Arrays.copyOf(a, 1);
+        data = Arrays.copyOfRange(a, 0, 1);
+        data = rows.clone()[0]; // report
+        data = Arrays.copyOf(rows, 1)[0]; // report
+        data = Arrays.copyOfRange(rows, 0, 1)[0]; // report
+        data = new int[][][] { { a } }[0][0]; // report
+        data = Arrays.asList(a, a.clone()).get(1); // report
+        data = Arrays.asList(rows).get(0); // report
+        data = Arrays.asList(p).get(0);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Exact helper bodies receive all argument origins and fresh varargs arrays</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>11,12,15</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    Object data;
+    private static <T> T copy(T ignored, T value) { return value; }
+    private static int[] element(int[]... rows) { return rows[0]; }
+    private static Object outer(int[]... rows) { return rows; }
+    private static int[] recursive(int[] a, boolean b) {
+        return b ? recursive(a, b) : a;
+    }
+    void store(int[] a, int[] other, boolean b) {
+        data = copy(a, a.clone());
+        data = copy(a.clone(), copy(other.clone(), a)); // report
+        data = element(b ? a : other); // report
+        data = outer(a);
+        data = outer(new int[][] {a});
+        data = recursive(a, b); // report
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Switch values and loop-carried aliases</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>6,7</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    Object data;
+    void store(int[] a, int n, boolean again) {
+        int[] value = a.clone();
+        while (again) { value = n == 0 ? value : a; }
+        data = value; // report
+        data = switch (n) { case 0 -> a.clone(); default -> a; }; // report
+        data = switch (n) { case 0 -> a.clone(); default -> new int[1]; };
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Union of root and element paths through helpers, constructors and mutable containers</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>15,17,18,19,22,23</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    Object data;
+    static class Box<A, B> {
+        Box(A first, B second) { }
+        native B second();
+    }
+    static native <T> T either(T x, T y);
+    private static int[][] choose(boolean flag, int[][] x, int[][] y) {
+        if (flag) { return x; }
+        return y;
+    }
+    void store(int[] a, int[][] rows, boolean flag) {
+        data = new Box<>(a, a.clone()).second();
+        data = new Box<>(a.clone(), a).second(); // report
+        int[][] both = choose(flag, rows, new int[][] {a});
+        data = both; // report
+        data = both[0]; // report
+        data = either(a.clone(), a); // report
+        List<int[]> list = Arrays.asList(a, a.clone());
+        list.set(0, a.clone());
+        data = list.get(0); // report
+        for (int[] row : list) { data = row; } // report
+        for (int[] row : rows) { data = row; }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Project reordered type arguments inside arrays, wildcard bounds and assignment expressions</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>12,15,17</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    interface Pair<A,B> { A first(); B second(); }
+    interface Swapped<X,Y> extends Pair<Y,X> { }
+    static native <X,Y> Swapped<X,Y> pair(X x, Y y);
+    static native <T> T first(List<? extends Pair<T,?>> list);
+    Object data;
+    void store(int[] input) {
+        Swapped<int[],int[]>[] s = new Swapped[] { pair(input, input.clone()) };
+        Pair<int[],int[]>[] p = s;
+        data = p[0].first();
+        data = p[0].second(); // report
+        Pair<int[],int[]> tmp;
+        data = (tmp = pair(input,input.clone())).first();
+        data = (tmp = pair(input,input.clone())).second(); // report
+        data = first(Collections.singletonList(pair(input,input.clone())));
+        data = first(Collections.singletonList(pair(input.clone(),input))); // report
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Preserve container contents across Object and casts and reject impossible identities</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>8,13</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    Object data;
+    String text;
+    static native <T> T read(List<? super T> values, T fallback);
+    void store(int[] input) {
+        Object erased = Collections.singletonList(input);
+        data = ((List<int[]>) erased).get(0); // report
+        erased = Collections.singletonList(input.clone());
+        data = ((List<int[]>) erased).get(0);
+        List<Object> values = Collections.<Object>singletonList(input);
+        text = Example.<String>read(values, "x");
+        data = Example.<int[]>read(values, input); // report
+        text = (String) (Object) input;
+    }
+    void incompatibleComponents(String[] input) {
+        List<Object> values = Collections.<Object>singletonList(input);
+        data = Example.<Integer[]>read(values, new Integer[0]);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Exact calls on another receiver only forward argument origins returned by the body</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>7,9</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    int[] data;
+    private int[] pick(int[] a, int[] b) { return b; }
+    private int[] identity(int[] x) { return x; }
+    private int[] own(int[] x) { return this.data; }
+    void store(int[] input, Example other) {
+        data = other.identity(input); // report
+        data = other.pick(input, input.clone());
+        data = other.pick(input.clone(), input); // report
+        data = other.own(input);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7377 original five stores: the index-insensitive analysis additionally reports both reads at index one</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>6,7,9,10</expected-linenumbers>
+        <code><![CDATA[
+import static java.util.Collections.singletonList;
+import java.util.Arrays;
+class Foo {
+    private int[] data;
+    void setData(int[] input) {
+        this.data = java.util.Collections.singletonList(input).get(0); // report
+        this.data = singletonList(input).get(0); // report
+        this.data = singletonList(input.clone()).get(0);
+        this.data = Arrays.asList(input, new int[0]).get(1); // report: known false positive
+        this.data = singletonList(input).get(1); // report: index out of bounds
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>A checked cast must preserve the possible runtime types of a hidden list</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    int[] field;
+    void store(int[] input, boolean flag) {
+        Object value = Collections.singletonList(input);
+        Object valid = (Collection<?>) value;
+        Object mixed = flag ? valid : "other";
+        field = (int[]) ((List<?>) mixed).get(0);
+        Object impossible = (String) value;
+        field = (int[]) ((List<?>) impossible).get(0);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Known limit when the same loop expression unwraps multiple levels; wrapping also terminates</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.*;
+class Example {
+    int[] field;
+    Object container;
+    void unwrap(int[] input) {
+        Object value = Collections.singletonList(Collections.singletonList(input));
+        for (int i = 0; i < 2; i++) { value = ((List<?>) value).get(0); }
+        field = (int[]) value; // Original array, currently missed.
+    }
+    void wrap(int[] input, int n) {
+        Object value = input;
+        do { value = Collections.singletonList(value); } while (--n > 0);
+        container = value;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
