@@ -1977,4 +1977,33 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#4526 No CRUD check for Database DML qualified with System namespace</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>3,4,5</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void foo(Contact myCon) {
+        System.Database.insert(myCon);
+        System.Database.update(myCon);
+        System.Database.delete(myCon);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4526 Proper CRUD check for Database DML qualified with System namespace</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public void foo(Contact myCon) {
+        if (Contact.sObjectType.getDescribe().isCreateable()) {
+            System.Database.insert(myCon);
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

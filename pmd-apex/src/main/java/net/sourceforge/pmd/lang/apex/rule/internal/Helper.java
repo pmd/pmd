@@ -92,9 +92,30 @@ public final class Helper {
             final String methodName) {
         final ASTReferenceExpression reference = methodNode.firstChild(ASTReferenceExpression.class);
 
-        return reference != null && reference.getNames().size() == 1
-                && reference.getNames().get(0).equalsIgnoreCase(className)
+        return reference != null && isClassReference(reference.getNames(), className)
                 && (ANY_METHOD.equals(methodName) || isMethodName(methodNode, methodName));
+    }
+
+    /**
+     * Whether the names are {@code className}, or {@code System.className} for a class of the System namespace.
+     */
+    private static boolean isClassReference(final List<String> names, final String className) {
+        if (names.size() == 1) {
+            return names.get(0).equalsIgnoreCase(className);
+        }
+        return names.size() == 2 && "System".equalsIgnoreCase(names.get(0))
+                && names.get(1).equalsIgnoreCase(className);
+    }
+
+    /**
+     * Removes a leading {@code System.} from a full method name of a class in the System namespace,
+     * e.g. {@code System.Database.query} becomes {@code Database.query}. {@code System.debug} is returned unchanged.
+     */
+    public static String withoutSystemNamespace(final String fullMethodName) {
+        if (fullMethodName.regionMatches(true, 0, "System.", 0, 7) && fullMethodName.indexOf('.', 7) > 0) {
+            return fullMethodName.substring(7);
+        }
+        return fullMethodName;
     }
 
     public static boolean isMethodName(final ASTMethodCallExpression m, final String methodName) {

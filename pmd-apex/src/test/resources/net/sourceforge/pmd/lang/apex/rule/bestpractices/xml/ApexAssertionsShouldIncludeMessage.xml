@@ -184,4 +184,36 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Assert methods qualified with System namespace without message</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <code><![CDATA[
+@isTest
+public class Foo {
+    @isTest
+    static void test1() {
+        System.Assert.areEqual(1, 1);
+        System.Assert.isTrue(true);
+        System.System.assert(true);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7436 Assert methods qualified with System namespace with message</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+@isTest
+public class Foo {
+    @isTest
+    static void test1() {
+        System.Assert.areEqual(1, 1, 'message');
+        System.Assert.isTrue(true, 'message');
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

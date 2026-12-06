@@ -127,4 +127,18 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7436 Hardcoded IV in Crypto method qualified with System namespace</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public Foo() {
+        Blob exampleIv = Blob.valueOf('0000000000000000');
+        Blob key = System.Crypto.generateAesKey(128);
+        Blob encrypted = System.Crypto.encrypt('AES128', key, exampleIv, Blob.valueOf('data'));
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
