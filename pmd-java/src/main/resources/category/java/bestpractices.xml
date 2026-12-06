@@ -1603,10 +1603,11 @@ class Foo{
           class="net.sourceforge.pmd.lang.java.rule.bestpractices.TooManyLifecycleMethodsRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#toomanylifecyclemethods">
         <description>
-            JUnit Jupiter allows lifecycle annotations on methods, but having more than one method
+            Test frameworks like JUnit and TestNG allow lifecycle annotations on methods, but having more than one method
             with the same lifecycle annotation in a class is usually unnecessary and can make the
             test setup or cleanup difficult to understand. This rule reports each additional method
-            that uses `@BeforeEach`, `@AfterEach`, `@BeforeAll`, or `@AfterAll`.
+            that uses `@BeforeEach`, `@AfterEach`, `@BeforeAll`, `@AfterAll` or their JUnit 4 and
+            TestNG equivalents.
         </description>
         <priority>3</priority>
         <example>

@@ -48,6 +48,21 @@ class MyTest {
         ]]></code>
     </test-code>
 
+
+    <test-code>
+        <description>multiple annotations on the same method</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,5</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.*;
+
+class MyTest {
+    @BeforeEach @AfterEach void clean() { }
+    @BeforeEach @AfterEach void cleanMore() { }
+}
+        ]]></code>
+    </test-code>
+
     <test-code>
         <description>nested classes are counted separately</description>
         <expected-problems>0</expected-problems>
@@ -73,6 +88,105 @@ import org.junit.jupiter.api.Test;
 class MyTest {
     @Test void testOne() { }
     @Test void testTwo() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>JUnit 4: at most one method may use each lifecycle annotation</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>5,8,11,14</expected-linenumbers>
+        <expected-messages>
+            <message>@Before is used more than once in this class</message>
+            <message>@After is used more than once in this class</message>
+            <message>@BeforeClass is used more than once in this class</message>
+            <message>@AfterClass is used more than once in this class</message>
+        </expected-messages>
+        <code><![CDATA[
+import org.junit.*;
+
+class MyTest {
+    @Before void setupOne() { }
+    @Before void setupTwo() { }
+
+    @After void cleanupOne() { }
+    @After void cleanupTwo() { }
+
+    @BeforeClass static void initOne() { }
+    @BeforeClass static void initTwo() { }
+
+    @AfterClass static void finishOne() { }
+    @AfterClass static void finishTwo() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>JUnit 4: different lifecycle annotations may each have one method</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.*;
+
+class MyTest {
+    @Before void setup() { }
+    @After void cleanup() { }
+    @BeforeClass static void init() { }
+    @AfterClass static void finish() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>TestNG: at most one method may use each lifecycle annotation</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>3,5,7,9</expected-linenumbers>
+        <expected-messages>
+            <message>@BeforeMethod is used more than once in this class</message>
+            <message>@AfterMethod is used more than once in this class</message>
+            <message>@BeforeClass is used more than once in this class</message>
+            <message>@AfterClass is used more than once in this class</message>
+        </expected-messages>
+        <code><![CDATA[
+class MyTest {
+    @org.testng.annotations.BeforeMethod void setupOne() { }
+    @org.testng.annotations.BeforeMethod void setupTwo() { }
+    @org.testng.annotations.AfterMethod void cleanupOne() { }
+    @org.testng.annotations.AfterMethod void cleanupTwo() { }
+    @org.testng.annotations.BeforeClass void initOne() { }
+    @org.testng.annotations.BeforeClass void initTwo() { }
+    @org.testng.annotations.AfterClass void finishOne() { }
+    @org.testng.annotations.AfterClass void finishTwo() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>TestNG: different lifecycle annotations may each have one method</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class MyTest {
+    @org.testng.annotations.BeforeMethod void setup() { }
+    @org.testng.annotations.AfterMethod void cleanup() { }
+    @org.testng.annotations.BeforeClass void init() { }
+    @org.testng.annotations.AfterClass void finish() { }
+    @org.testng.annotations.BeforeSuite void beforeSuite() { }
+    @org.testng.annotations.AfterSuite void afterSuite() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>TestNG: all lifecycle annotations together</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <expected-messages>
+            <message>@BeforeTest is used more than once in this class</message>
+        </expected-messages>
+        <code><![CDATA[
+class MyTest {
+    @org.testng.annotations.BeforeTest void testSetup() { }
+    @org.testng.annotations.BeforeTest void testSetupTwo() { }
+    @org.testng.annotations.BeforeMethod void setupMethod() { }
 }
         ]]></code>
     </test-code>
