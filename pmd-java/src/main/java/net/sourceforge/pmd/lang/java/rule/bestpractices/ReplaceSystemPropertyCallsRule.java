@@ -28,15 +28,16 @@ import net.sourceforge.pmd.util.CollectionUtil;
 public class ReplaceSystemPropertyCallsRule extends AbstractJavaRulechainRule {
     private static final InvocationMatcher GET_PROPERTY = InvocationMatcher.parse("java.lang.System#getProperty(java.lang.String)");
     /**
-     * Maps each system property to the recommended replacement method.
+     * Maps each system property to the recommended replacement method and the
+     * minimum Java version in which that replacement is available.
      */
-    private static final Map<String, String> PROPERTY_TO_REPLACEMENT = CollectionUtil.buildMap(map -> {
-        map.put("line.separator", "System.lineSeparator()");
-        map.put("file.separator", "File.separator");
-        map.put("file.encoding", "Charset.defaultCharset()");
-        map.put("path.separator", "File.pathSeparator");
-        map.put("java.version", "Runtime.version()");
-        map.put("java.runtime.version", "Runtime.version()");
+    private static final Map<String, Replacement> PROPERTY_TO_REPLACEMENT = CollectionUtil.buildMap(map -> {
+        map.put("line.separator", new Replacement("System.lineSeparator()", "7"));
+        map.put("file.separator", new Replacement("File.separator", "1.3"));
+        map.put("file.encoding", new Replacement("Charset.defaultCharset()", "1.5"));
+        map.put("path.separator", new Replacement("File.pathSeparator", "1.3"));
+        map.put("java.version", new Replacement("Runtime.version()", "9"));
+        map.put("java.runtime.version", new Replacement("Runtime.version()", "9"));
     });
 
     public ReplaceSystemPropertyCallsRule() {
@@ -50,10 +51,11 @@ public class ReplaceSystemPropertyCallsRule extends AbstractJavaRulechainRule {
         // Check if this is a call to System.getProperty(String)
         if (GET_PROPERTY.matchesCall(node)) {
             String propertyName = extractPropertyName(node);
-            if (propertyName != null && PROPERTY_TO_REPLACEMENT.containsKey(propertyName)) {
-                if (!propertyName.endsWith("version")
-                        || node.getLanguageVersion().compareToVersion("9") > 0) {
-                    ctx.addViolation(node, PROPERTY_TO_REPLACEMENT.get(propertyName), propertyName);
+            if (propertyName != null) {
+                Replacement replacement = PROPERTY_TO_REPLACEMENT.get(propertyName);
+                if (replacement != null
+                        && node.getLanguageVersion().compareToVersion(replacement.minJavaVersion) >= 0) {
+                    ctx.addViolation(node, replacement.replacement, propertyName);
                 }
             }
         }
@@ -72,6 +74,16 @@ public class ReplaceSystemPropertyCallsRule extends AbstractJavaRulechainRule {
             }
         }
         return null;
+    }
+
+    private static final class Replacement {
+        private final String replacement;
+        private final String minJavaVersion;
+
+        private Replacement(String replacement, String minJavaVersion) {
+            this.replacement = replacement;
+            this.minJavaVersion = minJavaVersion;
+        }
     }
 }
 

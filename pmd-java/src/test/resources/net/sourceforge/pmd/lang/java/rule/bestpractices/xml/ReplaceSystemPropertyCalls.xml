@@ -86,6 +86,21 @@ public class Foo {
     </test-code>
 
     <test-code>
+        <description>System.getProperty("java.version") - violation with Java 9</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,4</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void bar() {
+        String vs = System.getProperty("java.version");
+        String rs = System.getProperty("java.runtime.version");
+    }
+}
+        ]]></code>
+        <source-type>java 9</source-type>
+    </test-code>
+
+    <test-code>
         <description>Multiple getProperty calls with violations</description>
         <expected-problems>6</expected-problems>
         <expected-linenumbers>4,5,6,7,8,9</expected-linenumbers>
