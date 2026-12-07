@@ -24,6 +24,13 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+#### ✨️ New CPD report format sarif
+
+CPD can now render its report in the [Static Analysis Results Interchange Format (SARIF)](https://sarifweb.azurewebsites.net/)
+with `--format sarif`. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
+as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
+of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -49,6 +56,7 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 * core
+    * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD Sarif support
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
 * apex-bestpractices
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
