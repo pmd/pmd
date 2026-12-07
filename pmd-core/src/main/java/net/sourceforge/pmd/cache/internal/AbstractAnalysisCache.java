@@ -26,6 +26,7 @@ import net.sourceforge.pmd.PMDVersion;
 import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
+import net.sourceforge.pmd.lang.LanguageVersionDiscoverer.FileVersionProvider;
 import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextFile;
@@ -62,10 +63,16 @@ abstract class AbstractAnalysisCache implements AnalysisCache {
         try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.ANALYSIS_CACHE, "up-to-date check")) {
             final AnalysisResult cachedResult = fileResultsCache.get(document.getFileId());
             final AnalysisResult updatedResult;
+            // Rules may have version bounds. A change to companion metadata can change
+            // the applicable rules even when the source bytes are identical.
+            long checksum = document.getCheckSum();
+            if (document.getLanguageVersion().getLanguage() instanceof FileVersionProvider) {
+                checksum ^= (long) document.getLanguageVersion().getVersion().hashCode() << 32;
+            }
 
             // is this a known file? has it changed?
             final boolean upToDate = cachedResult != null
-                && cachedResult.getFileChecksum() == document.getCheckSum();
+                && cachedResult.getFileChecksum() == checksum;
 
             if (upToDate) {
                 LOG.trace("Incremental Analysis cache HIT");
@@ -77,7 +84,7 @@ abstract class AbstractAnalysisCache implements AnalysisCache {
                           cachedResult != null ? "file changed" : "no previous result found");
                 
                 // New file being analyzed, create new empty entry
-                updatedResult = new AnalysisResult(document.getCheckSum(), new ArrayList<>());
+                updatedResult = new AnalysisResult(checksum, new ArrayList<>());
             }
 
             updatedResultsCache.put(document.getFileId(), updatedResult);
