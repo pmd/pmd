@@ -34,6 +34,10 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/bestpractices/TooManyLifecycleMethods %}
     reports classes that use the same test framework lifecycle annotation (such as `@BeforeAll` or `@BeforeEach`)
     on multiple methods. That might make the test setup hard to understand.
+*   The new Java rule {% rule java/bestpractices/ReplaceSystemPropertyCalls %}
+    reports calls to `System.getProperty()` that can be replaced by using another method,
+    such as `System.lineSeparator()` instead of `System.getProperty("line.separator")`.
+    Using dedicated methods like that is less prone to typos and improves performance.
 
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
