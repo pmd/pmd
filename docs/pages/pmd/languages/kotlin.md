@@ -45,6 +45,7 @@ and local variables) for the values `"PMD"` (all rules), `"PMD.RuleName"` and `"
 A file annotation `@file:Suppress("PMD.RuleName")` suppresses the rule for the whole file.
 `@SuppressWarnings` is accepted as well. Only string literals are considered: constants and string templates
 are not resolved. Unused PMD suppressions are reported by the rule `UnnecessaryPmdSuppression`.
+See also [Suppressing warnings]({{ baseurl }}pmd_userdocs_suppressing_warnings.html).
 
 ## Providing the auxiliary classpath
 

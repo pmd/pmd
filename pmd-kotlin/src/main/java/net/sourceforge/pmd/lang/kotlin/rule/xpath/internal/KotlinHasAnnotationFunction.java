@@ -4,20 +4,11 @@
 
 package net.sourceforge.pmd.lang.kotlin.rule.xpath.internal;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinNode;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAnnotation;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtDeclaration;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtModifiers;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtStatement;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUserType;
 import net.sourceforge.pmd.lang.kotlin.ast.internal.KotlinAstUtil;
 import net.sourceforge.pmd.lang.kotlin.types.KotlinNodeTypeData;
 import net.sourceforge.pmd.lang.kotlin.types.KotlinTypeName;
@@ -96,7 +87,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
                 return false;
             }
             String className = (String) arguments[0];
-            String simpleName = simpleNameOf(className);
+            String simpleName = KotlinAstUtil.simpleNameOf(className);
             KotlinNode declNode = (KotlinNode) contextNode;
 
             return checkAnnotationChildrenByTypeName(declNode, className, simpleName)
@@ -107,7 +98,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
         private static boolean matchesAnnotationFqNames(
                 KotlinNode declNode, String className, String simpleName) {
             for (String fqn : KotlinNodeTypeData.getAnnotationFqNames(declNode)) {
-                if (fqn.equals(className) || (!className.contains(".") && simpleNameOf(fqn).equals(simpleName))) {
+                if (fqn.equals(className) || (!className.contains(".") && KotlinAstUtil.simpleNameOf(fqn).equals(simpleName))) {
                     return true;
                 }
             }
@@ -116,66 +107,17 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
     }
 
     /**
-     * Returns the annotations declared directly on {@code declNode}: its (optional)
-     * {@code Modifiers} child's {@code Annotation} children, each unwrapped down to
-     * their {@code UnescapedAnnotation} node(s) ({@code SingleAnnotation} has one,
-     * {@code MultiAnnotation} has one or more). This shape ({@code declNode ->
-     * Modifiers -> Annotation -> SingleAnnotation|MultiAnnotation ->
-     * UnescapedAnnotation}) is fixed by the grammar for every kind of declaration
-     * that carries modifiers, so no recursive search or body-boundary guard is
-     * needed: nested declarations (e.g. a local function in a {@code FunctionBody})
-     * have their own {@code Modifiers} child and are never reached from here.
-     *
-     * <p>For a <em>local</em> declaration (one nested inside a function body), the
-     * grammar instead attaches the annotation to the enclosing {@code Statement} as
-     * a preceding sibling ({@code statement : (label | annotation)* (declaration |
-     * ...)}), so {@link #annotationsOnEnclosingStatement} is also checked.
-     */
-    public static List<KtUnescapedAnnotation> directAnnotationsOf(KotlinNode declNode) {
-        List<KtUnescapedAnnotation> result = new ArrayList<>();
-        KtModifiers modifiers = declNode.firstChild(KtModifiers.class);
-        if (modifiers != null) {
-            collectUnescapedAnnotations(modifiers.children(KtAnnotation.class), result);
-        }
-        collectUnescapedAnnotations(annotationsOnEnclosingStatement(declNode), result);
-        return result;
-    }
-
-    private static void collectUnescapedAnnotations(
-            Iterable<KtAnnotation> annotations, List<KtUnescapedAnnotation> result) {
-        for (KtAnnotation annotation : annotations) {
-            for (KtUnescapedAnnotation ann : annotation.descendants(KtUnescapedAnnotation.class)) {
-                result.add(ann);
-            }
-        }
-    }
-
-    /**
-     * For a local declaration ({@code declNode -> Declaration -> Statement}), returns
-     * the {@code Statement}'s {@code Annotation} children (its preceding siblings).
-     * Returns an empty list for member/top-level declarations, which aren't wrapped
-     * this way.
-     */
-    private static List<KtAnnotation> annotationsOnEnclosingStatement(KotlinNode declNode) {
-        Node parent = declNode.getParent();
-        if (!(parent instanceof KtDeclaration) || !(parent.getParent() instanceof KtStatement)) {
-            return Collections.emptyList();
-        }
-        return ((KotlinNode) parent.getParent()).children(KtAnnotation.class).toList();
-    }
-
-    /**
-     * Looks among {@code declNode}'s direct annotations (see {@link #directAnnotationsOf})
+     * Looks among {@code declNode}'s direct annotations (see {@link KotlinAstUtil#directAnnotationsOf})
      * for one whose {@code @TypeName} (FQN set by kotlin-type-mapper) matches
      * {@code className} or its simple-name suffix.
      */
     private static boolean checkAnnotationChildrenByTypeName(
             KotlinNode declNode, String className, String simpleName) {
-        for (KtUnescapedAnnotation ann : directAnnotationsOf(declNode)) {
+        for (KtUnescapedAnnotation ann : KotlinAstUtil.directAnnotationsOf(declNode)) {
             KotlinTypeName type = KotlinNodeTypeData.getType(ann);
             if (type != null) {
                 String fqName = type.getFqName();
-                if (fqName.equals(className) || (!className.contains(".") && simpleNameOf(fqName).equals(simpleName))) {
+                if (fqName.equals(className) || (!className.contains(".") && KotlinAstUtil.simpleNameOf(fqName).equals(simpleName))) {
                     return true;
                 }
             }
@@ -184,40 +126,19 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
     }
 
     /**
-     * Looks among {@code declNode}'s direct annotations (see {@link #directAnnotationsOf})
+     * Looks among {@code declNode}'s direct annotations (see {@link KotlinAstUtil#directAnnotationsOf})
      * for one whose name <em>as written in source</em> (via text region) matches
      * {@code className} or its simple-name suffix.
      */
     private static boolean checkAnnotationChildrenBySourceText(
             KotlinNode declNode, String className, String simpleName) {
-        for (KtUnescapedAnnotation ann : directAnnotationsOf(declNode)) {
-            String writtenName = getAnnotationSourceText(ann);
-            if (writtenName.equals(className) || simpleNameOf(writtenName).equals(simpleName)) {
+        for (KtUnescapedAnnotation ann : KotlinAstUtil.directAnnotationsOf(declNode)) {
+            String writtenName = KotlinAstUtil.getAnnotationSourceText(ann);
+            if (writtenName.equals(className) || KotlinAstUtil.simpleNameOf(writtenName).equals(simpleName)) {
                 return true;
             }
         }
         return false;
     }
 
-    /**
-     * Returns the annotation type name as written in source (e.g. {@code "Column"}
-     * or {@code "javax.persistence.Column"}) from the {@code KtUserType} inside the
-     * given {@code UnescapedAnnotation} node.
-     *
-     * @throws IllegalStateException if {@code annNode} has neither a direct
-     *     {@code KtUserType} nor a {@code KtConstructorInvocation} containing one —
-     *     see {@link KotlinAstUtil#findUserTypeInAnnotation(KtUnescapedAnnotation)}.
-     */
-    public static String getAnnotationSourceText(KtUnescapedAnnotation annNode) {
-        KtUserType userType = KotlinAstUtil.findUserTypeInAnnotation(annNode);
-        return userType.getTextDocument()
-                .sliceOriginalText(userType.getTextRegion())
-                .toString();
-    }
-
-    /** Returns the last dot-separated segment, e.g. {@code "Column"} from {@code "javax.persistence.Column"}. */
-    public static String simpleNameOf(String name) {
-        int dot = name.lastIndexOf('.');
-        return dot >= 0 ? name.substring(dot + 1) : name;
-    }
 }

@@ -4,16 +4,22 @@
 
 package net.sourceforge.pmd.lang.kotlin.ast.internal;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinNode;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAssignableExpression;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAssignment;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtClassDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtConstructorInvocation;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtDirectlyAssignableExpression;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionBody;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
@@ -22,10 +28,12 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameter
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtLambdaLiteral;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtLambdaParameter;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtLambdaParameters;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtModifiers;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtParameter;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPrimaryExpression;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSimpleIdentifier;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtStatement;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUserType;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
@@ -226,5 +234,76 @@ public final class KotlinAstUtil {
                 "KtUnescapedAnnotation has neither a KtUserType nor a KtConstructorInvocation "
                         + "containing one; this contradicts the unescapedAnnotation grammar rule "
                         + "(node: " + annNode.getClass().getSimpleName() + ")");
+    }
+
+    /**
+     * Returns the annotations declared directly on {@code declNode}: its (optional)
+     * {@code Modifiers} child's {@code Annotation} children, each unwrapped down to
+     * their {@code UnescapedAnnotation} node(s) ({@code SingleAnnotation} has one,
+     * {@code MultiAnnotation} has one or more). This shape ({@code declNode ->
+     * Modifiers -> Annotation -> SingleAnnotation|MultiAnnotation ->
+     * UnescapedAnnotation}) is fixed by the grammar for every kind of declaration
+     * that carries modifiers, so no recursive search or body-boundary guard is
+     * needed: nested declarations (e.g. a local function in a {@code FunctionBody})
+     * have their own {@code Modifiers} child and are never reached from here.
+     *
+     * <p>For a <em>local</em> declaration (one nested inside a function body), the
+     * grammar instead attaches the annotation to the enclosing {@code Statement} as
+     * a preceding sibling ({@code statement : (label | annotation)* (declaration |
+     * ...)}), so {@link #annotationsOnEnclosingStatement} is also checked.
+     */
+    public static List<KtUnescapedAnnotation> directAnnotationsOf(KotlinNode declNode) {
+        List<KtUnescapedAnnotation> result = new ArrayList<>();
+        KtModifiers modifiers = declNode.firstChild(KtModifiers.class);
+        if (modifiers != null) {
+            collectUnescapedAnnotations(modifiers.children(KtAnnotation.class), result);
+        }
+        collectUnescapedAnnotations(annotationsOnEnclosingStatement(declNode), result);
+        return result;
+    }
+
+    private static void collectUnescapedAnnotations(
+            Iterable<KtAnnotation> annotations, List<KtUnescapedAnnotation> result) {
+        for (KtAnnotation annotation : annotations) {
+            for (KtUnescapedAnnotation ann : annotation.descendants(KtUnescapedAnnotation.class)) {
+                result.add(ann);
+            }
+        }
+    }
+
+    /**
+     * For a local declaration ({@code declNode -> Declaration -> Statement}), returns
+     * the {@code Statement}'s {@code Annotation} children (its preceding siblings).
+     * Returns an empty list for member/top-level declarations, which aren't wrapped
+     * this way.
+     */
+    private static List<KtAnnotation> annotationsOnEnclosingStatement(KotlinNode declNode) {
+        Node parent = declNode.getParent();
+        if (!(parent instanceof KtDeclaration) || !(parent.getParent() instanceof KtStatement)) {
+            return Collections.emptyList();
+        }
+        return ((KotlinNode) parent.getParent()).children(KtAnnotation.class).toList();
+    }
+
+    /**
+     * Returns the annotation type name as written in source (e.g. {@code "Column"}
+     * or {@code "javax.persistence.Column"}) from the {@code KtUserType} inside the
+     * given {@code UnescapedAnnotation} node.
+     *
+     * @throws IllegalStateException if {@code annNode} has neither a direct
+     *     {@code KtUserType} nor a {@code KtConstructorInvocation} containing one —
+     *     see {@link KotlinAstUtil#findUserTypeInAnnotation(KtUnescapedAnnotation)}.
+     */
+    public static String getAnnotationSourceText(KtUnescapedAnnotation annNode) {
+        KtUserType userType = KotlinAstUtil.findUserTypeInAnnotation(annNode);
+        return userType.getTextDocument()
+                .sliceOriginalText(userType.getTextRegion())
+                .toString();
+    }
+
+    /** Returns the last dot-separated segment, e.g. {@code "Column"} from {@code "javax.persistence.Column"}. */
+    public static String simpleNameOf(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 ? name.substring(dot + 1) : name;
     }
 }

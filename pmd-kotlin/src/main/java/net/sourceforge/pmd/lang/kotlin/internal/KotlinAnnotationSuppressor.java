@@ -12,12 +12,15 @@ import java.util.List;
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinNode;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFileAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtLineStringLiteral;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtParameterModifiers;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtStringLiteral;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtTypeParameterModifiers;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtValueArgument;
-import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinHasAnnotationFunction;
+import net.sourceforge.pmd.lang.kotlin.ast.internal.KotlinAstUtil;
 import net.sourceforge.pmd.reporting.AbstractAnnotationSuppressor;
 import net.sourceforge.pmd.reporting.ViolationSuppressor;
 
@@ -41,7 +44,13 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         if (!(node instanceof KotlinNode)) {
             return NodeStream.empty();
         }
-        List<KtUnescapedAnnotation> result = new ArrayList<>(KotlinHasAnnotationFunction.directAnnotationsOf((KotlinNode) node));
+        List<KtUnescapedAnnotation> result = new ArrayList<>(KotlinAstUtil.directAnnotationsOf((KotlinNode) node));
+        // annotations written directly on the node: expression statements ("@Suppress(...) a.b().c()")
+        // and variable declarations such as lambda parameters
+        node.children(KtAnnotation.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
+        // function and type parameters keep their annotations in their own modifiers nodes
+        node.children(KtParameterModifiers.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
+        node.children(KtTypeParameterModifiers.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
         if (node instanceof KtKotlinFile) {
             for (KtFileAnnotation fileAnnotation : node.children(KtFileAnnotation.class)) {
                 fileAnnotation.descendants(KtUnescapedAnnotation.class).forEach(result::add);
@@ -56,7 +65,7 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
             return false;
         }
         for (KtValueArgument argument : annotation.descendants(KtValueArgument.class)) {
-            for (KtLineStringLiteral literal : argument.descendants(KtLineStringLiteral.class)) {
+            for (KtStringLiteral literal : argument.descendants(KtStringLiteral.class)) {
                 String value = plainStringValue(literal);
                 if (value != null && callbacks.processNode(argument, value)) {
                     return true;
@@ -68,20 +77,24 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
 
     @Override
     protected String getAnnotationName(KtUnescapedAnnotation annotation) {
-        return "@" + KotlinHasAnnotationFunction.simpleNameOf(KotlinHasAnnotationFunction.getAnnotationSourceText(annotation)) + " annotation";
+        return "@" + KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation)) + " annotation";
     }
 
     private static boolean isSuppressAnnotation(KtUnescapedAnnotation annotation) {
-        String name = KotlinHasAnnotationFunction.simpleNameOf(KotlinHasAnnotationFunction.getAnnotationSourceText(annotation));
+        String name = KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation));
         return "Suppress".equals(name) || "SuppressWarnings".equals(name);
     }
 
     /** Returns the content of a string literal without templates, or null if it has any. */
-    private static String plainStringValue(KtLineStringLiteral literal) {
+    private static String plainStringValue(KtStringLiteral literal) {
         String text = literal.getTextDocument().sliceOriginalText(literal.getTextRegion()).toString();
-        if (text.indexOf('$') >= 0 || text.length() < 2) {
+        if (text.indexOf('$') >= 0) {
             return null;
         }
-        return text.substring(1, text.length() - 1);
+        int delimiterLength = text.startsWith("\"\"\"") ? 3 : 1;
+        if (text.length() < 2 * delimiterLength) {
+            return null;
+        }
+        return text.substring(delimiterLength, text.length() - delimiterLength);
     }
 }
