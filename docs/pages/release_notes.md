@@ -51,6 +51,10 @@ This is a {{ site.pmd.release_type }} release.
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
 
+*   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
+    reports casts that can be replaced by a pattern variable from a JEP 394
+    instanceof check.
+
 ### 🐛️ Fixed Issues
 * core
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
@@ -69,6 +73,7 @@ This is a {{ site.pmd.release_type }} release.
 * java-bestpractices
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert false positive with BDDMockito's then()
+    * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New Rule: UsePatternVariable
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
