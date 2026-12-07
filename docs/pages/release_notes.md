@@ -38,6 +38,9 @@ This is a {{ site.pmd.release_type }} release.
     reports calls to `System.getProperty()` that can be replaced by using another method,
     such as `System.lineSeparator()` instead of `System.getProperty("line.separator")`.
     Using dedicated methods like that is less prone to typos and improves performance.
+*   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
+    reports casts that can be replaced by a pattern variable from a JEP 394
+    instanceof check.
 
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
@@ -50,10 +53,6 @@ This is a {{ site.pmd.release_type }} release.
 *   The Java rule {%rule java/errorprone/AvoidBranchingStatementAsLastInLoop %} now also reports
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
-
-*   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
-    reports casts that can be replaced by a pattern variable from a JEP 394
-    instanceof check.
 
 ### 🐛️ Fixed Issues
 * core
