@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CPD",
+          "version": "###VERSION###",
+          "informationUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+          "rules": [
+            {
+              "id": "DuplicatedCode",
+              "name": "DuplicatedCode",
+              "shortDescription": {
+                "text": "Duplicated code"
+              },
+              "fullDescription": {
+                "text": "Duplicated code detected by the Copy/Paste Detector (CPD)."
+              },
+              "helpUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+              "help": {
+                "text": "Duplicated code detected by the Copy/Paste Detector (CPD)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": []
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ keywords: [formats, renderers]
 summary: "Overview of the built-in report formats for CPD"
 permalink: pmd_userdocs_cpd_report_formats.html
 author: Andreas Dangel <andreas.dangel@pmd-code.org>
-last_updated: September 2025 (7.17.0)
+last_updated: December 2026 (7.31.0)
 ---
 
 ## Overview
@@ -447,5 +447,90 @@ Assert.assertEquals("self::node()[(attribute::Test1 = \"false\")][(attribute::Te
 ```
 ````
 
+</div>
+</details>
+
+## sarif
+
+This report format renders the duplications in the
+[Static Analysis Results Interchange Format (SARIF)](https://sarifweb.azurewebsites.net/), version 2.1.0.
+SARIF reports can be uploaded e.g. to GitHub code scanning or Azure DevOps.
+
+Each duplication is reported as one result of the rule `DuplicatedCode`. The first occurrence of the duplicated
+code is the location of the result. All other occurrences are reported as related locations, which are
+referenced from the message. Processing errors are reported as tool execution notifications.
+
+This format is available since PMD 7.31.0.
+
+<details class="no-background">
+    <summary>Example (shortened)</summary>
+    <div markdown="block">
+
+```json
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CPD",
+          "version": "7.31.0",
+          "informationUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+          "rules": [
+            {
+              "id": "DuplicatedCode",
+              "name": "DuplicatedCode",
+              "shortDescription": { "text": "Duplicated code" },
+              "fullDescription": { "text": "Duplicated code detected by the Copy/Paste Detector (CPD)." },
+              "helpUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+              "help": { "text": "Duplicated code detected by the Copy/Paste Detector (CPD)." },
+              "defaultConfiguration": { "level": "warning" }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DuplicatedCode",
+          "ruleIndex": 0,
+          "message": {
+            "text": "Found a 30 line (348 tokens) duplication. Duplicated at [/home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLRendererTest.java:96](1)."
+          },
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLOldRendererTest.java"
+                },
+                "region": { "startLine": 57, "startColumn": 37, "endLine": 86, "endColumn": 6 }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLRendererTest.java"
+                },
+                "region": { "startLine": 96, "startColumn": 41, "endLine": 125, "endColumn": 6 }
+              }
+            }
+          ]
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": []
+        }
+      ]
+    }
+  ]
+}
+```
 </div>
 </details>
