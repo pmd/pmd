@@ -21,12 +21,13 @@ import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ModifierOwner.Visibility;
 import net.sourceforge.pmd.lang.java.rule.internal.AbstractIgnoredAnnotationRule;
+import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Reports a sole constructor that is equivalent to the default constructor
- * and has no annotations or Javadoc.
+ * and has no Javadoc or annotations other than {@link SuppressWarnings}.
  */
 public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
 
@@ -44,7 +45,7 @@ public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
 
     @Override
     protected String defaultIgnoredAnnotationsDescription() {
-        return DEPRECATED_RULE_PROPERTY_MARKER + "All annotated constructors are ignored regardless of this property's value.";
+        return DEPRECATED_RULE_PROPERTY_MARKER + "This property is no longer used.";
     }
 
     @Override
@@ -77,7 +78,7 @@ public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
 
     private boolean isExplicitDefaultConstructor(ASTTypeDeclaration declarator, ASTConstructorDeclaration ctor) {
         return ctor.getArity() == 0
-            && ctor.getDeclaredAnnotations().isEmpty()
+            && ctor.getDeclaredAnnotations().all(a -> TypeTestUtil.isA(SuppressWarnings.class, a))
             && hasDefaultCtorVisibility(declarator, ctor)
             && isEmptyBlock(ctor.getBody())
             && ctor.getThrowsList() == null;

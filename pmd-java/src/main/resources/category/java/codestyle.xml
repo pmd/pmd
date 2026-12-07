@@ -1943,7 +1943,8 @@ This rule detects when a constructor is not necessary; i.e., when there is only 
 constructor is identical to the default constructor. The default constructor should has same access
 modifier as the declaring class. In an enum type, the default constructor is implicitly private.
 
-Annotated constructors are ignored because removing the declaration would also remove its annotations.
+A constructor with any annotation other than `java.lang.SuppressWarnings` is ignored because removing it
+would also remove the annotation. `@SuppressWarnings` follows the usual PMD suppression rules.
         </description>
         <priority>3</priority>
         <example>

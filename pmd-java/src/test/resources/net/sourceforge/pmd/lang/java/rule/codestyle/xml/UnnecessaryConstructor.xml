@@ -2,7 +2,7 @@
 <test-data
     xmlns="http://pmd.sourceforge.net/rule-tests"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests https://pmd.github.io/schema/rule-tests_1_1_1.xsd">
 
     <test-code>
         <description>simple failure case</description>
@@ -271,6 +271,57 @@ public class Foo {
      * Only rendered with constructor.
      */
     public Foo() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Unrelated SuppressWarnings on both the class and its constructor (Checkstyle example)</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+@SuppressWarnings("foo")
+class InputSuppressWarningsFilter {
+    @SuppressWarnings("foo") InputSuppressWarningsFilter() { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A matching suppression is recorded for the constructor</description>
+        <expected-problems>0</expected-problems>
+        <expected-suppressions>
+            <suppressor line="2">@SuppressWarnings</suppressor>
+        </expected-suppressions>
+        <code><![CDATA[
+class Foo {
+    @java.lang.SuppressWarnings({"foo", "PMD.UnnecessaryConstructor"}) Foo() { super(); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A second annotation makes the constructor necessary regardless of ignoredAnnotations</description>
+        <rule-property name="ignoredAnnotations">javax.inject.Inject</rule-property>
+        <expected-problems>0</expected-problems>
+        <expected-suppressions/>
+        <code><![CDATA[
+class Foo {
+    @SuppressWarnings("PMD") @Deprecated Foo() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A user-defined annotation named SuppressWarnings is preserved</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package example;
+
+@interface SuppressWarnings {}
+
+class Foo {
+    @SuppressWarnings Foo() {}
 }
         ]]></code>
     </test-code>
