@@ -1638,4 +1638,53 @@ public class Test {
             ]]>
         </code>
     </test-code>
+    <test-code>
+        <description>#4862 Count placeholders after concatenating local strings</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>8,12</expected-linenumbers>
+        <expected-messages>
+            <message>Too many arguments, expected 1 argument but found 2</message>
+            <message>Missing arguments, expected 2 arguments but found 1</message>
+        </expected-messages>
+        <code><![CDATA[
+import org.slf4j.Logger;
+
+class Test {
+    void log(Logger logger, Object value) {
+        String field = "Field: {}";
+        String error = field + ", no error";
+        field = "later: {} {}";
+        logger.error(error, value, value);
+        logger.error(error, value);
+        String start = "{";
+        String split = start + "} {}";
+        logger.error(split, value);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4862 Skip messages whose value depends on runtime input or control flow</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.slf4j.Logger;
+
+class Test {
+    void log(Logger logger, String input, boolean condition) {
+        String part = "{}";
+        if (condition) {
+            part = "{} {}";
+        }
+        String merged = part + " end";
+        logger.error(merged, 1, 2);
+        String dynamic = "start " + input;
+        logger.error(dynamic, 1, 2);
+        String repeated = input;
+        repeated += "{}";
+        logger.error(repeated, 1, 2);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
