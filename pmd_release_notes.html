@@ -2074,6 +2074,10 @@ switching to Java 23. The rule stays off for Java 23 and later.</li>
   <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#toomanylifecyclemethods"><code class="language-plaintext highlighter-rouge">TooManyLifecycleMethods</code></a>
 reports classes that use the same test framework lifecycle annotation (such as <code class="language-plaintext highlighter-rouge">@BeforeAll</code> or <code class="language-plaintext highlighter-rouge">@BeforeEach</code>)
 on multiple methods. That might make the test setup hard to understand.</li>
+  <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#replacesystempropertycalls"><code class="language-plaintext highlighter-rouge">ReplaceSystemPropertyCalls</code></a>
+reports calls to <code class="language-plaintext highlighter-rouge">System.getProperty()</code> that can be replaced by using another method,
+such as <code class="language-plaintext highlighter-rouge">System.lineSeparator()</code> instead of <code class="language-plaintext highlighter-rouge">System.getProperty("line.separator")</code>.
+Using dedicated methods like that is less prone to typos and improves performance.</li>
 </ul>
 
 <h4 id="changed-rules">Changed Rules</h4>

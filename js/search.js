@@ -1900,6 +1900,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/bestpractices.md",
+  "title": "ReplaceSystemPropertyCalls (Java, Best Practices)",
+  "tags": "",
+  "keywords": "Replace System Property Calls",
+  "url": "pmd_rules_java_bestpractices.html#replacesystempropertycalls",
+  "summary": "Detects calls to `System.getProperty()` for properties that have direct accessor methods available and suggests using..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/bestpractices.md",
   "title": "ReplaceVectorWithList (Java, Best Practices)",
   "tags": "",
   "keywords": "Replace Vector With List",

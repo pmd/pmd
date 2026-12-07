@@ -32,6 +32,10 @@ This is a minor release.
 *   The new Java rule [`TooManyLifecycleMethods`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_bestpractices.html#toomanylifecyclemethods)
     reports classes that use the same test framework lifecycle annotation (such as `@BeforeAll` or `@BeforeEach`)
     on multiple methods. That might make the test setup hard to understand.
+*   The new Java rule [`ReplaceSystemPropertyCalls`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_bestpractices.html#replacesystempropertycalls)
+    reports calls to `System.getProperty()` that can be replaced by using another method,
+    such as `System.lineSeparator()` instead of `System.getProperty("line.separator")`.
+    Using dedicated methods like that is less prone to typos and improves performance.
 
 #### Changed Rules
 *   The Apex rule [`ApexSOQLInjection`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_apex_security.html#apexsoqlinjection) now reports violations on the
