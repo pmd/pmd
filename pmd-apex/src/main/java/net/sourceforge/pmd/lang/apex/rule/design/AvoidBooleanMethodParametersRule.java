@@ -11,6 +11,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTModifierNode;
 import net.sourceforge.pmd.lang.apex.ast.ASTParameter;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Rule that detects boolean parameters in public and global Apex methods.
@@ -43,16 +44,18 @@ public class AvoidBooleanMethodParametersRule extends AbstractApexRule {
      *            the method node being visited
      * @param data
      *            the rule context data
-     * @return the rule context data
+     * @return {@code null}
      */
     @Override
     public Object visit(ASTMethod theMethod, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isPublicOrGlobal(theMethod)) {
-            return data;
+            return null;
         }
         theMethod.descendants(ASTParameter.class).filter(parameter -> isBoolean(parameter))
-                .forEach(parameter -> asCtx(data).addViolation(parameter));
-        return data;
+                .forEach(parameter -> ctx.addViolation(parameter));
+        return null;
     }
 
     /**

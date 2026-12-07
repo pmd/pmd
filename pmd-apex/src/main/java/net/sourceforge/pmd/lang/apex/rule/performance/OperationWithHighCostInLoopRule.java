@@ -12,6 +12,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.CollectionUtil;
 
 /**
@@ -37,11 +38,12 @@ public class OperationWithHighCostInLoopRule extends AbstractAvoidNodeInLoopsRul
     // Begin general method invocations
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (checkHighCostClassMethods(node)) {
-            return checkForViolation(node, data);
-        } else {
-            return data;
+            checkForViolation(node, ctx);
         }
+        return null;
     }
 
     private boolean checkHighCostClassMethods(ASTMethodCallExpression node) {
