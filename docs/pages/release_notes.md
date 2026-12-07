@@ -30,6 +30,13 @@ This is a {{ site.pmd.release_type }} release.
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
 
+#### ✨ New CPD report format sarif
+
+CPD can now render its report in the [Static Analysis Results Interchange Format (SARIF)](https://sarifweb.azurewebsites.net/)
+with `--format sarif`. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
+as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
+of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -94,6 +101,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 ### 🐛️ Fixed Issues
 * core
     * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
+    * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD Sarif support
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
 * cli
