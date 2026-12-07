@@ -36,6 +36,10 @@ This is a {{ site.pmd.release_type }} release.
     on multiple methods. That might make the test setup hard to understand.
 
 #### Changed Rules
+*   The Java rule {% rule java/errorprone/CloseResource %} has a new optional property,
+    `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
+    even when their types or factory methods are otherwise allowed. This can distinguish
+    resource-backed streams from ordinary streams without removing the general stream exemption.
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
     The rule message now names the unsafe variable, e.g.

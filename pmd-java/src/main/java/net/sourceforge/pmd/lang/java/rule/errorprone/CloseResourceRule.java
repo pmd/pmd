@@ -146,10 +146,17 @@ public class CloseResourceRule extends AbstractJavaRule {
     private static final InvocationMatcher OBJECTS_NON_NULL = InvocationMatcher.parse("java.util.Objects#nonNull(_)");
     private static final InvocationMatcher FILESYSTEMS_GET_DEFAULT = InvocationMatcher.parse("java.nio.file.FileSystems#getDefault()");
 
+    private static final PropertyDescriptor<List<String>> REQUIRED_RESOURCE_METHOD_PATTERNS =
+            stringListProperty("requiredResourceMethodPatterns")
+            .desc("Method invocation patterns returning resources that must be closed, overriding allowed types and methods (InvocationMatcher syntax)")
+            .emptyDefaultValue()
+            .build();
+
     private final Set<String> types = new HashSet<>();
     private final Set<String> simpleTypes = new HashSet<>();
     private final Set<String> closeTargets = new HashSet<>();
     private final List<InvocationMatcher> managedResourceMethodPatterns = new ArrayList<>();
+    private final List<InvocationMatcher> requiredResourceMethodPatterns = new ArrayList<>();
 
     // keeps track of already reported violations to avoid duplicated violations for the same variable
     private final Set<ASTVariableId> reportedVarNames = new HashSet<>();
@@ -160,6 +167,7 @@ public class CloseResourceRule extends AbstractJavaRule {
         definePropertyDescriptor(USE_CLOSE_AS_DEFAULT_TARGET);
         definePropertyDescriptor(ALLOWED_RESOURCE_TYPES);
         definePropertyDescriptor(ALLOWED_RESOURCE_METHOD_PATTERNS);
+        definePropertyDescriptor(REQUIRED_RESOURCE_METHOD_PATTERNS);
         definePropertyDescriptor(DETECT_CLOSE_NOT_IN_FINALLY);
     }
 
@@ -191,6 +199,13 @@ public class CloseResourceRule extends AbstractJavaRule {
                 if (!trimmed.isEmpty()) {
                     managedResourceMethodPatterns.add(InvocationMatcher.parse(trimmed));
                 }
+            }
+        }
+        requiredResourceMethodPatterns.clear();
+        for (String pattern : getProperty(REQUIRED_RESOURCE_METHOD_PATTERNS)) {
+            String trimmed = pattern.trim();
+            if (!trimmed.isEmpty()) {
+                requiredResourceMethodPatterns.add(InvocationMatcher.parse(trimmed));
             }
         }
     }
@@ -244,7 +259,7 @@ public class CloseResourceRule extends AbstractJavaRule {
             } else if (shouldVarOfTypeBeClosedInMethod(resVar, resVarType)) {
                 reportedVarNames.add(resVar);
                 addCloseResourceViolation(resVar, runtimeType, ctx);
-            } else if (isNotAllowedResourceType(resVarType)) {
+            } else if (isNotAllowedResourceType(resVar, resVarType)) {
                 ASTExpressionStatement reassigningStatement = getFirstReassigningStatementBeforeBeingClosed(resVar, body);
                 if (reassigningStatement != null) {
                     reportedVarNames.add(resVar);
@@ -389,12 +404,12 @@ public class CloseResourceRule extends AbstractJavaRule {
     }
 
     private boolean shouldVarOfTypeBeClosedInMethod(ASTVariableId var, TypeNode type) {
-        return isNotAllowedResourceType(type) && isNotWrappingResourceMethodParameter(var)
+        return isNotAllowedResourceType(var, type) && isNotWrappingResourceMethodParameter(var)
                 && isResourceVariableUnclosed(var);
     }
 
-    private boolean isNotAllowedResourceType(TypeNode varType) {
-        return !isAllowedResourceType(varType);
+    private boolean isNotAllowedResourceType(ASTVariableId var, TypeNode varType) {
+        return matchesRequiredResourceMethod(var) || !isAllowedResourceType(varType);
     }
 
     private boolean isAllowedResourceType(TypeNode refType) {
@@ -598,6 +613,9 @@ public class CloseResourceRule extends AbstractJavaRule {
     }
 
     private boolean isInitializedFromManagedResourceMethod(ASTVariableId varId) {
+        if (matchesRequiredResourceMethod(varId)) {
+            return false;
+        }
         @Nullable
         ASTExpression initializer = varId.getInitializer();
         if (initializer == null) {
@@ -627,6 +645,19 @@ public class CloseResourceRule extends AbstractJavaRule {
     private boolean matchesManagedResourceMethod(ASTExpression expr) {
         for (InvocationMatcher pattern : managedResourceMethodPatterns) {
             if (pattern.matchesCall(expr)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesRequiredResourceMethod(ASTVariableId var) {
+        if (requiredResourceMethodPatterns.isEmpty()) {
+            return false;
+        }
+        ASTExpression expression = initializerOrFirstAssignedValueOf(var);
+        for (InvocationMatcher pattern : requiredResourceMethodPatterns) {
+            if (pattern.matchesCall(expression)) {
                 return true;
             }
         }
