@@ -131,7 +131,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
      * a preceding sibling ({@code statement : (label | annotation)* (declaration |
      * ...)}), so {@link #annotationsOnEnclosingStatement} is also checked.
      */
-    static List<KtUnescapedAnnotation> directAnnotationsOf(KotlinNode declNode) {
+    public static List<KtUnescapedAnnotation> directAnnotationsOf(KotlinNode declNode) {
         List<KtUnescapedAnnotation> result = new ArrayList<>();
         KtModifiers modifiers = declNode.firstChild(KtModifiers.class);
         if (modifiers != null) {
@@ -208,7 +208,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
      *     {@code KtUserType} nor a {@code KtConstructorInvocation} containing one —
      *     see {@link KotlinAstUtil#findUserTypeInAnnotation(KtUnescapedAnnotation)}.
      */
-    static String getAnnotationSourceText(KtUnescapedAnnotation annNode) {
+    public static String getAnnotationSourceText(KtUnescapedAnnotation annNode) {
         KtUserType userType = KotlinAstUtil.findUserTypeInAnnotation(annNode);
         return userType.getTextDocument()
                 .sliceOriginalText(userType.getTextRegion())
@@ -216,7 +216,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
     }
 
     /** Returns the last dot-separated segment, e.g. {@code "Column"} from {@code "javax.persistence.Column"}. */
-    static String simpleNameOf(String name) {
+    public static String simpleNameOf(String name) {
         int dot = name.lastIndexOf('.');
         return dot >= 0 ? name.substring(dot + 1) : name;
     }
