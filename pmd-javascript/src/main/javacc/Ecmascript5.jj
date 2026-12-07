@@ -273,6 +273,9 @@ TOKEN :
 {
   < IDENTIFIER: <IDENTIFIER_START> (<IDENTIFIER_PART>)* > : NOREGEXP
 |
+  /* Private class members, e.g. #count, see https://tc39.es/ecma262/#prod-PrivateIdentifier */
+  < PRIVATE_IDENTIFIER: "#" <IDENTIFIER_START> (<IDENTIFIER_PART>)* > : NOREGEXP
+|
   < #IDENTIFIER_START:
         <UNICODE_LETTER>
     |
