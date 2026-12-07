@@ -1312,8 +1312,7 @@ public class Foo {
         ]]></code>
     </test-code>
 
-    <test-code disabled="true">
-        <!-- disabled until #7147 is fixed: the overload resolution treats the protected constructor as accessible to new in a subclass outside its package -->
+    <test-code>
         <description>Protected constructor used by new in a subclass of another package - #7147</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
@@ -1334,8 +1333,7 @@ public class Foo {
         ]]></code>
     </test-code>
 
-    <test-code disabled="true">
-        <!-- disabled until #7152 is fixed: with a type name as qualifier the overload resolution only considers static methods -->
+    <test-code>
         <description>Instance method behind a type name qualifier - #7152</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
