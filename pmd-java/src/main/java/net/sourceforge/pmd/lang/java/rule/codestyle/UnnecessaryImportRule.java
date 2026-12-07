@@ -326,7 +326,7 @@ public class UnnecessaryImportRule extends AbstractJavaRule {
     public Object visit(ASTMethodCall node, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (node.getQualifier() == null) {
+        if (node.getQualifier() == null && mayMarkStaticImport(node.getMethodName())) {
             OverloadSelectionResult overload = node.getOverloadSelectionInfo();
             if (overload.isFailed()) {
                 // Incomplete auxclasspath: overload resolution failed. todo we're erring towards FPs
@@ -347,6 +347,22 @@ public class UnnecessaryImportRule extends AbstractJavaRule {
                             true);
         }
         return super.visit(node, ctx);
+    }
+
+    /**
+     * An unqualified call can only use a matching static single import or a static
+     * on-demand import. Avoid resolving the overload when neither remains unused.
+     */
+    private boolean mayMarkStaticImport(String methodName) {
+        if (!staticImportsOnDemand.isEmpty()) {
+            return true;
+        }
+        for (ImportWrapper it : allSingleNameImports) {
+            if (it.isStatic() && methodName.equals(it.node.getImportedSimpleName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
