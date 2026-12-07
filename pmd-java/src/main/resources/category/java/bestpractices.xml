@@ -114,6 +114,20 @@ public class OuterClass {
         <description>
 Constructors and methods receiving arrays should clone objects and store the copy.
 This prevents future changes from the user from affecting the original array.
+
+The rule follows local aliases and possible values through branches. It inspects return expressions
+of helpers with a known implementation in the same class. For other calls, matching type variables
+in the declared signature indicate possible flows between arguments, the receiver, and the result.
+For example, storing `Collections.singletonList(input).get(0)` stores the original array.
+A call with no known implementation or matching type variable can hide an array from the rule.
+
+All elements at the same array or generic type position are treated alike. Reads can therefore be
+reported even when the selected index contains a copy or an element was replaced after construction.
+For example, the rule reports both `Arrays.asList(input, new int[0]).get(1)`, which selects the
+fresh array, and `Collections.singletonList(input).get(1)`, which throws before the field is assigned.
+Array clones and copies have a fresh outer identity and can still contain original array references.
+The analysis stops when it revisits the same expression while tracing a value. For example, it may
+miss the original array when successive iterations of a loop unwrap two nested lists.
         </description>
         <priority>3</priority>
         <example>
