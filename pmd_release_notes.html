@@ -2089,9 +2089,14 @@ The rule message now names the unsafe variable, e.g.
 Because both the location and the message change, existing <code class="language-plaintext highlighter-rouge">// NOPMD</code> comments may need
 to move to the first line of the call. Baselines or tools that match violations by message
 or line will show these as new violations.</li>
-  <li>The Java rule <a href="pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop"><code class="language-plaintext highlighter-rouge">AvoidBranchingStatementAsLastInLoop</code></a> now also reports
+  <li>
+    <p>The Java rule <a href="pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop"><code class="language-plaintext highlighter-rouge">AvoidBranchingStatementAsLastInLoop</code></a> now also reports
 <code class="language-plaintext highlighter-rouge">throw</code> statements in loops. The rule now provides a new property <code class="language-plaintext highlighter-rouge">checkThrowLoopTypes</code> that determines
-in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</li>
+in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</p>
+  </li>
+  <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#useinstanceofpattern"><code class="language-plaintext highlighter-rouge">UseInstanceofPattern</code></a>
+reports casts that can be replaced by a pattern variable from a JEP 394
+instanceof check.</li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2126,6 +2131,7 @@ in which loops should the <code class="language-plaintext highlighter-rouge">thr
     <ul>
       <li><a href="https://github.com/pmd/pmd/issues/2949">#2949</a>: [java] New rule: AssertWithoutMessage</li>
       <li><a href="https://github.com/pmd/pmd/issues/4781">#4781</a>: [java] JUnitTestsShouldIncludeAssert false positive with BDDMockito’s then()</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5761">#5761</a>: [java] New Rule: UsePatternVariable</li>
       <li><a href="https://github.com/pmd/pmd/issues/7269">#7269</a>: [java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read</li>
       <li><a href="https://github.com/pmd/pmd/issues/7308">#7308</a>: [java] MethodReturnsInternalArray: document that private methods are not checked</li>
       <li><a href="https://github.com/pmd/pmd/issues/7310">#7310</a>: [java] UnusedAssignment: False positive for i++ in a do-while condition</li>

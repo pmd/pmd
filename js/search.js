@@ -2084,6 +2084,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/bestpractices.md",
+  "title": "UseInstanceofPattern (Java, Best Practices)",
+  "tags": "",
+  "keywords": "Use Instanceof Pattern",
+  "url": "pmd_rules_java_bestpractices.html#useinstanceofpattern",
+  "summary": "Reports casts that can be replaced by a pattern variable from a JEP 394 instanceof..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/bestpractices.md",
   "title": "UseStandardCharsets (Java, Best Practices)",
   "tags": "",
   "keywords": "Use Standard Charsets",
