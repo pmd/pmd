@@ -14,6 +14,7 @@ permissions:
 
 env:
   LANG: 'en_US.UTF-8'
+  WGETRC: ${{ github.workspace }}/.ci/files/wgetrc
 
 jobs:
   compile:
