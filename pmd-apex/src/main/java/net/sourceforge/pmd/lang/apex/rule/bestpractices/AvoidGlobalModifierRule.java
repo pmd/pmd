@@ -11,31 +11,37 @@ import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserInterface;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class AvoidGlobalModifierRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
-        return checkForGlobal(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForGlobal(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTUserInterface node, Object data) {
-        return checkForGlobal(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForGlobal(node, ctx);
+        return null;
     }
 
-    private Object checkForGlobal(ApexNode<?> node, Object data) {
+    private void checkForGlobal(ApexNode<?> node, RuleContext ctx) {
         ASTModifierNode modifierNode = node.firstChild(ASTModifierNode.class);
 
         if (isGlobal(modifierNode) && !hasRestAnnotation(modifierNode) && !hasWebServices(node)) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
 
         // Note, the rule reports the whole class, since that's enough and stops to visit right here.
         // It also doesn't use rulechain, since it the top level type needs to global.
         // if a member is global, that class has to be global as well to be valid apex.
         // See also https://github.com/pmd/pmd/issues/2298
-        return data;
     }
 
     private boolean hasWebServices(ApexNode<?> node) {

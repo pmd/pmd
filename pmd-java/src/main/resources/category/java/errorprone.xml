@@ -1556,11 +1556,16 @@ This rule has been renamed from "DoNotCallSystemExit" in PMD 6.29.0.
             <property name="xpath">
                 <value>
 <![CDATA[
-//(MethodDeclaration[@MainMethod = false()] | Initializer)//MethodCall[
+//MethodCall[
     pmd-java:matchesSig("java.lang.System#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#halt(int)")
-]
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
+|
+//MethodReference[
+    (@MethodName = "exit" and *[1][pmd-java:typeIs("java.lang.System") or pmd-java:typeIs("java.lang.Runtime")])
+    or (@MethodName = "halt" and *[1][pmd-java:typeIs("java.lang.Runtime")])
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
 ]]>
                 </value>
             </property>
@@ -1813,11 +1818,16 @@ If the finalize() is implemented, its last action should be to call super.finali
 <!-- in English: a method declaration of finalize(), with no arguments, containing
 a block whose last statement is NOT a call to super.finalize -->
 <![CDATA[
-//MethodDeclaration[@Name = "finalize"][@Arity = 0]
-   /Block/*[last()]
-      [not(MethodCall[@MethodName = "finalize"]/SuperExpression)]
-      [not(FinallyClause/Block/ExpressionStatement/
-          MethodCall[@MethodName = "finalize"]/SuperExpression)]
+for $last in //MethodDeclaration[@Name = "finalize"][@Arity = 0]/Block/*[last()]
+return $last
+   [not(descendant-or-self::ExpressionStatement
+       [MethodCall[@MethodName = "finalize"]/SuperExpression]
+       [. is $last or MethodCall[@MethodName = "finalize"]/SuperExpression[not(ClassType)]]
+       [not(following-sibling::*)]
+       [ancestor::*[not(self::Block[not(following-sibling::*)])][1]
+          is $last/ancestor::MethodDeclaration[1]])]
+   [not(FinallyClause/Block/ExpressionStatement/
+       MethodCall[@MethodName = "finalize"]/SuperExpression)]
 ]]>
                 </value>
             </property>
@@ -1848,6 +1858,10 @@ If the finalize() is implemented, it should do something besides just calling su
 <![CDATA[
 //MethodDeclaration[@Name='finalize'][@Arity = 0]
    [Block[@Size=1]/ExpressionStatement/MethodCall[@MethodName = "finalize"][SuperExpression]]
+|
+//Block/Block/ExpressionStatement[MethodCall[@MethodName = "finalize"][SuperExpression[not(ClassType)]]]
+   /ancestor::*[not(self::Block[@Size = 1])][1]
+   [self::MethodDeclaration[@Name = "finalize"][@Arity = 0]]
 ]]>
                 </value>
             </property>
@@ -3340,7 +3354,10 @@ is not a good practice, since most people will assume it is a test case. Test cl
 named "testXXX" (JUnit3) or use annotations (e.g. `@Test`).
 
 The regular expression to match can be configured using the property `testClassPattern`. To disable the detection of
-possible test classes by name, set this property to an empty string.
+possible test classes by name, set this property to an empty string. JUnit Jupiter `@Nested` test classes and
+legacy JUnit 3 test classes are always detected, regardless of the value of `testClassPattern`.
+
+Abstract classes and interfaces aren't reported, since they can be used as base classes for tests.
         </description>
         <priority>3</priority>
         <example>
