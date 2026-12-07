@@ -36,6 +36,9 @@ This is a minor release.
     reports calls to `System.getProperty()` that can be replaced by using another method,
     such as `System.lineSeparator()` instead of `System.getProperty("line.separator")`.
     Using dedicated methods like that is less prone to typos and improves performance.
+*   The new Java rule [`UseInstanceofPattern`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_bestpractices.html#useinstanceofpattern)
+    reports casts that can be replaced by a pattern variable from a JEP 394
+    instanceof check.
 
 #### Changed Rules
 *   The Apex rule [`ApexSOQLInjection`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_apex_security.html#apexsoqlinjection) now reports violations on the
@@ -48,10 +51,6 @@ This is a minor release.
 *   The Java rule [`AvoidBranchingStatementAsLastInLoop`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop) now also reports
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
-
-*   The new Java rule [`UseInstanceofPattern`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_bestpractices.html#useinstanceofpattern)
-    reports casts that can be replaced by a pattern variable from a JEP 394
-    instanceof check.
 
 ### 🐛️ Fixed Issues
 * core
