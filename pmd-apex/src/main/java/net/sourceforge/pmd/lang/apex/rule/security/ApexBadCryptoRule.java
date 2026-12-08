@@ -20,6 +20,7 @@ import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Finds encryption schemes using hardcoded IV, hardcoded key
@@ -45,8 +46,10 @@ public class ApexBadCryptoRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
         List<ASTFieldDeclaration> fieldDecl = node.descendants(ASTFieldDeclaration.class).toList();
@@ -65,13 +68,13 @@ public class ApexBadCryptoRule extends AbstractApexRule {
                     || Helper.isMethodName(methodCall, CRYPTO, ENCRYPT_WITH_MANAGED_IV)
                     || Helper.isMethodName(methodCall, CRYPTO, DECRYPT_WITH_MANAGED_IV)) {
 
-                validateStaticIVOrKey(methodCall, data);
+                validateStaticIVOrKey(methodCall, ctx);
             }
         }
 
         potentiallyStaticBlob.clear();
 
-        return data;
+        return null;
     }
 
     private void findSafeVariables(ApexNode<?> var) {
@@ -84,22 +87,22 @@ public class ApexBadCryptoRule extends AbstractApexRule {
         }
     }
 
-    private void validateStaticIVOrKey(ASTMethodCallExpression methodCall, Object data) {
-        // .encrypt('AES128', key, exampleIv, data);
+    private void validateStaticIVOrKey(ASTMethodCallExpression methodCall, RuleContext ctx) {
+        // .encrypt('AES128', key, exampleIv, ctx);
         int numberOfChildren = methodCall.getNumChildren();
         switch (numberOfChildren) {
         // matching signature to encrypt(
         case 5:
             Object potentialIV = methodCall.getChild(3);
-            reportIfHardCoded(data, potentialIV);
+            reportIfHardCoded(ctx, potentialIV);
             Object potentialKey = methodCall.getChild(2);
-            reportIfHardCoded(data, potentialKey);
+            reportIfHardCoded(ctx, potentialKey);
             break;
 
         // matching signature to encryptWithManagedIV(
         case 4:
             Object key = methodCall.getChild(2);
-            reportIfHardCoded(data, key);
+            reportIfHardCoded(ctx, key);
             break;
 
         default:
@@ -108,7 +111,7 @@ public class ApexBadCryptoRule extends AbstractApexRule {
 
     }
 
-    private void reportIfHardCoded(Object data, Object potentialIV) {
+    private void reportIfHardCoded(RuleContext ctx, Object potentialIV) {
         if (potentialIV instanceof ASTMethodCallExpression) {
             ASTMethodCallExpression expression = (ASTMethodCallExpression) potentialIV;
             if (expression.getNumChildren() > 1) {
@@ -116,14 +119,14 @@ public class ApexBadCryptoRule extends AbstractApexRule {
                 if (potentialStaticIV instanceof ASTLiteralExpression) {
                     ASTLiteralExpression variable = (ASTLiteralExpression) potentialStaticIV;
                     if (variable.isString()) {
-                        asCtx(data).addViolation(variable);
+                        ctx.addViolation(variable);
                     }
                 }
             }
         } else if (potentialIV instanceof ASTVariableExpression) {
             ASTVariableExpression variable = (ASTVariableExpression) potentialIV;
             if (potentiallyStaticBlob.contains(Helper.getFQVariableName(variable))) {
-                asCtx(data).addViolation(variable);
+                ctx.addViolation(variable);
             }
         }
     }
