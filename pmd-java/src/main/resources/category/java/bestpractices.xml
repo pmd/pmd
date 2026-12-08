@@ -1544,7 +1544,6 @@ public class Foo {
 
     <rule name="ReplaceSystemPropertyCalls"
           language="java"
-          minimumLanguageVersion="7"
           since="7.31.0"
           message="Prefer using {0} instead of System.getProperty(&quot;{1}&quot;)"
           class="net.sourceforge.pmd.lang.java.rule.bestpractices.ReplaceSystemPropertyCallsRule"
