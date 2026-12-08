@@ -256,19 +256,18 @@ public final class KotlinAstUtil {
         List<KtUnescapedAnnotation> result = new ArrayList<>();
         KtModifiers modifiers = declNode.firstChild(KtModifiers.class);
         if (modifiers != null) {
-            collectUnescapedAnnotations(modifiers.children(KtAnnotation.class), result);
+            result.addAll(unescapedAnnotationsIn(modifiers.children(KtAnnotation.class)));
         }
-        collectUnescapedAnnotations(annotationsOnEnclosingStatement(declNode), result);
+        result.addAll(unescapedAnnotationsIn(annotationsOnEnclosingStatement(declNode)));
         return result;
     }
 
-    private static void collectUnescapedAnnotations(
-            Iterable<KtAnnotation> annotations, List<KtUnescapedAnnotation> result) {
+    private static List<KtUnescapedAnnotation> unescapedAnnotationsIn(Iterable<KtAnnotation> annotations) {
+        List<KtUnescapedAnnotation> result = new ArrayList<>();
         for (KtAnnotation annotation : annotations) {
-            for (KtUnescapedAnnotation ann : annotation.descendants(KtUnescapedAnnotation.class)) {
-                result.add(ann);
-            }
+            annotation.descendants(KtUnescapedAnnotation.class).forEach(result::add);
         }
+        return result;
     }
 
     /**
@@ -299,11 +298,5 @@ public final class KotlinAstUtil {
         return userType.getTextDocument()
                 .sliceOriginalText(userType.getTextRegion())
                 .toString();
-    }
-
-    /** Returns the last dot-separated segment, e.g. {@code "Column"} from {@code "javax.persistence.Column"}. */
-    public static String simpleNameOf(String name) {
-        int dot = name.lastIndexOf('.');
-        return dot >= 0 ? name.substring(dot + 1) : name;
     }
 }

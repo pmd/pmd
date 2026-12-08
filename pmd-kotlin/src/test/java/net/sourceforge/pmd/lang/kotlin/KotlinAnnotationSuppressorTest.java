@@ -373,6 +373,26 @@ class KotlinAnnotationSuppressorTest {
     }
 
     @Test
+    void suppressPrimaryConstructor() {
+        assertSuppressed("//PrimaryConstructor", "class A @Suppress(\"PMD.TestRule\") constructor(x: Int)");
+    }
+
+    @Test
+    void annotatedLambdaSuppressesOnlyItsBody() {
+        Report report = run("//CallSuffix",
+                "fun f(l: List<Int>) {\n  l.forEach @Suppress(\"PMD.TestRule\") { it.toString() }\n  l.forEach { it.toString() }\n}");
+        assertEquals(1, report.getSuppressedViolations().size(), "suppressed violations");
+        assertEquals(2, report.getSuppressedViolations().get(0).getRuleViolation().getBeginLine());
+        assertEquals(3, report.getViolations().size(), "violations");
+    }
+
+    @Test
+    void useSiteTargetCoversWholeDeclaration() {
+        assertSuppressed("//Setter",
+                "class A {\n  @get:Suppress(\"PMD.TestRule\")\n  var x: Int = 0\n    set(v) { field = v }\n}");
+    }
+
+    @Test
     void unusedSuppressionIsReported() {
         Report report = runWithUnnecessarySuppressionRule("@Suppress(\"PMD.TestRule\")\nfun f() {}", "//ClassDeclaration");
         assertEquals(1, report.getViolations().size());

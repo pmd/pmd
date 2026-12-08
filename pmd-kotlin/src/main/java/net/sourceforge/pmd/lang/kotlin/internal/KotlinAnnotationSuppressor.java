@@ -5,10 +5,8 @@
 package net.sourceforge.pmd.lang.kotlin.internal;
 
 import static net.sourceforge.pmd.util.CollectionUtil.listOf;
+import static net.sourceforge.pmd.util.CollectionUtil.setOf;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -17,7 +15,6 @@ import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinNode;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFileAnnotation;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtParameterModifiers;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtStringLiteral;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtTypeParameterModifiers;
@@ -28,6 +25,7 @@ import net.sourceforge.pmd.lang.kotlin.types.KotlinNodeTypeData;
 import net.sourceforge.pmd.lang.kotlin.types.KotlinTypeName;
 import net.sourceforge.pmd.reporting.AbstractAnnotationSuppressor;
 import net.sourceforge.pmd.reporting.ViolationSuppressor;
+import net.sourceforge.pmd.util.StringUtil;
 
 /**
  * Suppresses violations with {@code @Suppress("PMD")}, {@code @Suppress("PMD.RuleName")}
@@ -40,8 +38,7 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
 
     public static final List<ViolationSuppressor> ALL_KOTLIN_SUPPRESSORS = listOf(new KotlinAnnotationSuppressor());
 
-    private static final Set<String> SUPPRESS_ANNOTATION_TYPES =
-            new HashSet<>(Arrays.asList("kotlin.Suppress", "java.lang.SuppressWarnings"));
+    private static final Set<String> SUPPRESS_ANNOTATION_TYPES = setOf("kotlin.Suppress", "java.lang.SuppressWarnings");
 
     private KotlinAnnotationSuppressor() {
         super(KtUnescapedAnnotation.class);
@@ -52,19 +49,16 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         if (!(node instanceof KotlinNode)) {
             return NodeStream.empty();
         }
-        List<KtUnescapedAnnotation> result = new ArrayList<>(KotlinAstUtil.directAnnotationsOf((KotlinNode) node));
-        // annotations written directly on the node: expression statements ("@Suppress(...) a.b().c()")
-        // and variable declarations such as lambda parameters
-        node.children(KtAnnotation.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
-        // function and type parameters keep their annotations in their own modifiers nodes
-        node.children(KtParameterModifiers.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
-        node.children(KtTypeParameterModifiers.class).descendants(KtUnescapedAnnotation.class).forEach(result::add);
-        if (node instanceof KtKotlinFile) {
-            for (KtFileAnnotation fileAnnotation : node.children(KtFileAnnotation.class)) {
-                fileAnnotation.descendants(KtUnescapedAnnotation.class).forEach(result::add);
-            }
-        }
-        return NodeStream.fromIterable(result);
+        return NodeStream.union(
+                NodeStream.fromIterable(KotlinAstUtil.directAnnotationsOf((KotlinNode) node)),
+                // written directly on the node: expression statements ("@Suppress(...) a.b().c()")
+                // and variable declarations such as lambda parameters
+                node.children(KtAnnotation.class).descendants(KtUnescapedAnnotation.class),
+                // function and type parameters keep their annotations in their own modifiers nodes
+                node.children(KtParameterModifiers.class).descendants(KtUnescapedAnnotation.class),
+                node.children(KtTypeParameterModifiers.class).descendants(KtUnescapedAnnotation.class),
+                // only the root node has file annotations
+                node.children(KtFileAnnotation.class).descendants(KtUnescapedAnnotation.class));
     }
 
     @Override
@@ -85,7 +79,11 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
 
     @Override
     protected String getAnnotationName(KtUnescapedAnnotation annotation) {
-        return "@" + KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation)) + " annotation";
+        return "@" + sourceName(annotation) + " annotation";
+    }
+
+    private static String sourceName(KtUnescapedAnnotation annotation) {
+        return StringUtil.substringAfterLast(KotlinAstUtil.getAnnotationSourceText(annotation), '.');
     }
 
     /**
@@ -97,7 +95,7 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         if (type != null) {
             return SUPPRESS_ANNOTATION_TYPES.contains(type.getFqName());
         }
-        String name = KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation));
+        String name = sourceName(annotation);
         return "Suppress".equals(name) || "SuppressWarnings".equals(name);
     }
 

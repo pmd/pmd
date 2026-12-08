@@ -13,6 +13,7 @@ import net.sourceforge.pmd.lang.kotlin.ast.internal.KotlinAstUtil;
 import net.sourceforge.pmd.lang.kotlin.types.KotlinNodeTypeData;
 import net.sourceforge.pmd.lang.kotlin.types.KotlinTypeName;
 import net.sourceforge.pmd.lang.rule.xpath.impl.XPathFunctionException;
+import net.sourceforge.pmd.util.StringUtil;
 
 /**
  * XPath function {@code pmd-kotlin:hasAnnotation(className)}.
@@ -87,7 +88,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
                 return false;
             }
             String className = (String) arguments[0];
-            String simpleName = KotlinAstUtil.simpleNameOf(className);
+            String simpleName = StringUtil.substringAfterLast(className, '.');
             KotlinNode declNode = (KotlinNode) contextNode;
 
             return checkAnnotationChildrenByTypeName(declNode, className, simpleName)
@@ -98,7 +99,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
         private static boolean matchesAnnotationFqNames(
                 KotlinNode declNode, String className, String simpleName) {
             for (String fqn : KotlinNodeTypeData.getAnnotationFqNames(declNode)) {
-                if (fqn.equals(className) || (!className.contains(".") && KotlinAstUtil.simpleNameOf(fqn).equals(simpleName))) {
+                if (fqn.equals(className) || (!className.contains(".") && StringUtil.substringAfterLast(fqn, '.').equals(simpleName))) {
                     return true;
                 }
             }
@@ -117,7 +118,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
             KotlinTypeName type = KotlinNodeTypeData.getType(ann);
             if (type != null) {
                 String fqName = type.getFqName();
-                if (fqName.equals(className) || (!className.contains(".") && KotlinAstUtil.simpleNameOf(fqName).equals(simpleName))) {
+                if (fqName.equals(className) || (!className.contains(".") && StringUtil.substringAfterLast(fqName, '.').equals(simpleName))) {
                     return true;
                 }
             }
@@ -134,7 +135,7 @@ public final class KotlinHasAnnotationFunction extends BaseKotlinXPathFunction {
             KotlinNode declNode, String className, String simpleName) {
         for (KtUnescapedAnnotation ann : KotlinAstUtil.directAnnotationsOf(declNode)) {
             String writtenName = KotlinAstUtil.getAnnotationSourceText(ann);
-            if (writtenName.equals(className) || KotlinAstUtil.simpleNameOf(writtenName).equals(simpleName)) {
+            if (writtenName.equals(className) || StringUtil.substringAfterLast(writtenName, '.').equals(simpleName)) {
                 return true;
             }
         }

@@ -94,6 +94,12 @@ class Bar {
 }
 ```
 
+The suppression applies to the annotated element and everything inside it, as determined by the position of
+the violation: a violation is suppressed if the node it is reported on is inside the annotated element.
+A use-site target such as `@get:Suppress` or `@field:Suppress` is ignored, the whole annotated declaration is covered.
+Annotations on a function or type parameter, on a lambda, on a local declaration or on an expression statement
+cover only that element.
+
 PMD Java also obeys the JDK annotation @SuppressWarnings("unused"), which will apply to all rules in the unused ruleset.
 
 ```java
