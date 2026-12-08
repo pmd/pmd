@@ -30,6 +30,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
  * and has no Javadoc or annotations other than {@link SuppressWarnings}.
  */
 public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
+    // TODO: PMD 8: Change this to extends AbstractJavaRulechainRule
 
     @Override
     protected @NonNull RuleTargetSelector buildTargetSelector() {
@@ -85,7 +86,7 @@ public class UnnecessaryConstructorRule extends AbstractIgnoredAnnotationRule {
     }
 
     private boolean isEmptyBlock(ASTBlock body) {
-        if (body.size() == 0) {
+        if (body.isEmpty()) {
             return true;
         } else if (body.size() == 1) {
             ASTStatement stmt = body.get(0);
