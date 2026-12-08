@@ -7,7 +7,10 @@ package net.sourceforge.pmd.lang.kotlin.internal;
 import static net.sourceforge.pmd.util.CollectionUtil.listOf;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.ast.NodeStream;
@@ -21,6 +24,8 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtTypeParameterModifiers
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtValueArgument;
 import net.sourceforge.pmd.lang.kotlin.ast.internal.KotlinAstUtil;
+import net.sourceforge.pmd.lang.kotlin.types.KotlinNodeTypeData;
+import net.sourceforge.pmd.lang.kotlin.types.KotlinTypeName;
 import net.sourceforge.pmd.reporting.AbstractAnnotationSuppressor;
 import net.sourceforge.pmd.reporting.ViolationSuppressor;
 
@@ -34,6 +39,9 @@ import net.sourceforge.pmd.reporting.ViolationSuppressor;
 public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppressor<KtUnescapedAnnotation> {
 
     public static final List<ViolationSuppressor> ALL_KOTLIN_SUPPRESSORS = listOf(new KotlinAnnotationSuppressor());
+
+    private static final Set<String> SUPPRESS_ANNOTATION_TYPES =
+            new HashSet<>(Arrays.asList("kotlin.Suppress", "java.lang.SuppressWarnings"));
 
     private KotlinAnnotationSuppressor() {
         super(KtUnescapedAnnotation.class);
@@ -80,7 +88,15 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         return "@" + KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation)) + " annotation";
     }
 
+    /**
+     * Uses the resolved type of the annotation when type information is available. Otherwise
+     * falls back to the simple name as written in the source.
+     */
     private static boolean isSuppressAnnotation(KtUnescapedAnnotation annotation) {
+        KotlinTypeName type = KotlinNodeTypeData.getType(annotation);
+        if (type != null) {
+            return SUPPRESS_ANNOTATION_TYPES.contains(type.getFqName());
+        }
         String name = KotlinAstUtil.simpleNameOf(KotlinAstUtil.getAnnotationSourceText(annotation));
         return "Suppress".equals(name) || "SuppressWarnings".equals(name);
     }

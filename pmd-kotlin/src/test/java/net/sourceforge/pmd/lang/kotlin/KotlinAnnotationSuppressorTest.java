@@ -18,12 +18,20 @@ import net.sourceforge.pmd.lang.rule.impl.UnnecessaryPmdSuppressionRule;
 import net.sourceforge.pmd.lang.rule.xpath.XPathRule;
 import net.sourceforge.pmd.lang.rule.xpath.XPathVersion;
 import net.sourceforge.pmd.reporting.Report;
+import net.sourceforge.pmd.util.internal.AuxClasspathUtil;
 
 class KotlinAnnotationSuppressorTest {
 
     private static Report run(String xpath, String code) {
+        return run(xpath, code, false);
+    }
+
+    private static Report run(String xpath, String code, boolean withAuxClasspath) {
         PMDConfiguration config = new PMDConfiguration();
         config.setIgnoreIncrementalAnalysis(true);
+        if (withAuxClasspath) {
+            config.setAuxClasspath(AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath()));
+        }
         config.setDefaultLanguageVersion(LanguageRegistry.PMD.getLanguageById("kotlin").getDefaultVersion());
 
         XPathRule rule = new XPathRule(XPathVersion.DEFAULT, xpath);
@@ -337,6 +345,31 @@ class KotlinAnnotationSuppressorTest {
         Report report = run("//CallSuffix", "@Suppress(\"PMD.TestRule\")\nfun f(s: String) {\n  s\n    .trim()\n    .lowercase()\n}");
         assertEquals(0, report.getViolations().size(), "violations");
         assertFalse(report.getSuppressedViolations().isEmpty(), "suppressed violations");
+    }
+
+    @Test
+    void resolvedKotlinSuppressSuppresses() {
+        Report report = run("//FunctionDeclaration", "@Suppress(\"PMD.TestRule\")\nfun f() {}", true);
+        assertEquals(0, report.getViolations().size(), "violations");
+        assertEquals(1, report.getSuppressedViolations().size(), "suppressed violations");
+    }
+
+    @Test
+    void resolvedJavaSuppressWarningsSuppresses() {
+        Report report = run("//FunctionDeclaration", "@SuppressWarnings(\"PMD.TestRule\")\nfun f() {}", true);
+        assertEquals(0, report.getViolations().size(), "violations");
+        assertEquals(1, report.getSuppressedViolations().size(), "suppressed violations");
+    }
+
+    @Test
+    void unresolvedAnnotationFallsBackToName() {
+        String code = "package p\n"
+                + "annotation class Suppress(vararg val names: String)\n"
+                + "@Suppress(\"PMD.TestRule\")\n"
+                + "fun f() {}";
+        Report report = run("//FunctionDeclaration", code, false);
+        assertEquals(0, report.getViolations().size(), "violations");
+        assertEquals(1, report.getSuppressedViolations().size(), "suppressed violations");
     }
 
     @Test
