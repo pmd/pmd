@@ -673,24 +673,24 @@ public final class JavaAstUtils {
     }
 
     /**
-     * Return a node stream containing all the operands of an addition expression.
+     * Return a list containing all the operands of a string concatenation expression.
      * For instance, {@code a+b+c} will be parsed as a tree with two levels.
-     * This method will return a flat node stream containing {@code a, b, c}.
+     * This method will return a flat list containing {@code a, b, c}.
      *
-     * @param e An expression, if it is not a string concatenation expression,
-     *          then returns an empty node stream.
+     * @param e An expression. If it is not a string concatenation expression,
+     *          then the list contains only this expression.
      */
-    public static NodeStream<ASTExpression> flattenOperands(ASTExpression e) {
+    public static List<ASTExpression> flattenStringConcats(ASTExpression e) {
         List<ASTExpression> result = new ArrayList<>();
-        flattenOperandsRec(e, result);
-        return NodeStream.fromIterable(result);
+        flattenStringConcatsRec(e, result);
+        return result;
     }
 
-    private static void flattenOperandsRec(ASTExpression e, List<ASTExpression> result) {
+    private static void flattenStringConcatsRec(ASTExpression e, List<ASTExpression> result) {
         if (isStringConcatExpr(e)) {
             ASTInfixExpression infix = (ASTInfixExpression) e;
-            flattenOperandsRec(infix.getLeftOperand(), result);
-            flattenOperandsRec(infix.getRightOperand(), result);
+            flattenStringConcatsRec(infix.getLeftOperand(), result);
+            flattenStringConcatsRec(infix.getRightOperand(), result);
         } else {
             result.add(e);
         }

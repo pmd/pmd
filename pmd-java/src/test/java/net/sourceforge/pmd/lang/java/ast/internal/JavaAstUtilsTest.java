@@ -4,13 +4,14 @@
 
 package net.sourceforge.pmd.lang.java.ast.internal;
 
-import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.flattenOperands;
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.flattenStringConcats;
 import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isStringConcatExpr;
 import static net.sourceforge.pmd.util.CollectionUtil.listOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import net.sourceforge.pmd.lang.java.BaseParserTest;
@@ -21,28 +22,32 @@ import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableAccess;
 
-class JavaAstUtilTest extends BaseParserTest {
+class JavaAstUtilsTest extends BaseParserTest {
 
-    @Test
-    void testFlattenConcatOperands() {
-        ASTExpression e = parseExpr("s1+s2+s3");
+    @Nested
+    class FlattenStringConcats {
 
-        assertTrue(isStringConcatExpr(e));
-        assertEquals(e.descendants(ASTVariableAccess.class).toList(),
-                     flattenOperands(e).toList());
-    }
+        @Test
+        void testFlattenConcatOperands() {
+            ASTExpression e = parseExpr("s1+s2+s3");
 
-    @Test
-    void testFlattenConcatOperandsRespectsTyping() {
-        ASTInfixExpression e = (ASTInfixExpression) parseExpr("i+j+s2+s3");
-        assertTrue(isStringConcatExpr(e));
-        ASTInfixExpression left = (ASTInfixExpression) e.getLeftOperand();
-        assertTrue(isStringConcatExpr(left));
+            assertTrue(isStringConcatExpr(e));
+            assertEquals(e.descendants(ASTVariableAccess.class).toList(),
+                         flattenStringConcats(e));
+        }
 
-        //                      This is (i+j)
-        //                  vvvvvvvvvvvvvvvvvvvvv
-        assertEquals(listOf(left.getLeftOperand(), left.getRightOperand(), e.getRightOperand()),
-                     flattenOperands(e).toList());
+        @Test
+        void testFlattenConcatOperandsRespectsTyping() {
+            ASTInfixExpression e = (ASTInfixExpression) parseExpr("i+j+s2+s3");
+            assertTrue(isStringConcatExpr(e));
+            ASTInfixExpression left = (ASTInfixExpression) e.getLeftOperand();
+            assertTrue(isStringConcatExpr(left));
+
+            //                      This is (i+j)
+            //                  vvvvvvvvvvvvvvvvvvvvv
+            assertEquals(listOf(left.getLeftOperand(), left.getRightOperand(), e.getRightOperand()),
+                         flattenStringConcats(e));
+        }
     }
 
     @Test
