@@ -51,6 +51,9 @@ This is a minor release.
 *   The Java rule [`AvoidBranchingStatementAsLastInLoop`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop) now also reports
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
+*   The property `ignoredAnnotations` of the rule [`UnnecessaryConstructor`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_codestyle.html#unnecessaryconstructor) is now
+    deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
+    other than @SuppressWarnings.
 
 ### 🐛️ Fixed Issues
 * core
@@ -75,6 +78,8 @@ This is a minor release.
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
+* java-codestyle
+    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor FP with annotated ctor 
 * java-design
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation

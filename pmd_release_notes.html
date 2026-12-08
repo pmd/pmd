@@ -2095,6 +2095,9 @@ or line will show these as new violations.</li>
   <li>The Java rule <a href="pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop"><code class="language-plaintext highlighter-rouge">AvoidBranchingStatementAsLastInLoop</code></a> now also reports
 <code class="language-plaintext highlighter-rouge">throw</code> statements in loops. The rule now provides a new property <code class="language-plaintext highlighter-rouge">checkThrowLoopTypes</code> that determines
 in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</li>
+  <li>The property <code class="language-plaintext highlighter-rouge">ignoredAnnotations</code> of the rule <a href="pmd_rules_java_codestyle.html#unnecessaryconstructor"><code class="language-plaintext highlighter-rouge">UnnecessaryConstructor</code></a> is now
+deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
+other than @SuppressWarnings.</li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2134,6 +2137,11 @@ in which loops should the <code class="language-plaintext highlighter-rouge">thr
       <li><a href="https://github.com/pmd/pmd/issues/7308">#7308</a>: [java] MethodReturnsInternalArray: document that private methods are not checked</li>
       <li><a href="https://github.com/pmd/pmd/issues/7310">#7310</a>: [java] UnusedAssignment: False positive for i++ in a do-while condition</li>
       <li><a href="https://github.com/pmd/pmd/issues/7338">#7338</a>: [java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return</li>
+    </ul>
+  </li>
+  <li>java-codestyle
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/3791">#3791</a>: [java] UnnecessaryConstructor FP with annotated ctor</li>
     </ul>
   </li>
   <li>java-design
