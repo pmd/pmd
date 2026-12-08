@@ -5147,4 +5147,27 @@ class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Enum switch statement without default keeps the pre-switch assignment reachable</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    enum E { A, B }
+    void go(E e) {
+        int ret = -1;
+        switch (e) {
+            case A:
+                ret = 0;
+                break;
+            case B:
+                ret = 7;
+                break;
+        }
+        System.out.println(ret);
+    }
+}
+        ]]></code>
+    </test-code>
+
 </test-data>

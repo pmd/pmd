@@ -1047,4 +1047,76 @@ class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Enum switch statement without default does not definitely assign a field written in every branch</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int i;
+
+    public enum E {A, B}
+
+    public Foo(E e) {
+        switch (e) {
+            case A:
+                i = 1;
+                break;
+            case B:
+                i = 2;
+                break;
+        }
+    }
+
+    public int getI() {
+        return i;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Exhaustive enum switch expression assigns the field on every path</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int i;
+
+    public enum E {A, B}
+
+    public Foo(E e) {
+        i = switch (e) {
+            case A -> 1;
+            case B -> 2;
+        };
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Enum switch statement with default assigns the field on every path</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private int i;
+
+    public enum E {A, B}
+
+    public Foo(E e) {
+        switch (e) {
+            case A:
+                i = 1;
+                break;
+            case B:
+                i = 2;
+                break;
+            default:
+                i = 3;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
 </test-data>

@@ -427,9 +427,12 @@ public final class DataflowPass {
             // If switch non-total then there is a path where the switch completes normally
             // (value not matched).
             // Todo make that an attribute of ASTSwitchLike, check for totality when pattern matching is involved
+            // An enum switch statement may cover every constant and still have
+            // no default. javac does not treat that statement as definitely
+            // assigning a variable written in every branch, so it is not total
+            // here. Switch expressions are required to be exhaustive.
             boolean isTotal = switchLike.hasDefaultCase()
-                || switchLike instanceof ASTSwitchExpression
-                || switchLike.isExhaustiveEnumSwitch();
+                || switchLike instanceof ASTSwitchExpression;
 
             // A total switch has no implicit unmatched path, so pre-switch
             // reaching defs must not seed the break target (#7425).
