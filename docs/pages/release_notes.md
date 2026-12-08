@@ -53,7 +53,7 @@ This is a {{ site.pmd.release_type }} release.
 *   The Java rule {%rule java/errorprone/AvoidBranchingStatementAsLastInLoop %} now also reports
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
-*   The property `ignoredAnnotations` of the rule {% rule java/codestyle/UnnecessaryConstructorRule %} is now
+*   The property `ignoredAnnotations` of the rule {% rule java/codestyle/UnnecessaryConstructor %} is now
     deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
     other than @SuppressWarnings.
 
