@@ -5,6 +5,7 @@
 package net.sourceforge.pmd.lang;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import net.sourceforge.pmd.annotation.Experimental;
 import net.sourceforge.pmd.util.AssertionUtil;
 import net.sourceforge.pmd.util.CollectionUtil;
 
@@ -22,6 +24,16 @@ import net.sourceforge.pmd.util.CollectionUtil;
  * here.
  */
 public class LanguageVersionDiscoverer {
+
+    /**
+     * Implemented by languages whose source files can declare their own version.
+     * @since 7.31.0
+     */
+    @Experimental
+    public interface FileVersionProvider {
+        /** Returns the supported version declared by a file, or null to use the configured default. */
+        @Nullable LanguageVersion getVersionForFile(Path sourceFile);
+    }
 
     private LanguageRegistry languageRegistry;
     private final Map<Language, LanguageVersion> languageToLanguageVersion = new HashMap<>();
@@ -91,7 +103,21 @@ public class LanguageVersionDiscoverer {
      *         file.
      */
     public LanguageVersion getDefaultLanguageVersionForFile(File sourceFile) {
-        return getDefaultLanguageVersionForFile(sourceFile.getName());
+        LanguageVersion fallback = getDefaultLanguageVersionForFile(sourceFile.getName());
+        return fallback == null ? null : getLanguageVersionForFile(sourceFile.toPath(), fallback);
+    }
+
+    /**
+     * Resolves a file's declared version, retaining the supplied version when none is available.
+     * @since 7.31.0
+     */
+    @Experimental
+    public LanguageVersion getLanguageVersionForFile(Path sourceFile, LanguageVersion fallback) {
+        if (forcedVersion != null || !(fallback.getLanguage() instanceof FileVersionProvider)) {
+            return fallback;
+        }
+        LanguageVersion declared = ((FileVersionProvider) fallback.getLanguage()).getVersionForFile(sourceFile);
+        return declared == null ? fallback : declared;
     }
 
     /**
