@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -681,19 +682,7 @@ public final class JavaAstUtils {
      *          then the list contains only this expression.
      */
     public static List<ASTExpression> flattenStringConcats(ASTExpression e) {
-        List<ASTExpression> result = new ArrayList<>();
-        flattenStringConcatsRec(e, result);
-        return result;
-    }
-
-    private static void flattenStringConcatsRec(ASTExpression e, List<ASTExpression> result) {
-        if (isStringConcatExpr(e)) {
-            ASTInfixExpression infix = (ASTInfixExpression) e;
-            flattenStringConcatsRec(infix.getLeftOperand(), result);
-            flattenStringConcatsRec(infix.getRightOperand(), result);
-        } else {
-            result.add(e);
-        }
+        return flattenOperands(e, JavaAstUtils::isStringConcatExpr);
     }
 
     /**
@@ -707,16 +696,20 @@ public final class JavaAstUtils {
      * @param op The operator of the chain.
      */
     public static List<ASTExpression> flattenOperands(ASTExpression e, BinaryOp op) {
+        return flattenOperands(e, it -> isInfixExprWithOperator(it, op));
+    }
+
+    private static List<ASTExpression> flattenOperands(ASTExpression e, Predicate<ASTExpression> isFlattenable) {
         List<ASTExpression> result = new ArrayList<>();
-        flattenOperandsRec(e, op, result);
+        flattenOperandsRec(e, isFlattenable, result);
         return result;
     }
 
-    private static void flattenOperandsRec(ASTExpression e, BinaryOp op, List<ASTExpression> result) {
-        if (isInfixExprWithOperator(e, op)) {
+    private static void flattenOperandsRec(ASTExpression e, Predicate<ASTExpression> isFlattenable, List<ASTExpression> result) {
+        if (isFlattenable.test(e)) {
             ASTInfixExpression infix = (ASTInfixExpression) e;
-            flattenOperandsRec(infix.getLeftOperand(), op, result);
-            flattenOperandsRec(infix.getRightOperand(), op, result);
+            flattenOperandsRec(infix.getLeftOperand(), isFlattenable, result);
+            flattenOperandsRec(infix.getRightOperand(), isFlattenable, result);
         } else {
             result.add(e);
         }
