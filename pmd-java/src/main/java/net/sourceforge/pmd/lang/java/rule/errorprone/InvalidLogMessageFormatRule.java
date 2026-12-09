@@ -6,6 +6,8 @@ package net.sourceforge.pmd.lang.java.rule.errorprone;
 
 import static net.sourceforge.pmd.util.CollectionUtil.immutableSetOf;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -19,8 +21,10 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTArrayAllocation;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
+import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTCatchParameter;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodReference;
@@ -40,6 +44,9 @@ import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.CollectionUtil;
 
 public class InvalidLogMessageFormatRule extends AbstractJavaRulechainRule {
+
+    // Repeated concatenations (s = s + s) can expand exponentially.
+    private static final int MAX_MESSAGE_EXPRESSIONS = 128;
 
     /**
      * Finds placeholder for ParameterizedMessages and format specifiers
@@ -76,7 +83,7 @@ public class InvalidLogMessageFormatRule extends AbstractJavaRulechainRule {
                 return null;
             }
 
-            OptionalInt expectedArgs = expectedArguments0(messageParam);
+            OptionalInt expectedArgs = expectedArguments(messageParam);
             if (!expectedArgs.isPresent()) {
                 // ignore if we couldn't analyze the message parameter
                 return null;
@@ -174,27 +181,51 @@ public class InvalidLogMessageFormatRule extends AbstractJavaRulechainRule {
         return result;
     }
 
-    private static OptionalInt expectedArguments0(final ASTExpression node) {
-        if (node.getConstValue() instanceof String) {
-            return OptionalInt.of(countPlaceHolders((String) node.getConstValue()));
-        } else if (node instanceof ASTNamedReferenceExpr) {
-            DataflowResult dataflow = DataflowPass.getDataflowResult(node.getRoot());
-            ReachingDefinitionSet reaching = dataflow.getReachingDefinitions((ASTNamedReferenceExpr) node);
-            if (reaching.isNotFullyKnown()) {
-                return OptionalInt.empty();
-            }
+    private static OptionalInt expectedArguments(ASTExpression message) {
+        Object constant = message.getConstValue();
+        if (constant instanceof String) {
+            return OptionalInt.of(countPlaceHolders((String) constant));
+        }
 
-            AssignmentEntry assignment = CollectionUtil.asSingle(reaching.getReaching());
-            if (assignment == null) {
+        StringBuilder format = new StringBuilder();
+        Deque<ASTExpression> pending = new ArrayDeque<>();
+        pending.push(message);
+        for (int i = 0; !pending.isEmpty() && i < MAX_MESSAGE_EXPRESSIONS; i++) {
+            ASTExpression part = pending.pop();
+            Object value = part.getConstValue();
+            if (value instanceof String) {
+                format.append((String) value);
+            } else if (JavaAstUtils.isStringConcatExpr(part)) {
+                ASTInfixExpression concat = (ASTInfixExpression) part;
+                pending.push(concat.getRightOperand());
+                pending.push(concat.getLeftOperand());
+            } else if (part instanceof ASTNamedReferenceExpr) {
+                ASTExpression rhs = singleAssignmentValue((ASTNamedReferenceExpr) part);
+                if (rhs == null) {
+                    return OptionalInt.empty();
+                }
+                pending.push(rhs);
+            } else {
                 return OptionalInt.empty();
-            }
-
-            ASTExpression rhs = assignment.getRhsAsExpression();
-            if (rhs != null && rhs.getConstValue() instanceof String) {
-                return OptionalInt.of(countPlaceHolders((String) rhs.getConstValue()));
             }
         }
-        return OptionalInt.empty();
+        return pending.isEmpty() ? OptionalInt.of(countPlaceHolders(format.toString())) : OptionalInt.empty();
+    }
+
+    private static @Nullable ASTExpression singleAssignmentValue(ASTNamedReferenceExpr reference) {
+        DataflowResult dataflow = DataflowPass.getDataflowResult(reference.getRoot());
+        ReachingDefinitionSet reaching = dataflow.getReachingDefinitions(reference);
+        AssignmentEntry assignment = CollectionUtil.asSingle(reaching.getReaching());
+        if (reaching.isNotFullyKnown() || assignment == null) {
+            return null;
+        }
+        ASTExpression rhs = assignment.getRhsAsExpression();
+        if (rhs != null && rhs.getParent() instanceof ASTAssignmentExpression
+            && ((ASTAssignmentExpression) rhs.getParent()).getOperator().isCompound()) {
+            // Dataflow stores the RHS of +=, which is only the suffix of the value.
+            return null;
+        }
+        return rhs;
     }
 
     private String getExpectedMessage(final int providedArguments, final int expectedArguments) {
