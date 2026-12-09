@@ -2015,8 +2015,14 @@ Switch statements without break or return statements for each case option
 may indicate problematic behaviour. Empty cases are ignored as these indicate
 an intentional fall-through.
 
-You can ignore a violation by commenting `// fallthrough` before the case label
-which is reached by fallthrough, or with `@SuppressWarnings("fallthrough")`.
+You can ignore a violation by commenting `// fallthrough` immediately before the case label
+which is reached by fallthrough. If the preceding case uses a block, place the comment
+after its closing brace, outside the block. A comment inside the block does not prevent
+the violation. The comment may also follow the closing brace on the same line.
+
+The comment is matched case-insensitively and may contain other text. For example,
+`// falls through` and `// fall-thru` are also recognized.
+Alternatively, use `@SuppressWarnings("fallthrough")`.
 
 This rule has been renamed from "MissingBreakInSwitch" in PMD 6.37.0.
         </description>
@@ -2038,6 +2044,29 @@ public void bar(int status) {
       case OTHER: // empty case - this is interpreted as an intentional fall-through
       case ERROR:
         doErrorHandling();
+        break;
+    }
+}
+]]>
+        </example>
+        <example>
+<![CDATA[
+void process(int status) {
+    switch (status) {
+    case 1: {
+        doSomething();
+        // fallthrough - inside the block, so a violation is still reported
+    }
+    case 2:
+        break;
+    }
+
+    switch (status) {
+    case 1: {
+        doSomething();
+    }
+    // fallthrough - outside the block, immediately before the next case: OK
+    case 2:
         break;
     }
 }
