@@ -4287,8 +4287,14 @@ is either incorrect (one of the branches should be changed) or redundant
 may indicate problematic behaviour. Empty cases are ignored as these indicate
 an intentional fall-through.</p>
 
-<p>You can ignore a violation by commenting <code class="language-plaintext highlighter-rouge">// fallthrough</code> before the case label
-which is reached by fallthrough, or with <code class="language-plaintext highlighter-rouge">@SuppressWarnings("fallthrough")</code>.</p>
+<p>You can ignore a violation by commenting <code class="language-plaintext highlighter-rouge">// fallthrough</code> immediately before the case label
+which is reached by fallthrough. If the preceding case uses a block, place the comment
+after its closing brace, outside the block. A comment inside the block does not prevent
+the violation. The comment may also follow the closing brace on the same line.</p>
+
+<p>The comment is matched case-insensitively and may contain other text. For example,
+<code class="language-plaintext highlighter-rouge">// falls through</code> and <code class="language-plaintext highlighter-rouge">// fall-thru</code> are also recognized.
+Alternatively, use <code class="language-plaintext highlighter-rouge">@SuppressWarnings("fallthrough")</code>.</p>
 
 <p>This rule has been renamed from "MissingBreakInSwitch" in PMD 6.37.0.</p>
 
@@ -4311,6 +4317,27 @@ which is reached by fallthrough, or with <code class="language-plaintext highlig
       <span class="k">case</span> <span class="nl">OTHER:</span> <span class="c1">// empty case - this is interpreted as an intentional fall-through</span>
       <span class="k">case</span> <span class="nl">ERROR:</span>
         <span class="n">doErrorHandling</span><span class="o">();</span>
+        <span class="k">break</span><span class="o">;</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div></div>
+
+<div class="language-java highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kt">void</span> <span class="nf">process</span><span class="o">(</span><span class="kt">int</span> <span class="n">status</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">status</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">case</span> <span class="mi">1</span><span class="o">:</span> <span class="o">{</span>
+        <span class="n">doSomething</span><span class="o">();</span>
+        <span class="c1">// fallthrough - inside the block, so a violation is still reported</span>
+    <span class="o">}</span>
+    <span class="k">case</span> <span class="mi">2</span><span class="o">:</span>
+        <span class="k">break</span><span class="o">;</span>
+    <span class="o">}</span>
+
+    <span class="k">switch</span> <span class="o">(</span><span class="n">status</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">case</span> <span class="mi">1</span><span class="o">:</span> <span class="o">{</span>
+        <span class="n">doSomething</span><span class="o">();</span>
+    <span class="o">}</span>
+    <span class="c1">// fallthrough - outside the block, immediately before the next case: OK</span>
+    <span class="k">case</span> <span class="mi">2</span><span class="o">:</span>
         <span class="k">break</span><span class="o">;</span>
     <span class="o">}</span>
 <span class="o">}</span>
