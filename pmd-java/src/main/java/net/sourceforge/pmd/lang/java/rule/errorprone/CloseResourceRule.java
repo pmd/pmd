@@ -91,9 +91,9 @@ public class CloseResourceRule extends AbstractJavaRule {
 
     private static final PropertyDescriptor<List<String>> CLOSE_TARGETS_DESCRIPTOR =
             stringListProperty("closeTargets")
-                           .desc("Methods which may close this resource")
-                           .emptyDefaultValue()
-                           .build();
+                    .desc("Methods which may close this resource")
+                    .emptyDefaultValue()
+                    .build();
 
     private static final PropertyDescriptor<List<String>> TYPES_DESCRIPTOR =
             stringListProperty("types")
@@ -103,54 +103,65 @@ public class CloseResourceRule extends AbstractJavaRule {
 
     private static final PropertyDescriptor<Boolean> USE_CLOSE_AS_DEFAULT_TARGET =
             booleanProperty("closeAsDefaultTarget")
-                    .desc("Consider 'close' as a target by default").defaultValue(true).build();
+                    .desc("Consider 'close' as a target by default")
+                    .defaultValue(true)
+                    .build();
 
     private static final PropertyDescriptor<List<String>> ALLOWED_RESOURCE_TYPES =
             stringListProperty("allowedResourceTypes")
-            .desc("Exact class names that do not need to be closed")
-            .defaultValues("java.io.ByteArrayOutputStream", "java.io.ByteArrayInputStream", "java.io.StringWriter",
-                    "java.io.CharArrayWriter", "java.util.stream.Stream", "java.util.stream.IntStream", "java.util.stream.LongStream",
-                    "java.util.stream.DoubleStream")
-            .build();
+                    .desc("Exact class names that do not need to be closed")
+                    .defaultValues(
+                            "java.io.ByteArrayOutputStream",
+                            "java.io.ByteArrayInputStream",
+                            "java.io.StringWriter",
+                            "java.io.CharArrayWriter",
+                            "java.util.stream.Stream",
+                            "java.util.stream.IntStream",
+                            "java.util.stream.LongStream",
+                            "java.util.stream.DoubleStream"
+                    )
+                    .build();
 
     private static final PropertyDescriptor<List<String>> ALLOWED_RESOURCE_METHOD_PATTERNS =
             stringListProperty("allowedResourceMethodPatterns")
-            .desc("Method invocation patterns that return resources managed externally (InvocationMatcher syntax)")
-            .defaultValues(
-                // javax.servlet (Java EE / Jakarta EE 8 and earlier)
-                "javax.servlet.ServletRequest#getReader()",
-                "javax.servlet.ServletResponse#getWriter()",
-                "javax.servlet.ServletResponse#getOutputStream()",
-                "javax.servlet.http.HttpServletRequest#getReader()",
-                "javax.servlet.http.HttpServletResponse#getWriter()",
-                "javax.servlet.http.HttpServletResponse#getOutputStream()",
-                // jakarta.servlet (Jakarta EE 9+)
-                "jakarta.servlet.ServletRequest#getReader()",
-                "jakarta.servlet.ServletResponse#getWriter()",
-                "jakarta.servlet.ServletResponse#getOutputStream()",
-                "jakarta.servlet.http.HttpServletRequest#getReader()",
-                "jakarta.servlet.http.HttpServletResponse#getWriter()",
-                "jakarta.servlet.http.HttpServletResponse#getOutputStream()",
-                // org.mockito - a mock is not a real resource, even when the mocked type
-                // implements AutoCloseable. Mockito#spy and Mockito#mockStatic are deliberately
-                // absent: a spy calls through to a real object, and mockStatic returns a
-                // MockedStatic; both of those do have to be closed.
-                "org.mockito.Mockito#mock(_*)"
-            )
-            .build();
-
-    private static final PropertyDescriptor<Boolean> DETECT_CLOSE_NOT_IN_FINALLY =
-            booleanProperty("closeNotInFinally")
-                .desc("Detect if 'close' (or other closeTargets) is called outside of a finally-block").defaultValue(false).build();
-
-    private static final InvocationMatcher OBJECTS_NON_NULL = InvocationMatcher.parse("java.util.Objects#nonNull(_)");
-    private static final InvocationMatcher FILESYSTEMS_GET_DEFAULT = InvocationMatcher.parse("java.nio.file.FileSystems#getDefault()");
+                    .desc("Method invocation patterns that return resources managed externally (InvocationMatcher syntax)")
+                    .defaultValues(
+                            // javax.servlet (Java EE / Jakarta EE 8 and earlier)
+                            "javax.servlet.ServletRequest#getReader()",
+                            "javax.servlet.ServletResponse#getWriter()",
+                            "javax.servlet.ServletResponse#getOutputStream()",
+                            "javax.servlet.http.HttpServletRequest#getReader()",
+                            "javax.servlet.http.HttpServletResponse#getWriter()",
+                            "javax.servlet.http.HttpServletResponse#getOutputStream()",
+                            // jakarta.servlet (Jakarta EE 9+)
+                            "jakarta.servlet.ServletRequest#getReader()",
+                            "jakarta.servlet.ServletResponse#getWriter()",
+                            "jakarta.servlet.ServletResponse#getOutputStream()",
+                            "jakarta.servlet.http.HttpServletRequest#getReader()",
+                            "jakarta.servlet.http.HttpServletResponse#getWriter()",
+                            "jakarta.servlet.http.HttpServletResponse#getOutputStream()",
+                            // org.mockito - a mock is not a real resource, even when the mocked type
+                            // implements AutoCloseable. Mockito#spy and Mockito#mockStatic are deliberately
+                            // absent: a spy calls through to a real object, and mockStatic returns a
+                            // MockedStatic; both of those do have to be closed.
+                            "org.mockito.Mockito#mock(_*)"
+                    )
+                    .build();
 
     private static final PropertyDescriptor<List<String>> REQUIRED_RESOURCE_METHOD_PATTERNS =
             stringListProperty("requiredResourceMethodPatterns")
-            .desc("Method invocation patterns returning resources that must be closed, overriding allowed types and methods (InvocationMatcher syntax)")
-            .emptyDefaultValue()
-            .build();
+                    .desc("Method invocation patterns returning resources that must be closed, overriding allowed types and methods (InvocationMatcher syntax)")
+                    .emptyDefaultValue()
+                    .build();
+
+    private static final PropertyDescriptor<Boolean> DETECT_CLOSE_NOT_IN_FINALLY =
+            booleanProperty("closeNotInFinally")
+                    .desc("Detect if 'close' (or other closeTargets) is called outside of a finally-block")
+                    .defaultValue(false)
+                    .build();
+
+    private static final InvocationMatcher OBJECTS_NON_NULL = InvocationMatcher.parse("java.util.Objects#nonNull(_)");
+    private static final InvocationMatcher FILESYSTEMS_GET_DEFAULT = InvocationMatcher.parse("java.nio.file.FileSystems#getDefault()");
 
     private final Set<String> types = new HashSet<>();
     private final Set<String> simpleTypes = new HashSet<>();
