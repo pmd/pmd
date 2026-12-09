@@ -64,4 +64,9 @@ class EcmascriptCpdLexerTest extends CpdTextComparisonTest {
     void testDecorators() {
         doTest("decorator");
     }
+
+    @Test
+    void testPrivateClassMembers() {
+        doTest("privateClassMembers");
+    }
 }

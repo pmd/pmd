@@ -98,6 +98,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
 * java-security
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
+* javascript
+    * [#5512](https://github.com/pmd/pmd/issues/5512): \[javascript] ECMA script parser does not support private class properties
 
 ### 🚨️ API Changes
 #### Deprecations
