@@ -237,9 +237,22 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
 
         } else {
             collectCRUDMethodLevelChecks(node);
+            checkNestedDatabaseMethodCalls(node, data);
         }
 
         return null;
+    }
+
+    /**
+     * Checks Database DML method calls nested in a node whose children this rule does not visit,
+     * e.g. {@code results = Database.update(accounts);} or {@code return Database.insert(accounts);}.
+     */
+    private void checkNestedDatabaseMethodCalls(final ApexNode<?> node, final Object data) {
+        for (ASTMethodCallExpression call : node.descendants(ASTMethodCallExpression.class)) {
+            if (Helper.isAnyDatabaseMethodCall(call)) {
+                visit(call, data);
+            }
+        }
     }
 
     /**
@@ -351,6 +364,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         if (soql != null) {
             checkForAccessibility(soql, ctx);
         }
+        checkNestedDatabaseMethodCalls(node, data);
 
         return null;
     }
@@ -366,6 +380,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         if (soql != null) {
             checkForAccessibility(soql, ctx);
         }
+        checkNestedDatabaseMethodCalls(node, data);
 
         return null;
 
@@ -403,6 +418,7 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
         if (soql != null) {
             checkForAccessibility(soql, ctx);
         }
+        checkNestedDatabaseMethodCalls(node, data);
 
         return null;
     }

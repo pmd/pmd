@@ -63,6 +63,7 @@ This is a {{ site.pmd.release_type }} release.
 * apex-bestpractices
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
 * apex-security
+    * [#4819](https://github.com/pmd/pmd/issues/4819): \[apex] ApexCRUDViolation not reported when return value of DML statement is used
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
