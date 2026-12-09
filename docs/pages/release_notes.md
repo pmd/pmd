@@ -34,12 +34,15 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/bestpractices/TooManyLifecycleMethods %}
     reports classes that use the same test framework lifecycle annotation (such as `@BeforeAll` or `@BeforeEach`)
     on multiple methods. That might make the test setup hard to understand.
+*   The new Java rule {% rule java/bestpractices/ReplaceSystemPropertyCalls %}
+    reports calls to `System.getProperty()` that can be replaced by using another method,
+    such as `System.lineSeparator()` instead of `System.getProperty("line.separator")`.
+    Using dedicated methods like that is less prone to typos and improves performance.
+*   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
+    reports casts that can be replaced by a pattern variable from a JEP 394
+    instanceof check.
 
 #### Changed Rules
-*   The Java rule {% rule java/errorprone/CloseResource %} has a new optional property,
-    `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
-    even when their types or factory methods are otherwise allowed. This can distinguish
-    resource-backed streams from ordinary streams without removing the general stream exemption.
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
     The rule message now names the unsafe variable, e.g.
@@ -50,6 +53,13 @@ This is a {{ site.pmd.release_type }} release.
 *   The Java rule {%rule java/errorprone/AvoidBranchingStatementAsLastInLoop %} now also reports
     `throw` statements in loops. The rule now provides a new property `checkThrowLoopTypes` that determines
     in which loops should the `throw` statements be reported.
+*   The property `ignoredAnnotations` of the rule {% rule java/codestyle/UnnecessaryConstructor %} is now
+    deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
+    other than @SuppressWarnings.
+*   The Java rule {% rule java/errorprone/CloseResource %} has a new optional property,
+    `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
+    even when their types or factory methods are otherwise allowed. This can distinguish
+    resource-backed streams from ordinary streams without removing the general stream exemption.
 
 ### 🐛️ Fixed Issues
 * core
@@ -69,10 +79,13 @@ This is a {{ site.pmd.release_type }} release.
 * java-bestpractices
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert false positive with BDDMockito's then()
+    * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New Rule: UsePatternVariable
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
+* java-codestyle
+    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor FP with annotated ctor 
 * java-design
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
