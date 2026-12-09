@@ -5,6 +5,7 @@
 package net.sourceforge.pmd.cli.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -67,7 +68,7 @@ class ProgressBarUtilTest {
             }
         }
 
-        assertEquals(Collections.emptyList(), failures, () -> "Concurrent progress-bar updates failed: " + failures);
-        assertTrue(captured.size() > 0, "Expected progress-bar output");
+        assertTrue(failures.isEmpty(), "Concurrent progress-bar updates failed: " + failures);
+        assertFalse(captured.toString().isEmpty(), "Expected progress-bar output");
     }
 }
