@@ -2098,6 +2098,10 @@ in which loops should the <code class="language-plaintext highlighter-rouge">thr
   <li>The property <code class="language-plaintext highlighter-rouge">ignoredAnnotations</code> of the rule <a href="pmd_rules_java_codestyle.html#unnecessaryconstructor"><code class="language-plaintext highlighter-rouge">UnnecessaryConstructor</code></a> is now
 deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
 other than @SuppressWarnings.</li>
+  <li>The Java rule <a href="pmd_rules_java_errorprone.html#closeresource"><code class="language-plaintext highlighter-rouge">CloseResource</code></a> has a new optional property,
+<code class="language-plaintext highlighter-rouge">requiredResourceMethodPatterns</code>, to require closing resources returned by selected methods
+even when their types or factory methods are otherwise allowed. This can distinguish
+resource-backed streams from ordinary streams without removing the general stream exemption.</li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2158,6 +2162,7 @@ other than @SuppressWarnings.</li>
     <ul>
       <li><a href="https://github.com/pmd/pmd/issues/2261">#2261</a>: [java] AvoidBranchingStatements: false negative for throw in loops</li>
       <li><a href="https://github.com/pmd/pmd/issues/4469">#4469</a>: [java] DoNotTerminateVM: false negative when system exit in lambda</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6562">#6562</a>: [java] CloseResource: Disallow allowedResourceTypes classes returned by certain methods</li>
       <li><a href="https://github.com/pmd/pmd/issues/7270">#7270</a>: [java] CloseResource: False negative when a resource declared inside a lambda body</li>
       <li><a href="https://github.com/pmd/pmd/issues/7278">#7278</a>: [java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block</li>
       <li><a href="https://github.com/pmd/pmd/issues/7309">#7309</a>: [java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked</li>
