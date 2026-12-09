@@ -1143,6 +1143,19 @@ Note that `Mockito.spy()` and `Mockito.mockStatic()` are intentionally not among
 A spy calls through to the real object by default, so either the spy or the object it wraps still
 has to be closed; `mockStatic()` returns a `MockedStatic`, which has to be closed as well. A violation
 in either case is a true positive.
+
+The property `requiredResourceMethodPatterns` specifies methods whose returned resources must be closed
+even when their types are in `allowedResourceTypes`. For example, `java.util.stream.Stream` is normally
+exempt, but a stream returned by `java.nio.file.Files#lines(_*)` or
+`jakarta.persistence.TypedQuery#getResultStream()` can hold resources that need closing.
+The property uses the same InvocationMatcher syntax as `allowedResourceMethodPatterns` and is empty
+by default, so existing configurations are unaffected.
+
+A matching required pattern takes precedence over both `allowedResourceTypes` and
+`allowedResourceMethodPatterns`. It applies to a direct method call in a local variable's initializer
+or its first assignment if the variable was declared without an initializer. The usual resource
+handling checks, including try-with-resources and closing in a finally block, still apply.
+Resource types must still be included in the `types` property (normally through `java.lang.AutoCloseable`).
         </description>
         <priority>3</priority>
         <example>
