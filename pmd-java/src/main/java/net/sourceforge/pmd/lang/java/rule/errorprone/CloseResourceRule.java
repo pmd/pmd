@@ -270,7 +270,7 @@ public class CloseResourceRule extends AbstractJavaRule {
             } else if (shouldVarOfTypeBeClosedInMethod(resVar, resVarType)) {
                 reportedVarNames.add(resVar);
                 addCloseResourceViolation(resVar, runtimeType, ctx);
-            } else if (isNotAllowedResourceType(resVar, resVarType)) {
+            } else if (isCloseRequiredByTypeOrMethod(resVar, resVarType)) {
                 ASTExpressionStatement reassigningStatement = getFirstReassigningStatementBeforeBeingClosed(resVar, body);
                 if (reassigningStatement != null) {
                     reportedVarNames.add(resVar);
@@ -415,11 +415,11 @@ public class CloseResourceRule extends AbstractJavaRule {
     }
 
     private boolean shouldVarOfTypeBeClosedInMethod(ASTVariableId var, TypeNode type) {
-        return isNotAllowedResourceType(var, type) && isNotWrappingResourceMethodParameter(var)
+        return isCloseRequiredByTypeOrMethod(var, type) && isNotWrappingResourceMethodParameter(var)
                 && isResourceVariableUnclosed(var);
     }
 
-    private boolean isNotAllowedResourceType(ASTVariableId var, TypeNode varType) {
+    private boolean isCloseRequiredByTypeOrMethod(ASTVariableId var, TypeNode varType) {
         return matchesRequiredResourceMethod(var) || !isAllowedResourceType(varType);
     }
 
