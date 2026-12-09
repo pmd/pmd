@@ -697,6 +697,32 @@ public final class JavaAstUtils {
     }
 
     /**
+     * Return a list containing all the operands of a chain of infix expressions
+     * with the given operator. For instance, {@code a && b && c} will be parsed
+     * as a tree with two levels. This method will return a flat list containing
+     * {@code a, b, c}.
+     *
+     * @param e  An expression. If it is not an infix expression with the given
+     *           operator, then the list contains only this expression.
+     * @param op The operator of the chain.
+     */
+    public static List<ASTExpression> flattenOperands(ASTExpression e, BinaryOp op) {
+        List<ASTExpression> result = new ArrayList<>();
+        flattenOperandsRec(e, op, result);
+        return result;
+    }
+
+    private static void flattenOperandsRec(ASTExpression e, BinaryOp op, List<ASTExpression> result) {
+        if (isInfixExprWithOperator(e, op)) {
+            ASTInfixExpression infix = (ASTInfixExpression) e;
+            flattenOperandsRec(infix.getLeftOperand(), op, result);
+            flattenOperandsRec(infix.getRightOperand(), op, result);
+        } else {
+            result.add(e);
+        }
+    }
+
+    /**
      * Returns true if the node is the last child of its parent. Returns
      * false if this is the root node.
      */

@@ -4,10 +4,14 @@
 
 package net.sourceforge.pmd.lang.java.ast.internal;
 
+import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_AND;
+import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_OR;
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.flattenOperands;
 import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.flattenStringConcats;
 import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isStringConcatExpr;
 import static net.sourceforge.pmd.util.CollectionUtil.listOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,6 +51,35 @@ class JavaAstUtilsTest extends BaseParserTest {
             //                  vvvvvvvvvvvvvvvvvvvvv
             assertEquals(listOf(left.getLeftOperand(), left.getRightOperand(), e.getRightOperand()),
                          flattenStringConcats(e));
+        }
+    }
+
+    @Nested
+    class FlattenOperands {
+
+        @Test
+        void testFlattenOperandsSingleVariable() {
+            ASTExpression e = parseExpr("a");
+
+            assertInstanceOf(ASTVariableAccess.class, e);
+            assertEquals(listOf(e), flattenOperands(e, CONDITIONAL_AND));
+        }
+
+        @Test
+        void testFlattenOperands() {
+            ASTExpression e = parseExpr("a && b && c");
+
+            assertEquals(e.descendants(ASTVariableAccess.class).toList(),
+                    flattenOperands(e, CONDITIONAL_AND));
+        }
+
+        @Test
+        void testFlattenOperandsRespectsOperator() {
+            ASTExpression e = parseExpr("a && b || c");
+
+            ASTInfixExpression or = (ASTInfixExpression) e;
+            assertEquals(listOf(or.getLeftOperand(), or.getRightOperand()),
+                    flattenOperands(e, CONDITIONAL_OR));
         }
     }
 
