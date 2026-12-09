@@ -4,7 +4,10 @@
 
 package net.sourceforge.pmd.util;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -16,6 +19,10 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
@@ -77,5 +84,47 @@ class IOUtilTest {
         } finally {
             System.setOut(originalOut);
         }
+    }
+
+    @Test
+    void closeAllClosesEverythingAndThrowsFirstError() {
+        List<String> closed = new ArrayList<>();
+        Error error1 = new Error("error1");
+        Error error2 = new Error("error2");
+        IOException exception = new IOException("exception");
+        List<AutoCloseable> closeables = Arrays.asList(
+            () -> {
+                closed.add("1");
+                throw error1;
+            },
+            () -> {
+                closed.add("2");
+                throw exception;
+            },
+            () -> {
+                closed.add("3");
+                throw error2;
+            },
+            () -> closed.add("4"));
+
+        Error thrown = assertThrows(Error.class, () -> IOUtil.closeAll(closeables));
+
+        assertSame(error1, thrown);
+        assertEquals(Arrays.asList("1", "2", "3", "4"), closed);
+        assertArrayEquals(new Throwable[] {error2, exception}, thrown.getSuppressed());
+    }
+
+    @Test
+    void ensureClosedKeepsPendingExceptionWhenClosingThrowsError() {
+        Error error = new Error("error");
+        Exception pending = new Exception("pending");
+        List<AutoCloseable> closeables = Collections.singletonList(() -> {
+            throw error;
+        });
+
+        Error thrown = assertThrows(Error.class, () -> IOUtil.ensureClosed(closeables, pending));
+
+        assertSame(error, thrown);
+        assertArrayEquals(new Throwable[] {pending}, thrown.getSuppressed());
     }
 }
