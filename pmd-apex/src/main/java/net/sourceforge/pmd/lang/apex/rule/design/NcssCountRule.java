@@ -60,17 +60,19 @@ public final class NcssCountRule extends AbstractApexRule {
 
     @Override
     public Object visitApexNode(ApexNode<?> node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         int methodReportLevel = getProperty(METHOD_REPORT_LEVEL_DESCRIPTOR);
         int classReportLevel = getProperty(CLASS_REPORT_LEVEL_DESCRIPTOR);
 
         if (node instanceof ASTUserClassOrInterface) {
-            visitTypeDecl((ASTUserClassOrInterface<?>) node, classReportLevel, (RuleContext) data);
+            visitTypeDecl((ASTUserClassOrInterface<?>) node, classReportLevel, ctx);
         } else if (node instanceof ASTMethod) {
-            visitMethod((ASTMethod) node, methodReportLevel, (RuleContext) data);
+            visitMethod((ASTMethod) node, methodReportLevel, ctx);
         } else {
             throw AssertionUtil.shouldNotReachHere("node is not handled: " + node);
         }
-        return data;
+        return null;
     }
 
 

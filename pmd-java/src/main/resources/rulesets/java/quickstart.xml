@@ -10,6 +10,7 @@
     <!-- <rule ref="category/java/bestpractices.xml/AccessorMethodGeneration" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/ArrayIsStoredDirectly" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/AssertStatementInTest" /> -->
+    <!-- <rule ref="category/java/bestpractices.xml/AssertWithoutMessage" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/AvoidReassigningCatchVariables" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/AvoidReassigningLoopVariables" /> -->
@@ -19,6 +20,7 @@
     <rule ref="category/java/bestpractices.xml/AvoidUsingHardCodedIP"/>
     <rule ref="category/java/bestpractices.xml/CheckResultSet"/>
     <rule ref="category/java/bestpractices.xml/ConstantsInInterface"/>
+    <!-- <rule ref="category/java/bestpractices.xml/ControlFlowInTest"/> -->
     <rule ref="category/java/bestpractices.xml/DefaultLabelNotLastInSwitch"/>
     <rule ref="category/java/bestpractices.xml/DoubleBraceInitialization"/>
     <!-- <rule ref="category/java/bestpractices.xml/EnumComparison"/> -->
@@ -44,8 +46,10 @@
     <!-- <rule ref="category/java/bestpractices.xml/ReplaceEnumerationWithIterator" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/ReplaceHashtableWithMap" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/ReplaceJavaUtilVector" /> -->
+    <!-- <rule ref="category/java/bestpractices.xml/ReplaceSystemPropertyCalls" /> -->
     <rule ref="category/java/bestpractices.xml/SimplifiableTestAssertion"/>
     <!-- <rule ref="category/java/bestpractices.xml/SystemPrintln" /> -->
+    <!-- <rule ref="category/java/bestpractices.xml/TooManyLifecycleMethods" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/TypeNameMismatch" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/UnitTestAssertionsShouldIncludeMessage" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/UnitTestContainsTooManyAsserts" /> -->
@@ -63,6 +67,7 @@
     <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
     <rule ref="category/java/bestpractices.xml/UseCollectionIsEmpty"/>
     <!-- <rule ref="category/java/bestpractices.xml/UseEnumCollections"/> -->
+    <!-- <rule ref="category/java/bestpractices.xml/UseInstanceofPattern" /> -->
     <rule ref="category/java/bestpractices.xml/UseStandardCharsets" />
     <!-- <rule ref="category/java/bestpractices.xml/UseTryWithResources" /> -->
     <!-- <rule ref="category/java/bestpractices.xml/UseVarargs" /> -->
@@ -192,6 +197,7 @@
     <!-- <rule ref="category/java/documentation.xml/CommentRequired" /> -->
     <!-- <rule ref="category/java/documentation.xml/CommentSize" /> -->
     <rule ref="category/java/documentation.xml/DanglingJavadoc"/>
+    <!-- <rule ref="category/java/documentation.xml/MarkdownJavadocBeforeJava23" /> -->
     <rule ref="category/java/documentation.xml/UncommentedEmptyConstructor"/>
     <rule ref="category/java/documentation.xml/UncommentedEmptyMethodBody"/>
 

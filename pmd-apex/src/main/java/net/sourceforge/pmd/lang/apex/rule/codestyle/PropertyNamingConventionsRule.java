@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTField;
 import net.sourceforge.pmd.lang.apex.ast.ASTProperty;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class PropertyNamingConventionsRule extends AbstractNamingConventionsRule {
     private static final Map<String, String> DESCRIPTOR_TO_DISPLAY_NAME = new HashMap<>();
@@ -38,17 +39,19 @@ public class PropertyNamingConventionsRule extends AbstractNamingConventionsRule
 
     @Override
     public Object visit(ASTField node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.ancestors(ASTProperty.class).first() == null) {
-            return data;
+            return null;
         }
 
         if (node.getModifiers().isStatic()) {
-            checkMatches(STATIC_REGEX, node, data);
+            checkMatches(STATIC_REGEX, node, ctx);
         } else {
-            checkMatches(INSTANCE_REGEX, node, data);
+            checkMatches(INSTANCE_REGEX, node, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override
