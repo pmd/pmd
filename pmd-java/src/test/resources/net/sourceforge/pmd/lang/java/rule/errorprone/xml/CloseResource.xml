@@ -3119,7 +3119,7 @@ class QueryStreams {
     </test-code>
 
     <test-code>
-        <description>Files.lines() needs to be checked by default</description>
+        <description>Return value of Files.lines() needs to be checked by default</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
@@ -3131,6 +3131,24 @@ import java.util.stream.Stream;
 class RequiredStreams {
     void read(Path path) throws IOException {
         Stream<String> lines = Files.lines(path); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.newDirectoryStream() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.newDirectoryStream(path); // violation
     }
 }
         ]]></code>
