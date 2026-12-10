@@ -21,6 +21,9 @@ import net.sourceforge.pmd.lang.java.types.TypeOps;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.reporting.RuleContext;
 
+/**
+ * @since 7.31.0
+ */
 public class UnnecessaryStringConcatenationRule extends AbstractJavaRulechainRule {
 
     public UnnecessaryStringConcatenationRule() {
@@ -29,15 +32,16 @@ public class UnnecessaryStringConcatenationRule extends AbstractJavaRulechainRul
 
     @Override
     public Object visit(ASTInfixExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
         if (!JavaAstUtils.isStringConcatExpr(node)
             || JavaAstUtils.isStringConcatExpr(node.getParent())) {
             return null;
         }
 
         for (ASTExpression operand : JavaAstUtils.flattenOperands(node)) {
-            if (operand instanceof ASTStringLiteral && ((ASTStringLiteral) operand).isEmpty()
+            if (isEmptyLiteral(operand)
                 && isRedundant((ASTInfixExpression) operand.getParent(), operand)) {
-                ((RuleContext) data).addViolation(operand);
+                ctx.addViolation(operand);
                 // Report only one removal at a time: in "" + s + "", one empty
                 // string must remain to convert a possibly null s to "null".
                 break;
@@ -48,15 +52,18 @@ public class UnnecessaryStringConcatenationRule extends AbstractJavaRulechainRul
 
     @Override
     public Object visit(ASTAssignmentExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
         ASTExpression rhs = node.getRightOperand();
         if (isStringAppend(node)
-            && rhs instanceof ASTStringLiteral && ((ASTStringLiteral) rhs).isEmpty()
-            && node.getLeftOperand() instanceof ASTVariableAccess
-            && ((ASTVariableAccess) node.getLeftOperand()).getReferencedSym() instanceof JLocalVariableSymbol
-            && isKnownNonNullString(node.getLeftOperand())) {
-            ((RuleContext) data).addViolation(rhs);
+                && isEmptyLiteral(rhs)
+                && isKnownNonNullString(node.getLeftOperand())) {
+            ctx.addViolation(rhs);
         }
         return null;
+    }
+
+    private static boolean isEmptyLiteral(ASTExpression expression) {
+        return expression instanceof ASTStringLiteral && ((ASTStringLiteral) expression).isEmpty();
     }
 
     private static boolean isRedundant(ASTInfixExpression concat, ASTExpression emptyString) {

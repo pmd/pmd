@@ -382,7 +382,7 @@ class Example {
     </test-code>
 
     <test-code>
-        <description>Review: either empty operand can be removed from a nested object concatenation</description>
+        <description>Either empty operand can be removed from a nested object concatenation</description>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>3,4</expected-linenumbers>
         <expected-messages>
