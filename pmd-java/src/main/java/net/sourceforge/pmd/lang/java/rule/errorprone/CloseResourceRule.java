@@ -151,7 +151,7 @@ public class CloseResourceRule extends AbstractJavaRule {
     private static final PropertyDescriptor<List<String>> REQUIRED_RESOURCE_METHOD_PATTERNS =
             stringListProperty("requiredResourceMethodPatterns")
                     .desc("Method invocation patterns returning resources that must be closed, overriding allowed types and methods (InvocationMatcher syntax)")
-                    .emptyDefaultValue()
+                    .defaultValues("java.nio.file.Files#lines(_*)")
                     .build();
 
     private static final PropertyDescriptor<Boolean> DETECT_CLOSE_NOT_IN_FINALLY =
