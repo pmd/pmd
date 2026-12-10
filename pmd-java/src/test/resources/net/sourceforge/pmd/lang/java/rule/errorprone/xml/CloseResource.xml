@@ -2919,14 +2919,12 @@ class Foo extends FilterInputStream {
         <description>#6562 Default configuration still exempts Streams</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
 class RequiredStreams {
-    void read(Path path) throws IOException {
-        Stream<String> lines = Files.lines(path);
+    void read(Path path) {
+        Stream<String> lines = Streams.of(path);
         lines.count();
     }
 }
@@ -3115,6 +3113,96 @@ class QueryStreams {
     Stream<String> transferOwnership(TypedQuery<String> query) {
         Stream<String> rows = query.getResultStream();
         return rows;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.lines() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.newDirectoryStream() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.newDirectoryStream(path); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.list() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.list(path); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.find() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.find(path, 3, (p, a) -> true); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.walk() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.walk(path); // violation
     }
 }
         ]]></code>
