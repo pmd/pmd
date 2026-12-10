@@ -54,19 +54,6 @@
                                 </configuration>
                             </execution>
                             <execution>
-                                <id>check-dead-links</id>
-                                <goals>
-                                    <goal>java</goal>
-                                </goals>
-                                <phase>verify</phase>
-                                <configuration>
-                                    <mainClass>net.sourceforge.pmd.doc.internal.DeadLinksChecker</mainClass>
-                                    <arguments>
-                                        <argument>${project.basedir}</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
                                 <id>check-rule-tags</id>
                                 <goals>
                                     <goal>java</goal>

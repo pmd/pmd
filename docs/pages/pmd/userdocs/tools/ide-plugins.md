@@ -119,12 +119,12 @@ away every time I fix something in the code window.
 
 ### IntelliJ IDEA - QAPlug
 
-QAPlug is an Intellij IDEA plugin to manage code quality.  It integrates no less than Checkstyle, FindBugs, and PMD.
+QAPlug is an IntelliJ IDEA plugin to manage code quality.  It integrates no less than Checkstyle, FindBugs, and PMD.
 
 The plugin is available at <https://qaplug.com/>.
 
-Also available at the JetBrains site, [QAPlug-PMD](http://plugins.jetbrains.com/idea/plugin/4596-qaplug--pmd)
-and [QAPlug](http://plugins.jetbrains.com/idea/plugin/4594-qaplug).
+Also available at the JetBrains site, [QAPlug-PMD](https://plugins.jetbrains.com/idea/plugin/4596-qaplug--pmd)
+and [QAPlug](https://plugins.jetbrains.com/idea/plugin/4594-qaplug).
 
 ### JDeveloper
 
@@ -135,7 +135,7 @@ To install the PMD plugin for JDeveloper:
     *   JDeveloper 10.1.3:
         *   Press "Add" to add a new update center
         *   Name: PMD Update Center
-        *   Location: <http://pmd.sourceforge.net/center.xml>
+        *   Location: <https://pmd.sourceforge.net/center.xml>
         *   Select Update Center: PMD Update Center
     *   JDeveloper 11 upwards: Select Update Center: Open Source and Partner Extensions
     *   Press Next and select the actual PMD Plugin and install it
@@ -324,4 +324,4 @@ To run PMD on a project, just pick pmd from the Tools menu.
 That's a plugin for an old version of Bea WebLogic Workshop 8.1.x (which is now available from Oracle).
 The new versions are based on Eclipse and don't require this plugin anymore.
 
-Please see [the WebLogic Workshop plugin project home page](http://pmdwlw.sf.net/) for more information.
+Please see [the WebLogic Workshop plugin project home page](https://pmdwlw.sourceforge.net/) for more information.

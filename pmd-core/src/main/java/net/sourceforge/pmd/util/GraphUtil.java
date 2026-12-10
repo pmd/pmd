@@ -39,7 +39,7 @@ public final class GraphUtil {
         Function<? super V, String> labelFun
     ) {
         // generates a DOT representation of the lattice
-        // Visualize eg at http://webgraphviz.com/
+        // Visualize eg at https://dreampuf.github.io/GraphvizOnline/
         StringBuilder sb = new StringBuilder("strict digraph {\n");
         Map<V, String> ids = new HashMap<>();
         int i = 0;

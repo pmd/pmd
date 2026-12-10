@@ -8,7 +8,7 @@ author: Andreas Dangel <andreas.dangel@adangel.org>
 ---
 
 PMD's documentation uses [Jekyll](https://jekyllrb.com/) with
-the [I'd rather be writing Jekyll Theme](http://idratherbewriting.com/documentation-theme-jekyll/index.html).
+the [I'd rather be writing Jekyll Theme](https://idratherbewriting.com/documentation-theme-jekyll/index.html).
 
 Here are some quick tips.
 
@@ -90,7 +90,7 @@ For the implementation of these tags, see the [_plugins](https://github.com/pmd/
 
 There are two ways, to execute jekyll:
 
-1.  Using [bundler](http://bundler.io/). This will install all the needed ruby packages locally and execute jekyll:
+1.  Using [bundler](https://bundler.io/). This will install all the needed ruby packages locally and execute jekyll:
 
         # this is required only once, to download and install the dependencies
         bundle install
@@ -155,7 +155,7 @@ page.
 
 A **summary** can also be provided. It will be added in a box before the content.
 
-For a more exhaustive list, see [Pages - Frontmatter](http://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter).
+For a more exhaustive list, see [Pages - Frontmatter](https://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter).
 
 
 ## Alerts and Callouts

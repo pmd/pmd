@@ -8,7 +8,7 @@ last_updated: May 2026 (7.25.0)
 
 ## Import PMD Project
 
-1. Download the latest [Eclipse IDE for Enterprise Java and Web Developers](http://www.eclipse.org/downloads/eclipse-packages/)
+1. Download the latest [Eclipse IDE for Enterprise Java and Web Developers](https://www.eclipse.org/downloads/packages/)
 2. Install it by extracting it into a directory of your choice
 3. Start `eclipse`. You'll be asked for a workspace. It's recommended to use an extra, separate new workspace for PMD,
    because you'll import many projects. Otherwise you might clutter your existing workspace with PMD projects.
