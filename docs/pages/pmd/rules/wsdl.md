@@ -1,8 +1,8 @@
 ---
 title: WSDL Rules
-tags: [rule_references, scala]
+tags: [rule_references, wsdl]
 summary: Index of all built-in rules available for WSDL
-language_name: Scala
+language_name: WSDL
 permalink: pmd_rules_wsdl.html
 folder: pmd/rules
 ---
