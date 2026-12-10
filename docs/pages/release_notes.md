@@ -41,6 +41,11 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
     reports casts that can be replaced by a pattern variable from a JEP 394
     instanceof check.
+*   The new Java rule {% rule java/codestyle/UnnecessaryStringConcatenation %}
+    reports empty string literals that can be removed from a concatenation without
+    changing its value, e.g. `"" + s + " suffix"` instead of `s + " suffix"`.
+    It also reports `s += ""` if `s` is a local variable known to hold a non-null string.
+    Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
@@ -89,7 +94,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
 * java-codestyle
-    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor 
+    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
+    * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
