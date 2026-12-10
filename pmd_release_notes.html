@@ -2081,6 +2081,11 @@ Using dedicated methods like that is less prone to typos and improves performanc
   <li>The new Java rule <a href="pmd_rules_java_bestpractices.html#useinstanceofpattern"><code class="language-plaintext highlighter-rouge">UseInstanceofPattern</code></a>
 reports casts that can be replaced by a pattern variable from a JEP 394
 instanceof check.</li>
+  <li>The new Java rule <a href="pmd_rules_java_codestyle.html#unnecessarystringconcatenation"><code class="language-plaintext highlighter-rouge">UnnecessaryStringConcatenation</code></a>
+reports empty string literals that can be removed from a concatenation without
+changing its value, e.g. <code class="language-plaintext highlighter-rouge">"" + s + " suffix"</code> instead of <code class="language-plaintext highlighter-rouge">s + " suffix"</code>.
+It also reports <code class="language-plaintext highlighter-rouge">s += ""</code> if <code class="language-plaintext highlighter-rouge">s</code> is a local variable known to hold a non-null string.
+Empty strings needed to convert a value to a string, e.g. <code class="language-plaintext highlighter-rouge">"" + 1</code>, are not reported.</li>
 </ul>
 
 <h4 id="changed-rules">Changed Rules</h4>
@@ -2153,6 +2158,7 @@ resource-backed streams from ordinary streams without removing the general strea
   <li>java-codestyle
     <ul>
       <li><a href="https://github.com/pmd/pmd/issues/3791">#3791</a>: [java] UnnecessaryConstructor: False positive with annotated ctor</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7331">#7331</a>: [java] New Rule: Unnecessary string concatenation</li>
     </ul>
   </li>
   <li>java-design

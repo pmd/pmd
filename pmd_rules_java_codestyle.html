@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Rules which enforce a specific coding style.">
-<meta name="keywords" content=" Code Style, AtLeastOneConstructor, AvoidDollarSigns, AvoidProtectedFieldInFinalClass, AvoidProtectedMethodInFinalClassNotExtending, AvoidUsingNativeCode, BooleanGetMethodName, CallSuperInConstructor, ClassNamingConventions, CommentDefaultAccessModifier, ConfusingTernary, ControlStatementBraces, CStyleArrayDeclaration, EmptyControlStatement, EmptyMethodInAbstractClassShouldBeAbstract, ExtendsObject, FieldDeclarationsShouldBeAtStartOfClass, FieldNamingConventions, FinalParameterInAbstractMethod, ForLoopShouldBeWhileLoop, FormalParameterNamingConventions, GenericsNaming, IdenticalCatchBranches, LambdaCanBeMethodReference, LinguisticNaming, LocalHomeNamingConvention, LocalInterfaceSessionNamingConvention, LocalVariableCouldBeFinal, LocalVariableDeclarationShouldBeAtStartOfBlock, LocalVariableNamingConventions, LongVariable, MDBAndSessionBeanNamingConvention, MethodArgumentCouldBeFinal, MethodNamingConventions, ModifierOrder, NoPackage, OnlyOneReturn, PackageCase, PrematureDeclaration, RemoteInterfaceNamingConvention, RemoteSessionInterfaceNamingConvention, ShortClassName, ShortMethodName, ShortVariable, TooManyStaticImports, TypeParameterNamingConventions, UnnecessaryAnnotationValueElement, UnnecessaryBlock, UnnecessaryBoxing, UnnecessaryCast, UnnecessaryConstructor, UnnecessaryFullyQualifiedName, UnnecessaryImport, UnnecessaryInterfaceDeclaration, UnnecessaryLocalBeforeReturn, UnnecessaryModifier, UnnecessaryReturn, UnnecessarySemicolon, UseDiamondOperator, UseExplicitTypes, UselessParentheses, UselessQualifiedThis, UseShortArrayInitializer, UseUnderscoresInNumericLiterals, VariableCanBeInlined, VariableDeclarationUsageDistance">
+<meta name="keywords" content=" Code Style, AtLeastOneConstructor, AvoidDollarSigns, AvoidProtectedFieldInFinalClass, AvoidProtectedMethodInFinalClassNotExtending, AvoidUsingNativeCode, BooleanGetMethodName, CallSuperInConstructor, ClassNamingConventions, CommentDefaultAccessModifier, ConfusingTernary, ControlStatementBraces, CStyleArrayDeclaration, EmptyControlStatement, EmptyMethodInAbstractClassShouldBeAbstract, ExtendsObject, FieldDeclarationsShouldBeAtStartOfClass, FieldNamingConventions, FinalParameterInAbstractMethod, ForLoopShouldBeWhileLoop, FormalParameterNamingConventions, GenericsNaming, IdenticalCatchBranches, LambdaCanBeMethodReference, LinguisticNaming, LocalHomeNamingConvention, LocalInterfaceSessionNamingConvention, LocalVariableCouldBeFinal, LocalVariableDeclarationShouldBeAtStartOfBlock, LocalVariableNamingConventions, LongVariable, MDBAndSessionBeanNamingConvention, MethodArgumentCouldBeFinal, MethodNamingConventions, ModifierOrder, NoPackage, OnlyOneReturn, PackageCase, PrematureDeclaration, RemoteInterfaceNamingConvention, RemoteSessionInterfaceNamingConvention, ShortClassName, ShortMethodName, ShortVariable, TooManyStaticImports, TypeParameterNamingConventions, UnnecessaryAnnotationValueElement, UnnecessaryBlock, UnnecessaryBoxing, UnnecessaryCast, UnnecessaryConstructor, UnnecessaryFullyQualifiedName, UnnecessaryImport, UnnecessaryInterfaceDeclaration, UnnecessaryLocalBeforeReturn, UnnecessaryModifier, UnnecessaryReturn, UnnecessarySemicolon, UnnecessaryStringConcatenation, UseDiamondOperator, UseExplicitTypes, UselessParentheses, UselessQualifiedThis, UseShortArrayInitializer, UseUnderscoresInNumericLiterals, VariableCanBeInlined, VariableDeclarationUsageDistance">
 <title>Code Style | PMD Source Code Analyzer</title>
 
 
@@ -5223,6 +5223,65 @@ required, for instance, because they are the body of a control statement.</p>
 
 <p><strong>Use this rule by referencing it:</strong></p>
 <div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rule</span> <span class="na">ref=</span><span class="s">"category/java/codestyle.xml/UnnecessarySemicolon"</span> <span class="nt">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="unnecessarystringconcatenation">UnnecessaryStringConcatenation</h2>
+
+<p><strong>Since:</strong> PMD 7.31.0</p>
+
+<p><strong>Priority:</strong> Medium (3)</p>
+
+<p>Reports empty string literals that can be removed from a concatenation without
+changing its string value. Removing these operands makes the expression easier
+to read.</p>
+
+<p>The rule preserves empty strings needed for conversion, including conversion of
+null to <code class="language-plaintext highlighter-rouge">"null"</code>. For example, <code class="language-plaintext highlighter-rouge">"" + s + " suffix"</code> can be simplified to
+<code class="language-plaintext highlighter-rouge">s + " suffix"</code>, even if <code class="language-plaintext highlighter-rouge">s</code> is null, but a standalone <code class="language-plaintext highlighter-rouge">s + ""</code> is not reported
+unless <code class="language-plaintext highlighter-rouge">s</code> is known to be a string or another concatenation.</p>
+
+<p>An enclosing concatenation can also make an empty literal redundant when the
+other operand is not a string. For example, <code class="language-plaintext highlighter-rouge">"prefix" + (object + "")</code> can be
+simplified to <code class="language-plaintext highlighter-rouge">"prefix" + object</code>.</p>
+
+<p>The rule also reports <code class="language-plaintext highlighter-rouge">s += ""</code> when the local variable or parameter <code class="language-plaintext highlighter-rouge">s</code> is
+known to hold a non-null string. For example, <code class="language-plaintext highlighter-rouge">String s = "text"; s += "";</code>
+contains an unnecessary compound assignment.</p>
+
+<p>Empty text blocks are treated like empty string literals. Only the first redundant
+empty literal in each concatenation is reported at a time, since another empty
+string may still be needed for conversion. References to empty string constants
+are not reported.
+It does not merge nonempty literals or recommend replacing conversions like
+<code class="language-plaintext highlighter-rouge">1 + ""</code> with string literals.</p>
+
+<p><strong>Limitations:</strong> This rule cannot generally determine nullability. It recognizes
+constant strings, concatenation results, and local variables whose possible
+assignments all produce such values. Other values are conservatively skipped to
+preserve null conversion, even when they are non-null in practice, for example
+after a null check. Compound assignments to fields and array elements are not
+reported.</p>
+
+<p><strong>This rule is defined by the following Java class:</strong> <a href="https://github.com/pmd/pmd/blob/main/pmd-java/src/main/java/net/sourceforge/pmd/lang/java/rule/codestyle/UnnecessaryStringConcatenationRule.java">net.sourceforge.pmd.lang.java.rule.codestyle.UnnecessaryStringConcatenationRule</a></p>
+
+<p><strong>Example(s):</strong></p>
+
+<div class="language-java highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">class</span> <span class="nc">Example</span> <span class="o">{</span>
+    <span class="nc">String</span> <span class="nf">format</span><span class="o">(</span><span class="nc">String</span> <span class="n">value</span><span class="o">,</span> <span class="kt">int</span> <span class="n">number</span><span class="o">,</span> <span class="nc">Object</span> <span class="n">object</span><span class="o">)</span> <span class="o">{</span>
+        <span class="nc">String</span> <span class="n">redundant</span> <span class="o">=</span> <span class="s">""</span> <span class="o">+</span> <span class="n">value</span> <span class="o">+</span> <span class="s">" suffix"</span><span class="o">;</span> <span class="c1">// reported: remove the leading ""</span>
+        <span class="nc">String</span> <span class="n">corrected</span> <span class="o">=</span> <span class="n">value</span> <span class="o">+</span> <span class="s">" suffix"</span><span class="o">;</span>
+        <span class="nc">String</span> <span class="n">nested</span> <span class="o">=</span> <span class="s">"prefix"</span> <span class="o">+</span> <span class="o">(</span><span class="n">number</span> <span class="o">+</span> <span class="s">""</span><span class="o">);</span> <span class="c1">// reported: remove the trailing ""</span>
+        <span class="nc">String</span> <span class="n">nestedObject</span> <span class="o">=</span> <span class="s">"prefix"</span> <span class="o">+</span> <span class="o">(</span><span class="n">object</span> <span class="o">+</span> <span class="s">""</span><span class="o">);</span> <span class="c1">// reported: remove the trailing ""</span>
+        <span class="nc">String</span> <span class="n">conversion</span> <span class="o">=</span> <span class="s">""</span> <span class="o">+</span> <span class="n">number</span><span class="o">;</span> <span class="c1">// necessary to convert the number to a string</span>
+        <span class="nc">String</span> <span class="n">text</span> <span class="o">=</span> <span class="s">"text"</span><span class="o">;</span>
+        <span class="n">text</span> <span class="o">+=</span> <span class="s">""</span><span class="o">;</span> <span class="c1">// reported: remove the unnecessary compound assignment</span>
+        <span class="k">return</span> <span class="n">corrected</span><span class="o">;</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div></div>
+
+<p><strong>Use this rule by referencing it:</strong></p>
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rule</span> <span class="na">ref=</span><span class="s">"category/java/codestyle.xml/UnnecessaryStringConcatenation"</span> <span class="nt">/&gt;</span>
 </code></pre></div></div>
 
 <h2 id="usediamondoperator">UseDiamondOperator</h2>

@@ -40,6 +40,11 @@ This is a minor release.
 *   The new Java rule [`UseInstanceofPattern`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_bestpractices.html#useinstanceofpattern)
     reports casts that can be replaced by a pattern variable from a JEP 394
     instanceof check.
+*   The new Java rule [`UnnecessaryStringConcatenation`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_codestyle.html#unnecessarystringconcatenation)
+    reports empty string literals that can be removed from a concatenation without
+    changing its value, e.g. `"" + s + " suffix"` instead of `s + " suffix"`.
+    It also reports `s += ""` if `s` is a local variable known to hold a non-null string.
+    Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
 *   The Apex rule [`ApexSOQLInjection`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_apex_security.html#apexsoqlinjection) now reports violations on the
@@ -88,7 +93,8 @@ This is a minor release.
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
 * java-codestyle
-    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor 
+    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
+    * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation

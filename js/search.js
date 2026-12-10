@@ -2588,6 +2588,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/codestyle.md",
+  "title": "UnnecessaryStringConcatenation (Java, Code Style)",
+  "tags": "",
+  "keywords": "Unnecessary String Concatenation",
+  "url": "pmd_rules_java_codestyle.html#unnecessarystringconcatenation",
+  "summary": "Reports empty string literals that can be removed from a concatenation without changing its string..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/codestyle.md",
   "title": "UseDiamondOperator (Java, Code Style)",
   "tags": "",
   "keywords": "Use Diamond Operator",
