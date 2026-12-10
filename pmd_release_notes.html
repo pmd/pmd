@@ -2097,7 +2097,7 @@ or line will show these as new violations.</li>
 in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</li>
   <li>The property <code class="language-plaintext highlighter-rouge">ignoredAnnotations</code> of the rule <a href="pmd_rules_java_codestyle.html#unnecessaryconstructor"><code class="language-plaintext highlighter-rouge">UnnecessaryConstructor</code></a> is now
 deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
-other than @SuppressWarnings.</li>
+other than @<!-- -->SuppressWarnings.</li>
   <li>The Java rule <a href="pmd_rules_java_errorprone.html#closeresource"><code class="language-plaintext highlighter-rouge">CloseResource</code></a> has a new optional property,
 <code class="language-plaintext highlighter-rouge">requiredResourceMethodPatterns</code>, to require closing resources returned by selected methods
 even when their types or factory methods are otherwise allowed. This can distinguish
@@ -2139,9 +2139,11 @@ resource-backed streams from ordinary streams without removing the general strea
   </li>
   <li>java-bestpractices
     <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2132">#2132</a>: [java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls</li>
+      <li><a href="https://github.com/pmd/pmd/issues/2616">#2616</a>: [java] New rule: TooManyLifecycleMethods in unit tests</li>
       <li><a href="https://github.com/pmd/pmd/issues/2949">#2949</a>: [java] New rule: AssertWithoutMessage</li>
-      <li><a href="https://github.com/pmd/pmd/issues/4781">#4781</a>: [java] JUnitTestsShouldIncludeAssert false positive with BDDMockito’s then()</li>
-      <li><a href="https://github.com/pmd/pmd/issues/5761">#5761</a>: [java] New Rule: UsePatternVariable</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4781">#4781</a>: [java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito’s then()</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5761">#5761</a>: [java] New rule: UseInstanceofPattern</li>
       <li><a href="https://github.com/pmd/pmd/issues/7269">#7269</a>: [java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read</li>
       <li><a href="https://github.com/pmd/pmd/issues/7308">#7308</a>: [java] MethodReturnsInternalArray: document that private methods are not checked</li>
       <li><a href="https://github.com/pmd/pmd/issues/7310">#7310</a>: [java] UnusedAssignment: False positive for i++ in a do-while condition</li>
@@ -2150,7 +2152,7 @@ resource-backed streams from ordinary streams without removing the general strea
   </li>
   <li>java-codestyle
     <ul>
-      <li><a href="https://github.com/pmd/pmd/issues/3791">#3791</a>: [java] UnnecessaryConstructor FP with annotated ctor</li>
+      <li><a href="https://github.com/pmd/pmd/issues/3791">#3791</a>: [java] UnnecessaryConstructor: False positive with annotated ctor</li>
     </ul>
   </li>
   <li>java-design
@@ -2165,18 +2167,18 @@ resource-backed streams from ordinary streams without removing the general strea
   </li>
   <li>java-errorprone
     <ul>
-      <li><a href="https://github.com/pmd/pmd/issues/2261">#2261</a>: [java] AvoidBranchingStatements: false negative for throw in loops</li>
-      <li><a href="https://github.com/pmd/pmd/issues/4469">#4469</a>: [java] DoNotTerminateVM: false negative when system exit in lambda</li>
+      <li><a href="https://github.com/pmd/pmd/issues/2261">#2261</a>: [java] AvoidBranchingStatements: False negative for throw in loops</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4469">#4469</a>: [java] DoNotTerminateVM: False negative when system exit in lambda</li>
       <li><a href="https://github.com/pmd/pmd/issues/6562">#6562</a>: [java] CloseResource: Disallow allowedResourceTypes classes returned by certain methods</li>
       <li><a href="https://github.com/pmd/pmd/issues/6629">#6629</a>: [java] ImplicitSwitchFallThrough: Improve documentation of fallthrough comment behavior</li>
       <li><a href="https://github.com/pmd/pmd/issues/7270">#7270</a>: [java] CloseResource: False negative when a resource declared inside a lambda body</li>
-      <li><a href="https://github.com/pmd/pmd/issues/7278">#7278</a>: [java] FinalizeOnlyCallsSuperFinalize: False Negative when super.finalize() is inside a bare block</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7278">#7278</a>: [java] FinalizeOnlyCallsSuperFinalize: False negative when super.finalize() is inside a bare block</li>
       <li><a href="https://github.com/pmd/pmd/issues/7309">#7309</a>: [java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked</li>
     </ul>
   </li>
   <li>java-performance
     <ul>
-      <li><a href="https://github.com/pmd/pmd/issues/3775">#3775</a>: [java] ConsecutiveAppendsShouldReuse: False Negative when .append is wrapped by brace</li>
+      <li><a href="https://github.com/pmd/pmd/issues/3775">#3775</a>: [java] ConsecutiveAppendsShouldReuse: False negative when .append is wrapped by brace</li>
       <li><a href="https://github.com/pmd/pmd/issues/7271">#7271</a>: [java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda</li>
       <li><a href="https://github.com/pmd/pmd/issues/7276">#7276</a>: [java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block</li>
     </ul>
