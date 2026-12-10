@@ -5,6 +5,10 @@ run-name: PR Automation Apply for "${{ github.event.workflow_run.display_title }
 # For security reasons, it doesn't check out any code. It only uses the PR number
 # from the artifact (validated against the head sha of the triggering workflow run)
 # and then queries all other information about the PR freshly via GitHub API.
+# Additionally, the event action ("opened", "edited", ...) and whether the description
+# has been changed are taken from the artifact. These are only used to decide whether the
+# PR title should be adjusted. A forged artifact can at most cause the title of the very
+# same PR to be adjusted - which the PR author could do anyway.
 on:
   workflow_run:
     workflows: [PR Automation]
@@ -73,10 +77,22 @@ jobs:
             exit 0
           fi
 
+          event_action="$(cat pr-automation/event-action.txt 2>/dev/null || true)"
+          if ! [[ "${event_action}" =~ ^(opened|reopened|synchronize|closed|edited)$ ]]; then
+            echo "::warning::Unknown event action in artifact - ignoring it."
+            event_action=""
+          fi
+          body_changed="$(cat pr-automation/body-changed.txt 2>/dev/null || true)"
+          if [ "${body_changed}" != "true" ]; then
+            body_changed="false"
+          fi
+
           state="$(jq -r 'if .merged then "merged" else .state end' pr.json)"
           echo "PR_NUMBER=${pr_number}" >> "${GITHUB_ENV}"
           echo "PR_STATE=${state}" >> "${GITHUB_ENV}"
-          echo "PR #${pr_number} is ${state}"
+          echo "EVENT_ACTION=${event_action}" >> "${GITHUB_ENV}"
+          echo "BODY_CHANGED=${body_changed}" >> "${GITHUB_ENV}"
+          echo "PR #${pr_number} is ${state} (event action: ${event_action:-unknown}, body changed: ${body_changed})"
 
       - name: Prepare helper functions
         env:
@@ -110,6 +126,56 @@ jobs:
             fi
             rm "${body_file}.tmp"
             echo "${existing}"
+          }
+
+          # body_fixed_issues <pr-json-file>: prints the issue numbers, that are referenced as fixed
+          # in the PR description, one per line, sorted. The GitHub closing keywords are considered:
+          # "close(s/d)", "fix(es/ed)" and "resolve(s/d)". Obsolete issues, that are not fixed,
+          # should be referenced e.g. as "obsoletes #123" instead.
+          # HTML comments (e.g. from the PR template) and fenced code blocks are ignored.
+          body_fixed_issues() {
+            jq -r '.body // ""' "$1" \
+              | perl -0777 -ne 's/<!--.*?-->//gs; s/^[ \t]*```.*?^[ \t]*```//gms;
+                  print "$1\n" while /(?<!\w)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:#|pmd\/pmd#|https:\/\/github\.com\/pmd\/pmd\/issues\/)(\d+)\b/gi' \
+              | sort -nu
+          }
+
+          # parse_title <title>: splits the title into TITLE_PREFIX (e.g. "[java] "),
+          # TITLE_FIX (e.g. "Fix #123, #234: ") and TITLE_REST. TITLE_FIX might be empty.
+          parse_title() {
+            local regex='^((\[[^]]*\][[:space:]]*)*)((fix(e[sd])?|resolve[sd]?)[[:space:]]*#[0-9]+([[:space:]]*,[[:space:]]*#[0-9]+)*[[:space:]]*:?[[:space:]]*)?(.*)$'
+            local restore_nocasematch
+            restore_nocasematch="$(shopt -p nocasematch || true)"
+            shopt -s nocasematch
+            [[ "$1" =~ ${regex} ]]
+            TITLE_PREFIX="${BASH_REMATCH[1]}"
+            TITLE_FIX="${BASH_REMATCH[3]}"
+            TITLE_REST="${BASH_REMATCH[7]}"
+            eval "${restore_nocasematch}"
+          }
+
+          # title_fixed_issues <title>: prints the issue numbers of the "Fix #..." part of the title
+          title_fixed_issues() {
+            parse_title "$1"
+            grep -oE '[0-9]+' <<< "${TITLE_FIX}" | sort -nu || true
+          }
+
+          # fixed_title <title> <issue numbers...>: prints the title with the "Fix #...:" part
+          # for the given issues, e.g. "[java] Fix #123, #234: Title"
+          fixed_title() {
+            local title="$1"
+            shift
+            parse_title "${title}"
+            local prefix="${TITLE_PREFIX%"${TITLE_PREFIX##*[![:space:]]}"}"
+            local fix
+            fix="Fix $(printf '#%s, ' "$@")"
+            fix="${fix%, }"
+            if [ -n "${prefix}" ]; then prefix="${prefix} "; fi
+            if [ -n "${TITLE_REST}" ]; then
+              echo "${prefix}${fix}: ${TITLE_REST}"
+            else
+              echo "${prefix}${fix}"
+            fi
           }
           EOF
           echo "BOT_LOGIN=${BOT_LOGIN}" >> "${GITHUB_ENV}"
@@ -214,9 +280,47 @@ jobs:
             echo "* \"Allow edits by maintainers\" is not enabled: updated existing comment" >> "${GITHUB_STEP_SUMMARY}"
           fi
 
-      # 2. Merged PR: Merger becomes the (only) assignee
+      # 2. Opened PR or changed description: Make sure, the title contains "Fix #...:" for
+      #    the fixed issues. This is not done, when only the title has been changed, so that
+      #    the title can be corrected manually (this also prevents a loop, as our own title
+      #    change triggers an "edited" event as well).
+      - name: Adjust PR title
+        if: ${{ env.PR_STATE == 'open' && (env.EVENT_ACTION == 'opened' || (env.EVENT_ACTION == 'edited' && env.BODY_CHANGED == 'true')) }}
+        env:
+          GH_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          source pr-automation-functions.sh
+          issues=()
+          for issue in $(body_fixed_issues pr.json); do
+            # only consider existing issues, no pull requests
+            if [ "$(gh api "repos/pmd/pmd/issues/${issue}" --jq 'has("pull_request")' 2>/dev/null || true)" = "false" ]; then
+              issues+=("${issue}")
+            else
+              echo "#${issue} is not an issue - ignoring."
+            fi
+          done
+          if [ "${#issues[@]}" -eq 0 ]; then
+            echo "PR doesn't reference any fixed issue - not changing the title."
+            exit 0
+          fi
+
+          title="$(jq -r '.title' pr.json)"
+          new_title="$(fixed_title "${title}" "${issues[@]}")"
+          if [ "${title}" = "${new_title}" ]; then
+            echo "Title is already correct: ${title}"
+            exit 0
+          fi
+          gh api --method PATCH "repos/pmd/pmd/pulls/${PR_NUMBER}" -f "title=${new_title}" > /dev/null
+          echo "* Changed title from \`${title}\` to \`${new_title}\`" >> "${GITHUB_STEP_SUMMARY}"
+
+      # Note: The steps for merged/closed PRs only run for the event "closed". The description
+      # of an already merged/closed PR can still be edited, which triggers an "edited" event -
+      # in that case, nothing should be done.
+
+      # 3. Merged PR: Merger becomes the (only) assignee
       - name: Assign merger
-        if: ${{ env.PR_STATE == 'merged' }}
+        if: ${{ env.PR_STATE == 'merged' && env.EVENT_ACTION == 'closed' }}
         env:
           GH_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
         run: |
@@ -236,9 +340,9 @@ jobs:
           gh api --method PATCH "repos/pmd/pmd/issues/${PR_NUMBER}" -f "assignees[]=${merger}" > /dev/null
           echo "* Assigned merger @${merger} (previous assignees: ${current:-none})" >> "${GITHUB_STEP_SUMMARY}"
 
-      # 3. Merged PR: Verify/Set milestone
+      # 4. Merged PR: Verify/Set milestone
       - name: Check milestone
-        if: ${{ env.PR_STATE == 'merged' }}
+        if: ${{ env.PR_STATE == 'merged' && env.EVENT_ACTION == 'closed' }}
         env:
           GH_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
         run: |
@@ -267,6 +371,17 @@ jobs:
           expected=""
           if [ -n "${pom_milestone_number}" ] && [ "${pom_version}" = "${lowest}" ]; then
             expected="${pom_version}"
+          fi
+
+          # The milestone of the PR (after this step), used to milestone the fixed issues.
+          # If the current milestone doesn't match the expected one, it is questionable and
+          # is not copied to the fixed issues (the merger is asked to double check it).
+          if [ -n "${current}" ]; then
+            if [ -z "${expected}" ] || [ "${current}" = "${expected}" ]; then
+              echo "PR_MILESTONE_NUMBER=$(jq -r '.milestone.number' pr.json)" >> "${GITHUB_ENV}"
+            fi
+          elif [ -n "${expected}" ]; then
+            echo "PR_MILESTONE_NUMBER=${pom_milestone_number}" >> "${GITHUB_ENV}"
           fi
 
           details="* Milestone currently assigned: \`${current:-none}\`
@@ -298,14 +413,57 @@ jobs:
 
           ${details}
           EOF
+            if [ -n "${expected}" ]; then
+              cat >> comment.md <<EOF
+
+          The issues fixed by this pull request have not been assigned to a milestone automatically.
+          Please assign them the corrected milestone as well.
+          EOF
+              echo "* Milestone doesn't match the expected one: fixed issues are not milestoned" >> "${GITHUB_STEP_SUMMARY}"
+            fi
           fi
           sed -i 's/^ *//' comment.md
           upsert_comment "<!-- pmd-pr-automation:milestone -->" comment.md > /dev/null
           echo "* Milestone needs to be checked: added comment" >> "${GITHUB_STEP_SUMMARY}"
 
-      # 4. Closed (not merged) PR: Remove milestone
+      # 5. Merged PR: The fixed issues get the same milestone as the PR
+      - name: Milestone fixed issues
+        if: ${{ env.PR_STATE == 'merged' && env.EVENT_ACTION == 'closed' && env.PR_MILESTONE_NUMBER != '' }}
+        env:
+          GH_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          source pr-automation-functions.sh
+          milestone_title="$(gh api "repos/pmd/pmd/milestones/${PR_MILESTONE_NUMBER}" --jq '.title')"
+          # The title is considered as well, as it is used for the squash commit message,
+          # which closes the issues.
+          issues="$( { body_fixed_issues pr.json; title_fixed_issues "$(jq -r '.title' pr.json)"; } | sort -nu)"
+          if [ -z "${issues}" ]; then
+            echo "PR doesn't reference any fixed issue."
+            exit 0
+          fi
+          for issue in ${issues}; do
+            if ! issue_json="$(gh api "repos/pmd/pmd/issues/${issue}" 2>/dev/null)"; then
+              echo "::warning::Issue #${issue} not found - ignoring."
+              continue
+            fi
+            if [ "$(jq -r 'has("pull_request")' <<< "${issue_json}")" = "true" ]; then
+              echo "#${issue} is a pull request, not an issue - ignoring."
+              continue
+            fi
+            issue_milestone_number="$(jq -r '.milestone.number // empty' <<< "${issue_json}")"
+            issue_milestone_title="$(jq -r '.milestone.title // empty' <<< "${issue_json}")"
+            if [ "${issue_milestone_number}" = "${PR_MILESTONE_NUMBER}" ]; then
+              echo "Issue #${issue} already has milestone ${milestone_title}."
+              continue
+            fi
+            gh api --method PATCH "repos/pmd/pmd/issues/${issue}" -F "milestone=${PR_MILESTONE_NUMBER}" > /dev/null
+            echo "* Set milestone ${milestone_title} on fixed issue #${issue} (previous milestone: ${issue_milestone_title:-none})" >> "${GITHUB_STEP_SUMMARY}"
+          done
+
+      # 6. Closed (not merged) PR: Remove milestone
       - name: Remove milestone
-        if: ${{ env.PR_STATE == 'closed' }}
+        if: ${{ env.PR_STATE == 'closed' && env.EVENT_ACTION == 'closed' }}
         env:
           GH_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
         run: |
