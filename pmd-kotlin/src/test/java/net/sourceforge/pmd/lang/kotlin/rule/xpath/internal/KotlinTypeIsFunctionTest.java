@@ -326,6 +326,43 @@ class KotlinTypeIsFunctionTest extends BaseKotlinXPathFunctionTest {
     }
 
     @Test
+    void typeIsDoesNotLeakDestructuredValueTypeOntoEnclosingLambda() {
+        String code = "fun f(pairs: List<Pair<Int, String>>) {\n"
+                + "  pairs.forEach { (a, b) -> println(a) }\n"
+                + "}";
+        Report lambda = runXPath("//LambdaLiteral[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(lambda);
+        assertEquals(0, lambda.getViolations().size(),
+                "the destructured lambda parameter type must not leak onto the LambdaLiteral");
+
+        Report statement = runXPath("//Statement[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(statement);
+        assertEquals(0, statement.getViolations().size(),
+                "the destructured lambda parameter type must not leak onto the enclosing Statement");
+
+        Report pattern = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(pattern);
+        assertEquals(1, pattern.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakDestructuredValueTypeOntoPropertyDeclaration() {
+        // The destructured value is a parameter, not a constructor call, so no call site
+        // on the line can match kotlin.Pair: only the DESTRUCTURING_DECLARATION entry could.
+        String code = "fun f(p: Pair<Int, String>) {\n"
+                + "  val (a, b) = p\n"
+                + "}";
+        Report property = runXPath("//PropertyDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(property);
+        assertEquals(0, property.getViolations().size(),
+                "a destructuring PropertyDeclaration has no single type");
+
+        Report pattern = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(pattern);
+        assertEquals(1, pattern.getViolations().size());
+    }
+
+    @Test
     void typeIsDoesNotLeakNeighbourTypeOntoUnderscoreComponent() {
         Report report = runXPath(
                 "//VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]",

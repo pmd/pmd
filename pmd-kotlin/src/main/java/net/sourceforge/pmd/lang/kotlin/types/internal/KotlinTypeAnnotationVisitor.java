@@ -227,8 +227,9 @@ public final class KotlinTypeAnnotationVisitor {
         }
 
         // The pattern "(a, b)" of "val (a, b) = x", "for ((a, b) in xs)" and "{ (a, b) -> }" is
-        // recorded with exactly the range of the parenthesised pattern, so a column overlap
-        // identifies it; no first-candidate fallback, so a pattern never borrows another one's type.
+        // recorded with exactly the range of the parenthesised pattern, so its begin line and
+        // column identify it, even with several patterns on one line. Unlike selectDeclaration,
+        // there is no first-candidate fallback, so a pattern never borrows another one's type.
         @Override
         public Void visitMultiVariableDeclaration(KtMultiVariableDeclaration node, Void data) {
             List<DeclarationAst> decls = ctx.declarationsAt(absPath, node.getBeginLine());
