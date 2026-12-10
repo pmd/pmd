@@ -153,7 +153,8 @@ public class CloseResourceRule extends AbstractJavaRule {
                     .desc("Method invocation patterns returning resources that must be closed, overriding allowed types and methods (InvocationMatcher syntax)")
                     .defaultValues(
                             "java.nio.file.Files#lines(_*)",
-                            "java.nio.file.Files#newDirectoryStream(_*)"
+                            "java.nio.file.Files#newDirectoryStream(_)",
+                            "java.nio.file.Files#list(_)"
                     )
                     .build();
 
