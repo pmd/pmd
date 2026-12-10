@@ -14,6 +14,7 @@ permissions:
 
 env:
   LANG: 'en_US.UTF-8'
+  WGETRC: ${{ github.workspace }}/.ci/files/wgetrc
 
 jobs:
   check-version:
@@ -653,7 +654,7 @@ jobs:
             11
             21
       - name: Set up Ruby 4
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f #v1.345.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 #v1.348.0
         with:
           ruby-version: 4
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0

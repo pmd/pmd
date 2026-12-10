@@ -1143,6 +1143,19 @@ Note that `Mockito.spy()` and `Mockito.mockStatic()` are intentionally not among
 A spy calls through to the real object by default, so either the spy or the object it wraps still
 has to be closed; `mockStatic()` returns a `MockedStatic`, which has to be closed as well. A violation
 in either case is a true positive.
+
+The property `requiredResourceMethodPatterns` specifies methods whose returned resources must be closed
+even when their types are in `allowedResourceTypes`. For example, `java.util.stream.Stream` is normally
+exempt, but a stream returned by `java.nio.file.Files#lines(_*)` or
+`jakarta.persistence.TypedQuery#getResultStream()` can hold resources that need closing.
+The property uses the same InvocationMatcher syntax as `allowedResourceMethodPatterns` and is empty
+by default, so existing configurations are unaffected.
+
+A matching required pattern takes precedence over both `allowedResourceTypes` and
+`allowedResourceMethodPatterns`. It applies to a direct method call in a local variable's initializer
+or its first assignment if the variable was declared without an initializer. The usual resource
+handling checks, including try-with-resources and closing in a finally block, still apply.
+Resource types must still be included in the `types` property (normally through `java.lang.AutoCloseable`).
         </description>
         <priority>3</priority>
         <example>
@@ -1556,11 +1569,16 @@ This rule has been renamed from "DoNotCallSystemExit" in PMD 6.29.0.
             <property name="xpath">
                 <value>
 <![CDATA[
-//(MethodDeclaration[@MainMethod = false()] | Initializer)//MethodCall[
+//MethodCall[
     pmd-java:matchesSig("java.lang.System#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#exit(int)")
     or pmd-java:matchesSig("java.lang.Runtime#halt(int)")
-]
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
+|
+//MethodReference[
+    (@MethodName = "exit" and *[1][pmd-java:typeIs("java.lang.System") or pmd-java:typeIs("java.lang.Runtime")])
+    or (@MethodName = "halt" and *[1][pmd-java:typeIs("java.lang.Runtime")])
+][not(ancestor::MethodDeclaration[@MainMethod = true()])]
 ]]>
                 </value>
             </property>
@@ -1997,8 +2015,14 @@ Switch statements without break or return statements for each case option
 may indicate problematic behaviour. Empty cases are ignored as these indicate
 an intentional fall-through.
 
-You can ignore a violation by commenting `// fallthrough` before the case label
-which is reached by fallthrough, or with `@SuppressWarnings("fallthrough")`.
+You can ignore a violation by commenting `// fallthrough` immediately before the case label
+which is reached by fallthrough. If the preceding case uses a block, place the comment
+after its closing brace, outside the block. A comment inside the block does not prevent
+the violation. The comment may also follow the closing brace on the same line.
+
+The comment is matched case-insensitively and may contain other text. For example,
+`// falls through` and `// fall-thru` are also recognized.
+Alternatively, use `@SuppressWarnings("fallthrough")`.
 
 This rule has been renamed from "MissingBreakInSwitch" in PMD 6.37.0.
         </description>
@@ -2020,6 +2044,29 @@ public void bar(int status) {
       case OTHER: // empty case - this is interpreted as an intentional fall-through
       case ERROR:
         doErrorHandling();
+        break;
+    }
+}
+]]>
+        </example>
+        <example>
+<![CDATA[
+void process(int status) {
+    switch (status) {
+    case 1: {
+        doSomething();
+        // fallthrough - inside the block, so a violation is still reported
+    }
+    case 2:
+        break;
+    }
+
+    switch (status) {
+    case 1: {
+        doSomething();
+    }
+    // fallthrough - outside the block, immediately before the next case: OK
+    case 2:
         break;
     }
 }
@@ -3349,7 +3396,10 @@ is not a good practice, since most people will assume it is a test case. Test cl
 named "testXXX" (JUnit3) or use annotations (e.g. `@Test`).
 
 The regular expression to match can be configured using the property `testClassPattern`. To disable the detection of
-possible test classes by name, set this property to an empty string.
+possible test classes by name, set this property to an empty string. JUnit Jupiter `@Nested` test classes and
+legacy JUnit 3 test classes are always detected, regardless of the value of `testClassPattern`.
+
+Abstract classes and interfaces aren't reported, since they can be used as base classes for tests.
         </description>
         <priority>3</priority>
         <example>

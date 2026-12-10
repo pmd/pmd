@@ -35,14 +35,18 @@ public class AvoidNonRestrictiveQueriesRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTSoqlExpression node, Object data) {
-        visitSoqlOrSosl(node, "SOQL", node.getQuery(), asCtx(data));
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        visitSoqlOrSosl(node, "SOQL", node.getQuery(), ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTSoslExpression node, Object data) {
-        visitSoqlOrSosl(node, "SOSL", node.getQuery(), asCtx(data));
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        visitSoqlOrSosl(node, "SOSL", node.getQuery(), ctx);
+        return null;
     }
 
     private void visitSoqlOrSosl(ApexNode<?> node, String type, String query, RuleContext ruleContext) {

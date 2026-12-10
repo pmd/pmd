@@ -95,46 +95,52 @@ public class StdCyclomaticComplexityRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.push(new Entry());
-        super.visit(node, data);
+        super.visit(node, ctx);
         Entry classEntry = entryStack.pop();
         if (showClassesComplexity) {
             if (classEntry.getComplexityAverage() >= reportLevel || classEntry.highestDecisionPoints >= reportLevel) {
-                asCtx(data).addViolation(node, "class", node.getSimpleName(),
+                ctx.addViolation(node, "class", node.getSimpleName(),
                     classEntry.getComplexityAverage() + " (Highest = " + classEntry.highestDecisionPoints + ')');
             }
         }
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTUserTrigger node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.push(new Entry());
-        super.visit(node, data);
+        super.visit(node, ctx);
         Entry classEntry = entryStack.pop();
         if (showClassesComplexity) {
             if (classEntry.getComplexityAverage() >= reportLevel || classEntry.highestDecisionPoints >= reportLevel) {
-                asCtx(data).addViolation(node, "trigger", node.getSimpleName(),
+                ctx.addViolation(node, "trigger", node.getSimpleName(),
                     classEntry.getComplexityAverage() + " (Highest = " + classEntry.highestDecisionPoints + ')');
             }
         }
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTUserInterface node, Object data) {
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTUserEnum node, Object data) {
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.push(new Entry());
-        super.visit(node, data);
+        super.visit(node, ctx);
         Entry methodEntry = entryStack.pop();
         int methodDecisionPoints = methodEntry.decisionPoints;
         Entry classEntry = entryStack.peek();
@@ -147,63 +153,70 @@ public class StdCyclomaticComplexityRule extends AbstractApexRule {
 
         if (showMethodsComplexity && methodEntry.decisionPoints >= reportLevel) {
             String methodType = node.isConstructor() ? "constructor" : "method";
-            asCtx(data).addViolation(node,
+            ctx.addViolation(node,
                     methodType, node.getImage(), String.valueOf(methodEntry.decisionPoints));
         }
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTIfBlockStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTTryCatchFinallyBlockStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTForLoopStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTForEachStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTWhileLoopStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTDoLoopStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTTernaryExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         entryStack.peek().bumpDecisionPoints();
-        super.visit(node, data);
-        return data;
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTBooleanExpression node, Object data) {
-        return data;
+        return null;
     }
 }

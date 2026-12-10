@@ -29,4 +29,12 @@ public final class InternalApiBridge {
     public static boolean isSubClassOfNoInterface(JClassSymbol sub, JClassSymbol sup) {
         return TypeOps.isSubClassOfNoInterface(sub, sup);
     }
+
+    /**
+     * Releases the resources (e.g. open class files) held by the given type system.
+     * Called at the end of the analysis.
+     */
+    public static void closeTypeSystem(TypeSystem typeSystem) {
+        typeSystem.close();
+    }
 }
