@@ -2180,7 +2180,7 @@ class Foo {
 
     <rule name="UnnecessaryStringConcatenation"
           language="java"
-          since="7.30.0"
+          since="7.31.0"
           message="Unnecessary empty string concatenation"
           class="net.sourceforge.pmd.lang.java.rule.codestyle.UnnecessaryStringConcatenationRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_codestyle.html#unnecessarystringconcatenation">
