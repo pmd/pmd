@@ -365,6 +365,56 @@ interface KeyProvider<K> { }
         )
     }
 
+    parserTest("#7475 Static import on demand of the members of the class itself, which implements an interface") {
+        // Building the import table must not walk the supertypes of Holder,
+        // as its implements clause is not disambiguated yet.
+        assertNoSemanticErrorsOrWarnings()
+
+        val acu = parser.parse("""
+package p;
+import static p.Holder.*;
+
+public class Holder implements Marker {
+    static final String NAME = "holder";
+
+    String name() {
+        return NAME;
+    }
+}
+interface Marker { }
+        """)
+
+        val (holder, marker) = acu.descendants(ASTTypeDeclaration::class.java).toList { it.symbol }
+
+        holder.superInterfaces shouldBe listOf(marker)
+        acu.descendants(ASTVariableAccess::class.java).firstOrThrow()
+            .referencedSym shouldBe holder.getDeclaredField("NAME")
+    }
+
+    parserTest("#7475 Static import on demand of the members of the class itself, which implements an unresolved interface") {
+        // Same as the issue, where Marker is in another file and there is no auxclasspath.
+        enableProcessing()
+
+        val acu = parser.parse("""
+package p;
+import static p.Holder.*;
+
+public class Holder implements Marker {
+    static final String NAME = "holder";
+
+    String name() {
+        return NAME;
+    }
+}
+        """)
+
+        val holder = acu.descendants(ASTTypeDeclaration::class.java).firstOrThrow().symbol
+
+        holder.superInterfaces.single().isUnresolved shouldBe true
+        acu.descendants(ASTVariableAccess::class.java).firstOrThrow()
+            .referencedSym shouldBe holder.getDeclaredField("NAME")
+    }
+
     parserTest("#4436 Static import on demand of inherited member type of a class declared later in the file") {
         // The header of Later must be disambiguated before the one of First
         assertNoSemanticErrorsOrWarnings()
