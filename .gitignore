@@ -22,7 +22,8 @@ vendor
 node_modules
 
 # rule docs are generated
-docs/pages/pmd/rules
+docs/pages/pmd/rules/*
+!docs/pages/pmd/rules/wsdl.md
 .history/*
 
 # typos

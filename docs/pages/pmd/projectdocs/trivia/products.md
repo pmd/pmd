@@ -8,7 +8,7 @@ author: Tom Copeland <tom@infoether.org>
 
 *   <a href="http://jbrugge.com/glean/index.html">Glean</a> - Aggregates PMD + numerous other source code feedback tools
 
-*   <a href="http://qalab.sf.net">QALab</a> - Aggregates PMD + Checkstyle + FindBugs and tracks problems over time
+*   <a href="https://qalab.sourceforge.net/">QALab</a> - Aggregates PMD + Checkstyle + FindBugs and tracks problems over time
 
 *   <a href="http://xradar.sf.net">XRadar</a> - Using PMD, CPD, and lots of other projects to give measurements on
     standard software metrics such as package metrics and dependencies, code size and complexity, code duplications,
@@ -30,22 +30,22 @@ author: Tom Copeland <tom@infoether.org>
     
     *Note:* This book is from November 2005 and quite outdated. It discusses PMD 3.
 
-*   <a href="http://www.oreilly.com/catalog/9780596510237">Checking Java Programs</a> - by Ian Darwin;
+*   <a href="https://www.oreilly.com/catalog/9780596510237">Checking Java Programs</a> - by Ian Darwin;
     also discusses FindBugs.
 
-*   <a href="http://www.amazon.com/gp/product/0321286081">Sustainable Software Development: An Agile Perspective</a> -
+*   <a href="https://www.amazon.com/gp/product/0321286081">Sustainable Software Development: An Agile Perspective</a> -
     by Kevin Tate, discusses both PMD and CPD
 
-*   <a href="http://www.amazon.com/gp/product/0321375777">High-Assurance Design: Architecting Secure and Reliable Enterprise Applications</a> -
+*   <a href="https://www.amazon.com/gp/product/0321375777">High-Assurance Design: Architecting Secure and Reliable Enterprise Applications</a> -
     by Cliff Berg, mentions PMD in a discussion of static analysis utilities
 
-*   <a href="http://www.amazon.com/gp/product/0321288157">Eclipse Distilled</a> - by David Carlson,
+*   <a href="https://www.amazon.com/gp/product/0321288157">Eclipse Distilled</a> - by David Carlson,
     discusses the PMD plugin
 
-*   <a href="http://www.oreilly.com/catalog/9780596007508">Maven: A Developer's Notebook</a>, co-authored by
+*   <a href="https://www.oreilly.com/catalog/9780596007508">Maven: A Developer's Notebook</a>, co-authored by
     Vincent Massol, who's done a bunch of work on PMD.  Thanks Vincent!
 
-*   <a href="http://www.amazon.com/gp/product/0596007949">Network Security Tools</a>, chapter 6 discusses using PMD
+*   <a href="https://www.amazon.com/gp/product/0596007949">Network Security Tools</a>, chapter 6 discusses using PMD
     to catch web app security problems.  Thanks to Joseph Hemler for the props!
 
-*   <a href="http://www.amazon.com/gp/product/0672325624">Extreme Programming With Ant</a>
+*   <a href="https://www.amazon.com/gp/product/0672325624">Extreme Programming With Ant</a>

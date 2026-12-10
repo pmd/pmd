@@ -7,7 +7,7 @@ module Rouge
     class XPath < RegexLexer
 
       title "XPath"
-      desc "The XPath query language (http://en.wikipedia.org/wiki/XPath)"
+      desc "The XPath query language (https://en.wikipedia.org/wiki/XPath)"
       tag 'xpath'
       aliases 'xpath'
       filenames '*.xpath'

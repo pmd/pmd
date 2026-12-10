@@ -215,7 +215,7 @@ class LatticeRelation<K, @NonNull V, C> {
     @Override
     public String toString() {
         // generates a DOT representation of the lattice
-        // Visualize eg at http://webgraphviz.com/
+        // Visualize eg at https://dreampuf.github.io/GraphvizOnline/
         return GraphUtil.toDot(
             nodes.values(),
             n -> n.transitiveSuccs,

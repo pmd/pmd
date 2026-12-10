@@ -8,24 +8,24 @@ author: Tom Copeland <tom@infoether.org>, David Dixon-Peugh <ddp@apache.org>
 
 ### Open Source
 
-*   <a href="http://checkstyle.sourceforge.net/">Checkstyle</a> - Very detailed, supports both Maven and Ant.
+*   <a href="https://checkstyle.sourceforge.net/">Checkstyle</a> - Very detailed, supports both Maven and Ant.
     Uses ANTLR.
-*   <a href="http://doctorj.sourceforge.net">DoctorJ</a> - Uses JavaCC.  Checks Javadoc, syntax and calculates metrics.
-*   <a href="http://web.archive.org/web/20110721133755/http://kind.ucd.ie/products/opensource/ESCJava2/">ESC/Java</a> -
+*   <a href="https://doctorj.sourceforge.net">DoctorJ</a> - Uses JavaCC.  Checks Javadoc, syntax and calculates metrics.
+*   <a href="https://web.archive.org/web/20110721133755/http://kind.ucd.ie/products/opensource/ESCJava2/">ESC/Java</a> -
     Finds null dereference errors, array bounds errors, type cast errors, and race conditions.
     Uses Java Modeling Language annotations.
-*   <a href="http://findbugs.sourceforge.net/">FindBugs</a> - works on bytecode, uses BCEL.  Source code uses
+*   <a href="https://findbugs.sourceforge.net/">FindBugs</a> - works on bytecode, uses BCEL.  Source code uses
     templates, nifty stuff!
 *   <a href="https://spotbugs.github.io/">SpotBugs</a> - SpotBugs is the spiritual successor of FindBugs, carrying on from the point where it left off with support of its community. 
 *   <a href="http://www.hammurapi.biz/hammurapi-biz/ef/xmenu/hammurapi-group/products/hammurapi/index.html">Hammurapi</a> -
     Uses ANTLR, excellent documentation, lots of rules
 *   <a href="http://grothoff.org/christian/xtc/jamit/">Jamit</a> - bytecode analyzer, nice graphs
-*   <a href="http://jcsc.sourceforge.net/">JCSC</a> - Does a variety of coding standard checks, uses JavaCC and
+*   <a href="https://jcsc.sourceforge.net/">JCSC</a> - Does a variety of coding standard checks, uses JavaCC and
     the GNU Regexp package.
-*   <a href="http://jikes.sourceforge.net/">Jikes</a> - More than a compiler; now it reports code warnings too
-*   <a href="http://jlint.sourceforge.net/">JLint</a> - Written in C++.  Uses data flow analysis and a lock graph to
+*   <a href="https://jikes.sourceforge.net/">Jikes</a> - More than a compiler; now it reports code warnings too
+*   <a href="https://jlint.sourceforge.net/">JLint</a> - Written in C++.  Uses data flow analysis and a lock graph to
     do lots of synchronization checks.  Operates on class files, not source code.
-*   <a href="http://javapathfinder.sourceforge.net/">JPathFinder</a> - A verification VM written by NASA;
+*   <a href="https://javapathfinder.sourceforge.net/">JPathFinder</a> - A verification VM written by NASA;
     supports a subset of the Java packages
 *   <a href="http://csdl.ics.hawaii.edu/research/jwiz/">JWiz</a> - Research project, checks some neat stuff, like if
     you create a Button without adding an ActionListener to it.  Neat.
@@ -34,9 +34,9 @@ author: Tom Copeland <tom@infoether.org>, David Dixon-Peugh <ddp@apache.org>
 
 *   <a href="http://www.appperfect.com/products/java-code-test.html">AppPerfect</a> - 750 rules,
     produces PDF/Excel reports, supports auto-fixing problems
-*   <a href="http://web.archive.org/web/20070227171100/http://www.tcs.com/0_products/assent/assent_rules.htm#java">Assent</a> -
+*   <a href="https://web.archive.org/web/20070227171100/http://www.tcs.com/0_products/assent/assent_rules.htm#java">Assent</a> -
     The usual stuff, seems pretty complete.
-*   <a href="http://web.archive.org/web/20060823080607/http://www.alajava.com/aubjex/products.htm">Aubjex</a> -
+*   <a href="https://web.archive.org/web/20060823080607/http://www.alajava.com/aubjex/products.htm">Aubjex</a> -
     Rules aren't listed online.  Appears to have some code modification stuff, which would be cool to have in PMD. $299.
 *   <a href="http://www.andiz.de/azosystems/en/index.html">AzoJavaChecker</a> - Rules aren't listed online so it's
     hard to tell what they have.  Not sure how much it costs since I don't know German.
@@ -64,10 +64,10 @@ author: Tom Copeland <tom@infoether.org>, David Dixon-Peugh <ddp@apache.org>
 
 ## High level reporting
 
-*   <a href="http://xradar.sourceforge.net">XRadar</a> - Aggregates data from a lot of code quality tool to generate
+*   <a href="https://xradar.sourceforge.net">XRadar</a> - Aggregates data from a lot of code quality tool to generate
     a full quality dashboard.
-*   <a href="http://www.sonarsource.com/">Sonar</a> - Pretty much like XRadar, but younger project, fully integrated
+*   <a href="https://www.sonarsource.com/">Sonar</a> - Pretty much like XRadar, but younger project, fully integrated
     to maven 2 (but requires a database)
-*   <a href="http://mojo.codehaus.org/dashboard-maven-plugin/">Maven Dashboard</a> - Same kind of aggregator but
+*   <a href="https://mojo.codehaus.org/dashboard-maven-plugin/">Maven Dashboard</a> - Same kind of aggregator but
     only for maven project.
 *   <a href="http://qalab.sourceforge.net/">QALab</a> - Yet another maven plugin...

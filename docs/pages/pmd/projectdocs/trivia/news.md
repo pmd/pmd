@@ -63,7 +63,7 @@ last_updated: December 2024 (7.9.0)
 *   September 2018 - [Setting Up Static Code Analysis for Java](https://medium.com/@mladen.bolic/setting-up-static-code-analysis-for-java-3428dc79f7f9)
 
 *   February 2012 - Romain Pelisse's lightning talk at FOSDEM 2012 about "PMD5: What can it do for you?".
-    [Video recording is available](http://video.fosdem.org/2012/lightningtalks/PMD5.webm).
+    [Video recording is available](https://video.fosdem.org/2012/lightningtalks/PMD5.webm).
 
 *   May 2008 - Romain Pelisse's article in LinuxMagazin: [An introduction
         to PMD (in French)](http://connect.ed-diamond.com/GNU-Linux-Magazine/GLMF-105/Verifier-votre-code-Java-avec-PMD)

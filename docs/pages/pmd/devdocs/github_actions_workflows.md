@@ -641,7 +641,7 @@ https://keys.openpgp.org/upload/....
 
 Export the key to upload it to <https://keyserver.ubuntu.com/#submitKey>:
 `gpg --armor --export 2EFA55D0785C31F956F2F87EA0B5CA1A4E086838 | wl-copy`
-Also upload it to <http://pgp.mit.edu/>.
+Also upload it to <https://pgp.mit.edu/>.
 
 Verify the uploaded (public) key (and expiration date):
 
@@ -650,7 +650,7 @@ gpg --armor --export 2EFA55D0785C31F956F2F87EA0B5CA1A4E086838 > release-signing-
 gpg --show-keys release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc
 curl 'https://keys.openpgp.org/vks/v1/by-fingerprint/2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 curl 'https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&fingerprint=on&exact=on&options=mr&op=get' | gpg --show-keys
-curl 'http://pgp.mit.edu/pks/lookup?op=get&search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
+curl 'https://pgp.mit.edu/pks/lookup?op=get&search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 ```
 
 ### Current Key
@@ -671,7 +671,7 @@ sub   rsa4096 2025-01-04 [S] [verfällt: 2027-01-04]
 The public key is available here:
 * <https://keys.openpgp.org/search?q=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838>
 * <https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&fingerprint=on&op=index>
-* <http://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&fingerprint=on&op=index>
+* <https://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&fingerprint=on&op=index>
 * <https://github.com/pmd/build-tools/blob/main/release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc>
 
 
@@ -749,7 +749,7 @@ Upload the exported *public* key to
 
 * <https://keys.openpgp.org/upload>
 * <https://keyserver.ubuntu.com/#submitKey>
-* <http://pgp.mit.edu/>
+* <https://pgp.mit.edu/>
 
 Verify the uploaded key expiration date:
 
@@ -757,7 +757,7 @@ Verify the uploaded key expiration date:
 gpg --show-keys release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc
 curl 'https://keys.openpgp.org/vks/v1/by-fingerprint/2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 curl 'https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&fingerprint=on&exact=on&options=mr&op=get' | gpg --show-keys
-curl 'http://pgp.mit.edu/pks/lookup?op=get&search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
+curl 'https://pgp.mit.edu/pks/lookup?op=get&search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 ```
 
 Don't forget to update the secret `PMD_CI_GPG_PRIVATE_KEY` with the renewed private signing subkey.
