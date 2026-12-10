@@ -2188,9 +2188,35 @@ resource-backed streams from ordinary streams without removing the general strea
       <li><a href="https://github.com/pmd/pmd/issues/7329">#7329</a>: [java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)</li>
     </ul>
   </li>
+  <li>kotlin
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/pull/7345">#7345</a>: [kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration</li>
+    </ul>
+  </li>
 </ul>
 
 <h3 id="️-api-changes">🚨️ API Changes</h3>
+<h4 id="experimental-api">Experimental API</h4>
+<ul>
+  <li>kotlin
+    <ul>
+      <li>The new <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/kotlin/ast/KtMultiVariableDeclarationAttributes.html#"><code>KtMultiVariableDeclarationAttributes</code></a> gives
+<code class="language-plaintext highlighter-rouge">MultiVariableDeclaration</code> nodes, the pattern <code class="language-plaintext highlighter-rouge">(a, b)</code> of <code class="language-plaintext highlighter-rouge">val (a, b) = ...</code>, <code class="language-plaintext highlighter-rouge">for ((a, b) in ...)</code>
+and <code class="language-plaintext highlighter-rouge">{ (a, b) -&gt; ... }</code>, a <code class="language-plaintext highlighter-rouge">@TypeName</code> attribute: the type of the destructured value as a whole,
+e.g. <code class="language-plaintext highlighter-rouge">kotlin.Pair&lt;kotlin.Int, kotlin.String&gt;</code>. The types of the components stay on their
+<code class="language-plaintext highlighter-rouge">VariableDeclaration</code> nodes. The XPath functions <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIs</code>, <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIsExactly</code>
+and <code class="language-plaintext highlighter-rouge">pmd-kotlin:isNullable</code> support <code class="language-plaintext highlighter-rouge">MultiVariableDeclaration</code> nodes as well.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KtForStatementAttributes.html#"><code>KtForStatementAttributes</code></a> has been removed, and <code class="language-plaintext highlighter-rouge">ForStatement</code>
+nodes no longer have a <code class="language-plaintext highlighter-rouge">@TypeName</code> attribute. <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIs</code>, <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIsExactly</code> and
+<code class="language-plaintext highlighter-rouge">pmd-kotlin:isNullable</code> no longer match a <code class="language-plaintext highlighter-rouge">ForStatement</code> by the type of its loop variable, nor a lambda
+by the type of its parameters. Query the variables instead: <code class="language-plaintext highlighter-rouge">//ForStatement/VariableDeclaration</code> for a
+loop variable, <code class="language-plaintext highlighter-rouge">//ForStatement/MultiVariableDeclaration</code> for a destructured element, e.g.
+<code class="language-plaintext highlighter-rouge">//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]</code>, and
+<code class="language-plaintext highlighter-rouge">//LambdaParameter/VariableDeclaration</code> for a lambda parameter.</li>
+    </ul>
+  </li>
+</ul>
+
 <h4 id="deprecations">Deprecations</h4>
 <ul>
   <li>core
