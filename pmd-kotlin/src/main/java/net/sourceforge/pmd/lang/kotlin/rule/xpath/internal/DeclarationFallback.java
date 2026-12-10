@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtMultiVariableDeclaration;
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
 
 import nl.stokpop.typemapper.model.DeclarationAst;
 import nl.stokpop.typemapper.model.DeclarationKind;
@@ -33,18 +33,21 @@ final class DeclarationFallback {
      * declarations near the node, not only the node's own: a line can hold several declarations
      * (e.g. {@code val (a, b) = p} records {@code a}, {@code b} and the pair {@code (a, b)}), and
      * nodes without a declaration (a lambda, a statement) see them too. This method removes the
-     * kinds that never describe the context node:
+     * kinds that never describe the context node. Some kinds belong to one node type, which
+     * is the only one they describe:
      *
      * <ul>
-     *   <li>{@code DESTRUCTURING_DECLARATION} is the type of a destructured value as a whole
+     *   <li>{@code DESTRUCTURING_DECLARATION}, the type of a destructured value as a whole
      *       ({@code (a, b)} in {@code val (a, b) = ...}, {@code for ((a, b) in ...)} and
-     *       {@code { (a, b) -> }}). It describes only the {@code MultiVariableDeclaration}, which
-     *       in turn matches nothing else. Any other node on the same line, such as the enclosing
-     *       lambda or statement, must not pick it up.</li>
-     *   <li>A destructuring {@code PropertyDeclaration} has no single type; its components are
-     *       recorded as {@code DESTRUCTURED_VARIABLE} on the same line and must not leak onto the
-     *       whole declaration. Query the component {@code VariableDeclaration} nodes instead.</li>
+     *       {@code { (a, b) -> }}), describes only the {@code MultiVariableDeclaration}, which in
+     *       turn matches nothing else.</li>
+     *   <li>{@code DESTRUCTURED_VARIABLE}, {@code FOR_LOOP_VARIABLE} and {@code LAMBDA_PARAMETER}
+     *       describe only the {@code VariableDeclaration} of that variable. The enclosing
+     *       {@code PropertyDeclaration}, {@code ForStatement} or lambda has no single type of its
+     *       own and must not pick them up: query the {@code VariableDeclaration} instead.</li>
      * </ul>
+     *
+     * <p>Other kinds, e.g. {@code PROPERTY}, are kept for every node.
      *
      * <p>The result may still contain more than one declaration; callers break ties further,
      * e.g. by column.
@@ -56,10 +59,15 @@ final class DeclarationFallback {
     }
 
     private static boolean describes(Node contextNode, DeclarationKind kind) {
-        if (contextNode instanceof KtMultiVariableDeclaration) {
-            return kind == DeclarationKind.DESTRUCTURING_DECLARATION;
+        switch (kind) {
+        case DESTRUCTURING_DECLARATION:
+            return contextNode instanceof KtMultiVariableDeclaration;
+        case DESTRUCTURED_VARIABLE:
+        case FOR_LOOP_VARIABLE:
+        case LAMBDA_PARAMETER:
+            return contextNode instanceof KtVariableDeclaration;
+        default:
+            return !(contextNode instanceof KtMultiVariableDeclaration);
         }
-        return kind != DeclarationKind.DESTRUCTURING_DECLARATION
-                && !(contextNode instanceof KtPropertyDeclaration && kind == DeclarationKind.DESTRUCTURED_VARIABLE);
     }
 }

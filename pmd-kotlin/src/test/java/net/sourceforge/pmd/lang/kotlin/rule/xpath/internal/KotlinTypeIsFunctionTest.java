@@ -346,6 +346,41 @@ class KotlinTypeIsFunctionTest extends BaseKotlinXPathFunctionTest {
     }
 
     @Test
+    void typeIsDoesNotLeakLoopVariableOntoForStatement() {
+        String code = "fun f(items: List<String>) {\n  for (s in items) { }\n}";
+        Report forStatement = runXPath("//ForStatement[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(forStatement);
+        assertEquals(0, forStatement.getViolations().size(), "ForStatement has no type of its own");
+
+        Report variable = runXPath("//ForStatement/VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(variable);
+        assertEquals(1, variable.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakDestructuredLoopVariablesOntoForStatement() {
+        String code = "fun f(pairs: List<Pair<Int, String>>) {\n  for ((a, b) in pairs) { }\n}";
+        for (String type : new String[] {"kotlin.Pair", "kotlin.Int", "kotlin.String"}) {
+            Report report = runXPath("//ForStatement[pmd-kotlin:typeIs('" + type + "')]", code);
+            assertNoErrors(report);
+            assertEquals(0, report.getViolations().size(),
+                    "ForStatement has no type of its own, but matched " + type);
+        }
+    }
+
+    @Test
+    void typeIsDoesNotLeakLambdaParameterOntoLambda() {
+        String code = "fun f(items: List<String>) {\n  items.forEach { s: String -> println(s) }\n}";
+        Report lambda = runXPath("//LambdaLiteral[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(lambda);
+        assertEquals(0, lambda.getViolations().size(), "a lambda is not typed by its parameter");
+
+        Report parameter = runXPath("//LambdaParameter/VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(parameter);
+        assertEquals(1, parameter.getViolations().size());
+    }
+
+    @Test
     void typeIsDoesNotLeakDestructuredValueTypeOntoPropertyDeclaration() {
         // The destructured value is a parameter, not a constructor call, so no call site
         // on the line can match kotlin.Pair: only the DESTRUCTURING_DECLARATION entry could.
