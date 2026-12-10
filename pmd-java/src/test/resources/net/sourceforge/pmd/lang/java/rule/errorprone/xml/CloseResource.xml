@@ -3171,4 +3171,40 @@ class RequiredStreams {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Return value of Files.find() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.find(path, 3, (p, a) -> true); // violation
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Return value of Files.walk() needs to be checked by default</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.walk(path); // violation
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

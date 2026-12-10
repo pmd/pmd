@@ -154,7 +154,9 @@ public class CloseResourceRule extends AbstractJavaRule {
                     .defaultValues(
                             "java.nio.file.Files#lines(_*)",
                             "java.nio.file.Files#newDirectoryStream(_)",
-                            "java.nio.file.Files#list(_)"
+                            "java.nio.file.Files#list(_)",
+                            "java.nio.file.Files#find(_*)",
+                            "java.nio.file.Files#walk(_*)"
                     )
                     .build();
 
