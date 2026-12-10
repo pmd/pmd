@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.metrics.MetricsUtil;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 
 /**
@@ -53,18 +54,22 @@ public class CyclomaticComplexityRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserTrigger node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         inTrigger = true;
-        super.visit(node, data);
+        super.visit(node, ctx);
         inTrigger = false;
-        return data;
+        return null;
     }
 
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
 
+        RuleContext ctx = (RuleContext) data;
+
         classNames.push(node.getSimpleName());
-        super.visit(node, data);
+        super.visit(node, ctx);
         classNames.pop();
 
         if (ApexMetrics.WEIGHED_METHOD_COUNT.supports(node)) {
@@ -78,15 +83,17 @@ public class CyclomaticComplexityRule extends AbstractApexRule {
                                           " total",
                                           classWmc + " (highest " + classHighest + ")", };
 
-                asCtx(data).addViolation(node, (Object[]) messageParams);
+                ctx.addViolation(node, (Object[]) messageParams);
             }
         }
-        return data;
+        return null;
     }
 
 
     @Override
     public final Object visit(ASTMethod node, Object data) {
+
+        RuleContext ctx = (RuleContext) data;
 
         if (ApexMetrics.CYCLO.supports(node)) {
             int cyclo = MetricsUtil.computeMetric(ApexMetrics.CYCLO, node);
@@ -95,14 +102,14 @@ public class CyclomaticComplexityRule extends AbstractApexRule {
                                           : node.getImage().equals(classNames.peek()) ? "constructor"
                                                                                       : "method";
 
-                asCtx(data).addViolation(node, opType,
+                ctx.addViolation(node, opType,
                         node.getQualifiedName().getOperation(),
                         "",
                         "" + cyclo);
             }
         }
 
-        return data;
+        return null;
     }
 
 }

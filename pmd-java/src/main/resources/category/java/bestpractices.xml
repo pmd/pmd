@@ -154,6 +154,38 @@ public class FooTest {
         ]]>
         </example>
     </rule>
+
+    <rule name="AssertWithoutMessage"
+          language="java"
+          since="7.31.0"
+          message="Assert statements should include a detail message."
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#assertwithoutmessage">
+        <description>
+            Assert statements should provide a detail message (the second form of `assert`) so assertion failures
+            include useful context in stack traces.
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+<![CDATA[
+//AssertStatement[count(*) = 1]
+]]>
+                </value>
+            </property>
+        </properties>
+        <example>
+<![CDATA[
+int i = ...;
+int j = ...;
+assert i == j; // violation
+assert i == j: "Inequality"; // OK
+assert i == j: equalString(i, j); // OK
+]]>
+        </example>
+    </rule>
+
     <rule name="AvoidMessageDigestField"
           language="java"
           since="6.18.0"
@@ -1510,6 +1542,39 @@ public class Foo {
 
     <rule name="ReplaceVectorWithList" deprecated="true" ref="ReplaceJavaUtilVector" />
 
+    <rule name="ReplaceSystemPropertyCalls"
+          language="java"
+          since="7.31.0"
+          message="Prefer using {0} instead of System.getProperty(&quot;{1}&quot;)"
+          class="net.sourceforge.pmd.lang.java.rule.bestpractices.ReplaceSystemPropertyCallsRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#replacesystempropertycalls">
+        <description>
+            Detects calls to `System.getProperty()` for properties that have direct accessor methods
+            available and suggests using those methods instead.
+
+            For example, `System.getProperty("line.separator")` should be replaced with
+            `System.lineSeparator()` which is available since Java 7 and provides better performance.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+public class Foo {
+    void bad() {
+        String lineSeparator = System.getProperty("line.separator");  // violation
+        String fileSeparator = System.getProperty("file.separator");  // violation
+        String pathSeparator = System.getProperty("path.separator");  // violation
+    }
+
+    void good() {
+        String lineSeparator = System.lineSeparator();  // correct
+        String fileSeparator = File.separator;  // correct
+        String pathSeparator = File.pathSeparator;  // correct
+    }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="SimplifiableTestAssertion"
           language="java"
           since="6.37.0"
@@ -1590,6 +1655,34 @@ class Foo{
         // Better use this
         log.fine("Entering test");
     }
+}
+]]>
+        </example>
+    </rule>
+
+
+    <rule name="TooManyLifecycleMethods"
+          language="java"
+          since="7.31.0"
+          message="@{0} is used more than once in this class"
+          class="net.sourceforge.pmd.lang.java.rule.bestpractices.TooManyLifecycleMethodsRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#toomanylifecyclemethods">
+        <description>
+            Test frameworks like JUnit and TestNG allow lifecycle annotations on methods, but having more than one method
+            with the same lifecycle annotation in a class is usually unnecessary and can make the
+            test setup or cleanup difficult to understand. This rule reports each additional method
+            that uses `@BeforeEach`, `@AfterEach`, `@BeforeAll`, `@AfterAll` or their JUnit 4 and
+            TestNG equivalents.
+        </description>
+        <priority>3</priority>
+        <example>
+            <![CDATA[
+class MyTest {
+    @BeforeEach
+    void setupDatabase() { }
+
+    @BeforeEach
+    void setupNetwork() { } // violation: only one method may use @BeforeEach
 }
 ]]>
         </example>
@@ -2288,6 +2381,29 @@ public class Foo {
             }
             ]]>
         </example>
+    </rule>
+
+    <rule name="UseInstanceofPattern"
+          language="java"
+          since="7.31.0"
+          minimumLanguageVersion="16"
+          message="This cast can be combined with the instanceof check"
+          class="net.sourceforge.pmd.lang.java.rule.bestpractices.UseInstanceofPatternRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#useinstanceofpattern">
+        <description>
+            Reports casts that can be replaced by a pattern variable from a JEP 394
+            instanceof check. If the instanceof already declares a pattern variable,
+            the existing variable can be used instead of casting the subject again.
+        </description>
+        <priority>3</priority>
+        <example><![CDATA[
+        if (obj instanceof Foo) {
+            bar((Foo) obj); // violation
+        }
+        if (obj instanceof Foo foo) {
+            bar((Foo) obj); // violation: use foo
+        }
+        ]]></example>
     </rule>
 
     <rule name="UseStandardCharsets"

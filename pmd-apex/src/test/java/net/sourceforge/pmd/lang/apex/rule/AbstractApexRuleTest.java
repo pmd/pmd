@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTUserTrigger;
 import net.sourceforge.pmd.lang.apex.ast.ApexParserTestBase;
 import net.sourceforge.pmd.lang.test.ast.TestUtilsKt;
 import net.sourceforge.pmd.reporting.Report;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 class AbstractApexRuleTest extends ApexParserTestBase {
 
@@ -53,32 +54,42 @@ class AbstractApexRuleTest extends ApexParserTestBase {
 
         @Override
         public Object visit(ASTUserClass node, Object data) {
-            asCtx(data).addViolation(node);
-            return data;
+            RuleContext ctx = (RuleContext) data;
+
+            ctx.addViolation(node);
+            return null;
         }
 
         @Override
         public Object visit(ASTUserInterface node, Object data) {
-            asCtx(data).addViolation(node);
-            return data;
+            RuleContext ctx = (RuleContext) data;
+
+            ctx.addViolation(node);
+            return null;
         }
 
         @Override
         public Object visit(ASTUserTrigger node, Object data) {
-            asCtx(data).addViolation(node);
-            return data;
+            RuleContext ctx = (RuleContext) data;
+
+            ctx.addViolation(node);
+            return null;
         }
 
         @Override
         public Object visit(ASTUserEnum node, Object data) {
-            asCtx(data).addViolation(node);
-            return data;
+            RuleContext ctx = (RuleContext) data;
+
+            ctx.addViolation(node);
+            return null;
         }
 
         @Override
         public Object visit(ASTAnonymousClass node, Object data) {
-            asCtx(data).addViolation(node);
-            return data;
+            RuleContext ctx = (RuleContext) data;
+
+            ctx.addViolation(node);
+            return null;
         }
     }
 }
