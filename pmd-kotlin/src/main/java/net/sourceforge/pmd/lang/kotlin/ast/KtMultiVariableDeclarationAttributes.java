@@ -12,7 +12,7 @@ import net.sourceforge.pmd.annotation.Experimental;
  * destructured value as a whole, e.g. {@code kotlin.Pair<kotlin.Int, kotlin.String>}; the type of
  * each component is available on its own {@code VariableDeclaration}.
  *
- * @since 7.30.0
+ * @since 7.31.0
  * @experimental See {@link AttributeView}.
  */
 @Experimental

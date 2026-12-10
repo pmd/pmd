@@ -106,8 +106,26 @@ This is a {{ site.pmd.release_type }} release.
     * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
 * java-security
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
+* kotlin
+    * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
 
 ### 🚨️ API Changes
+#### Experimental API
+* kotlin
+    * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
+      `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
+      and `{ (a, b) -> ... }`, a `@TypeName` attribute: the type of the destructured value as a whole,
+      e.g. `kotlin.Pair<kotlin.Int, kotlin.String>`. The types of the components stay on their
+      `VariableDeclaration` nodes. The XPath functions `pmd-kotlin:typeIs`, `pmd-kotlin:typeIsExactly`
+      and `pmd-kotlin:isNullable` support `MultiVariableDeclaration` nodes as well.
+    * {% jdoc_old kotlin::lang.kotlin.ast.KtForStatementAttributes %} has been removed, and `ForStatement`
+      nodes no longer have a `@TypeName` attribute. `pmd-kotlin:typeIs`, `pmd-kotlin:typeIsExactly` and
+      `pmd-kotlin:isNullable` no longer match a `ForStatement` by the type of its loop variable, nor a lambda
+      by the type of its parameters. Query the variables instead: `//ForStatement/VariableDeclaration` for a
+      loop variable, `//ForStatement/MultiVariableDeclaration` for a destructured element, e.g.
+      `//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]`, and
+      `//LambdaParameter/VariableDeclaration` for a lambda parameter.
+
 #### Deprecations
 * core
     * {% jdoc !!core::renderers.HTMLRenderer#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report) %} has been deprecated.
