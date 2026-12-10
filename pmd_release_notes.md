@@ -74,6 +74,7 @@ This is a minor release.
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
 * apex-security
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
+    * [#5633](https://github.com/pmd/pmd/issues/5633): \[apex] ApexCRUDViolation: False positive due to SObject name case sensitive check
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * java
