@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -673,24 +674,42 @@ public final class JavaAstUtils {
     }
 
     /**
-     * Return a node stream containing all the operands of an addition expression.
+     * Return a list containing all the operands of a string concatenation expression.
      * For instance, {@code a+b+c} will be parsed as a tree with two levels.
-     * This method will return a flat node stream containing {@code a, b, c}.
+     * This method will return a flat list containing {@code a, b, c}.
      *
-     * @param e An expression, if it is not a string concatenation expression,
-     *          then returns an empty node stream.
+     * @param e An expression. If it is not a string concatenation expression,
+     *          then the list contains only this expression.
      */
-    public static NodeStream<ASTExpression> flattenOperands(ASTExpression e) {
-        List<ASTExpression> result = new ArrayList<>();
-        flattenOperandsRec(e, result);
-        return NodeStream.fromIterable(result);
+    public static List<ASTExpression> flattenStringConcats(ASTExpression e) {
+        return flattenOperands(e, JavaAstUtils::isStringConcatExpr);
     }
 
-    private static void flattenOperandsRec(ASTExpression e, List<ASTExpression> result) {
-        if (isStringConcatExpr(e)) {
+    /**
+     * Return a list containing all the operands of a chain of infix expressions
+     * with the given operator. For instance, {@code a && b && c} will be parsed
+     * as a tree with two levels. This method will return a flat list containing
+     * {@code a, b, c}.
+     *
+     * @param e  An expression. If it is not an infix expression with the given
+     *           operator, then the list contains only this expression.
+     * @param op The operator of the chain.
+     */
+    public static List<ASTExpression> flattenOperands(ASTExpression e, BinaryOp op) {
+        return flattenOperands(e, it -> isInfixExprWithOperator(it, op));
+    }
+
+    private static List<ASTExpression> flattenOperands(ASTExpression e, Predicate<ASTExpression> isFlattenable) {
+        List<ASTExpression> result = new ArrayList<>();
+        flattenOperandsRec(e, isFlattenable, result);
+        return result;
+    }
+
+    private static void flattenOperandsRec(ASTExpression e, Predicate<ASTExpression> isFlattenable, List<ASTExpression> result) {
+        if (isFlattenable.test(e)) {
             ASTInfixExpression infix = (ASTInfixExpression) e;
-            flattenOperandsRec(infix.getLeftOperand(), result);
-            flattenOperandsRec(infix.getRightOperand(), result);
+            flattenOperandsRec(infix.getLeftOperand(), isFlattenable, result);
+            flattenOperandsRec(infix.getRightOperand(), isFlattenable, result);
         } else {
             result.add(e);
         }
