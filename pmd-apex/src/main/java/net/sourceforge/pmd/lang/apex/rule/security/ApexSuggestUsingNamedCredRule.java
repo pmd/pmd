@@ -20,6 +20,7 @@ import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Flags usage of http request.setHeader('Authorization',..) and suggests using
@@ -44,8 +45,10 @@ public class ApexSuggestUsingNamedCredRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
         for (ASTVariableDeclaration varDecl : node.descendants(ASTVariableDeclaration.class)) {
@@ -59,13 +62,13 @@ public class ApexSuggestUsingNamedCredRule extends AbstractApexRule {
         }
 
         for (ASTMethodCallExpression method : node.descendants(ASTMethodCallExpression.class)) {
-            flagAuthorizationHeaders(method, data);
+            flagAuthorizationHeaders(method, ctx);
         }
 
         listOfAuthorizationVariables.clear();
         listOfCredentialVariables.clear();
 
-        return data;
+        return null;
     }
 
     private void findAuthVariables(final ApexNode<?> node) {
@@ -114,15 +117,15 @@ public class ApexSuggestUsingNamedCredRule extends AbstractApexRule {
         }
     }
 
-    private void flagAuthorizationHeaders(final ASTMethodCallExpression node, Object data) {
+    private void flagAuthorizationHeaders(final ASTMethodCallExpression node, RuleContext ctx) {
         if (!Helper.isMethodName(node, SET_HEADER)) {
             return;
         }
 
-        runChecks(node, data);
+        runChecks(node, ctx);
     }
 
-    private void runChecks(final ApexNode<?> node, Object data) {
+    private void runChecks(final ApexNode<?> node, RuleContext ctx) {
         ApexNode<?> keyNode = node.getChild(1);
         ApexNode<?> valueNode = node.getChild(2);
 
@@ -131,7 +134,7 @@ public class ApexSuggestUsingNamedCredRule extends AbstractApexRule {
         }
 
         if (valueNode == null || !isCredentialReference(valueNode)) {
-            asCtx(data).addViolation(keyNode);
+            ctx.addViolation(keyNode);
         }
     }
 

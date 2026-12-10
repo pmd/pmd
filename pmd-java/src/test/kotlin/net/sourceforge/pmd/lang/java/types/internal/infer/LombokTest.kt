@@ -238,6 +238,30 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
         }
     }
 
+    parserTestContainer("Lombok @Getter on boolean fields with an is prefix") {
+        val code =
+            """
+            import lombok.Getter;
+
+            @Getter
+            public class Account {
+                private boolean isActive;
+                private boolean island;
+                private boolean is;
+                private Boolean isLocked;
+            }
+            """.trimIndent()
+
+        doTest("Does not double the is prefix of primitive boolean fields") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().typeMirror.symbol
+                classSymbol.declaredMethods.map { it.simpleName }.toSet() shouldBe
+                    setOf("isActive", "isIsland", "isIs", "getIsLocked")
+            }
+        }
+    }
+
     parserTestContainer("Lombok @Data annotation") {
         val code =
             """
@@ -377,6 +401,301 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
                 firstMethodCall.overloadSelectionInfo.isFailed shouldBe true
                 val methodType = firstMethodCall.overloadSelectionInfo.methodType
                 methodType.symbol.isUnresolved shouldBe true
+            }
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation") {
+        val code = """
+            import lombok.Builder;
+
+            @Builder
+            class Book {
+                String title;
+            }
+
+            @Builder(builderClassName = "Builder")
+            class Shelf {
+                static class Builder {}
+            }
+
+            class Desk {
+                @Builder
+                Desk(String name) {}
+
+                @Builder(builderClassName = "CustomBuilder")
+                static Desk of(String name) { return new Desk(name); }
+
+                @Builder
+                static Book book(String title) { return null; }
+            }
+
+            class Bar {
+                @Builder(builderClassName = "*Builder")
+                static Foo create(String x) { return null; }
+            }
+
+            @Builder
+            class Lamp {
+                @Builder
+                Lamp(int watts) {}
+            }
+
+            @Builder(builderClassName = "*Builder")
+            class Star {
+                int n;
+            }
+        """.trimIndent()
+
+        fun ASTCompilationUnit.classSymbol(simpleName: String) =
+            typeDeclarations().filter { it.simpleName == simpleName }.firstOrThrow().symbol
+
+        doTest("Adds a public static nested builder class") {
+            val acu = parser.parse(code)
+            val book = acu.classSymbol("Book")
+            book.declaredClasses.map { it.simpleName } shouldBe listOf("BookBuilder")
+            val builder = book.declaredClasses[0]
+            Modifier.isPublic(builder.modifiers) shouldBe true
+            Modifier.isStatic(builder.modifiers) shouldBe true
+            builder.enclosingClass shouldBe book
+            builder.binaryName shouldBe "Book\$BookBuilder"
+            (builder.tryGetNode() == null) shouldBe true
+
+            acu.classSymbol("Star").declaredClasses.map { it.simpleName } shouldBe listOf("StarBuilder")
+        }
+
+        doTest("Does not replace an existing nested class of the same name") {
+            val acu = parser.parse(code)
+            val shelf = acu.classSymbol("Shelf")
+            shelf.declaredClasses.map { it.simpleName } shouldBe listOf("Builder")
+            (shelf.declaredClasses.single().tryGetNode() != null) shouldBe true
+        }
+
+        doTest("Builder on a constructor or method belongs to the enclosing class") {
+            val acu = parser.parse(code)
+            val desk = acu.classSymbol("Desk")
+            // Method builders are named after the return type: Desk$BookBuilder, not Desk$DeskBuilder.
+            desk.declaredClasses.map { it.simpleName } shouldBe listOf("DeskBuilder", "CustomBuilder", "BookBuilder")
+            desk.declaredClasses[2].binaryName shouldBe "Desk\$BookBuilder"
+            acu.classSymbol("Lamp").declaredClasses.map { it.simpleName } shouldBe listOf("LampBuilder")
+            // '*' in builderClassName is the return type as well.
+            val bar = acu.classSymbol("Bar")
+            bar.declaredClasses.map { it.simpleName } shouldBe listOf("FooBuilder")
+            bar.declaredClasses[0].binaryName shouldBe "Bar\$FooBuilder"
+        }
+
+        doTest("Do nothing when lombok support is disabled") {
+            val acu = parser.disableLombok().parse(code)
+            acu.classSymbol("Book").declaredClasses.map { it.simpleName } shouldBe emptyList()
+            acu.classSymbol("Desk").declaredClasses.map { it.simpleName } shouldBe emptyList()
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation on a class") {
+        val code =
+            """
+            import lombok.Builder;
+
+            @Builder
+            public class Book {
+                private String title;
+                private int pages;
+                private final String isbn = "123";
+                private static int count;
+                @Builder.Default
+                private final String language = "en";
+
+                public static void main(String[] args) {
+                    Book b = Book.builder().title("Dune").pages(412).language("de").build();
+                }
+            }
+            """.trimIndent()
+
+        doTest("Creates the builder class and the builder method") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("main", "builder")
+
+                val builderMethod = classSymbol.declaredMethods.first { it.simpleName == "builder" }
+                Modifier.isStatic(builderMethod.modifiers) shouldBe true
+                Modifier.isPublic(builderMethod.modifiers) shouldBe true
+
+                val builderClass = classSymbol.getDeclaredClass("BookBuilder")!!
+                builderClass.binaryName shouldBe "Book\$BookBuilder"
+                builderClass.enclosingClass shouldBe classSymbol
+                Modifier.isStatic(builderClass.modifiers) shouldBe true
+                builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe
+                    setOf("title", "pages", "language", "build")
+
+                acu.methodCalls().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+                acu.varId("b") shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
+                acu.methodCalls().firstOrThrow().methodType.symbol.simpleName shouldBe "build"
+                acu.methodCalls().firstOrThrow() shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
+            }
+        }
+
+        doTest("Do nothing when lombok support is disabled") {
+            val acu = parser.disableLombok().parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("main")
+                classSymbol.declaredClasses shouldBe emptyList()
+            }
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation with custom names") {
+        val code =
+            """
+            import lombok.AccessLevel;
+            import lombok.Builder;
+
+            @Builder(builderClassName = "Maker", builderMethodName = "make", buildMethodName = "create",
+                     setterPrefix = "with", toBuilder = true, access = AccessLevel.PACKAGE)
+            public class Book {
+                private String title;
+
+                public static void main(String[] args) {
+                    Book b = Book.make().withTitle("Dune").create().toBuilder().create();
+                }
+            }
+            """.trimIndent()
+
+        doTest("Uses the names from the annotation") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("main", "make", "toBuilder")
+                val toBuilder = classSymbol.declaredMethods.first { it.simpleName == "toBuilder" }
+                Modifier.isStatic(toBuilder.modifiers) shouldBe false
+
+                val builderClass = classSymbol.getDeclaredClass("Maker")!!
+                Modifier.isPublic(builderClass.modifiers) shouldBe false
+                builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("withTitle", "create")
+
+                acu.methodCalls().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+                acu.varId("b") shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
+            }
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation with a handwritten builder class") {
+        val code =
+            """
+            import lombok.Builder;
+
+            @Builder
+            public class Book {
+                private String title;
+
+                public static class BookBuilder {
+                    public BookBuilder upperTitle(String title) {
+                        return title(title.toUpperCase());
+                    }
+                }
+
+                public static void main(String[] args) {
+                    Book b = Book.builder().upperTitle("Dune").build();
+                }
+            }
+            """.trimIndent()
+
+        doTest("Adds the missing methods to the handwritten builder class") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.declaredClasses.size shouldBe 1
+                val builderClass = classSymbol.getDeclaredClass("BookBuilder")!!
+                builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("upperTitle", "title", "build")
+
+                acu.methodCalls().crossFindBoundaries().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+
+                // the call from the handwritten method to the generated setter resolves
+                val titleCall = acu.firstMethodCall("title")
+                titleCall.overloadSelectionInfo.isFailed shouldBe false
+                titleCall.methodType.symbol.enclosingClass shouldBe builderClass
+                titleCall.typeMirror.symbol shouldBe builderClass
+                acu.varId("b") shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
+            }
+        }
+
+        doTest("Do nothing when lombok support is disabled") {
+            val acu = parser.disableLombok().parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                classSymbol.getDeclaredClass("BookBuilder")!!.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("upperTitle")
+
+                // without the generated setter, the call from the handwritten method cannot be resolved
+                val titleCall = acu.firstMethodCall("title")
+                titleCall.overloadSelectionInfo.isFailed shouldBe true
+                titleCall.overloadSelectionInfo.methodType.symbol.isUnresolved shouldBe true
+            }
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation without generated members") {
+        val code =
+            """
+            import lombok.Builder;
+
+            @Builder
+            class Box<T> {
+                private T value;
+            }
+
+            class Desk {
+                private String name;
+
+                @Builder
+                Desk(String name) {}
+
+                @Builder(builderClassName = "OfBuilder")
+                static Desk of(String name) { return new Desk(name); }
+            }
+
+            @Builder(builderClassName = "*Maker")
+            class Star {
+                private int n;
+
+                static Star one() {
+                    return Star.builder().n(1).build();
+                }
+            }
+            """.trimIndent()
+
+        fun ASTCompilationUnit.classSymbol(simpleName: String) =
+            typeDeclarations().filter { it.simpleName == simpleName }.firstOrThrow().symbol
+
+        doTest("Builders of generic classes, constructors and methods are empty") {
+            val acu = parser.parse(code)
+            val box = acu.classSymbol("Box")
+            box.declaredMethods shouldBe emptyList()
+            box.getDeclaredClass("BoxBuilder")!!.declaredMethods shouldBe emptyList()
+
+            val desk = acu.classSymbol("Desk")
+            desk.declaredMethods.map { it.simpleName } shouldBe listOf("of")
+            desk.declaredClasses.map { it.simpleName } shouldBe listOf("DeskBuilder", "OfBuilder")
+            desk.declaredClasses.forEach { it.declaredMethods shouldBe emptyList() }
+        }
+
+        doTest("Members are added to a builder class named with a wildcard") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val star = acu.classSymbol("Star")
+                val builderClass = star.getDeclaredClass("StarMaker")!!
+                builderClass.declaredMethods.map { it.simpleName } shouldBe listOf("n", "build")
+
+                acu.methodCalls().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+                acu.methodCalls().firstOrThrow() shouldHaveType star.typeSystem.declaration(star)
             }
         }
     }

@@ -17,6 +17,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTProperty;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserEnum;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class FieldNamingConventionsRule extends AbstractNamingConventionsRule {
     private static final Map<String, String> DESCRIPTOR_TO_DISPLAY_NAME = new HashMap<>();
@@ -52,8 +53,10 @@ public class FieldNamingConventionsRule extends AbstractNamingConventionsRule {
 
     @Override
     public Object visit(ASTField node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.ancestors(ASTProperty.class).first() != null) {
-            return data;
+            return null;
         }
 
         ASTModifierNode modifiers = node.getModifiers();
@@ -61,20 +64,20 @@ public class FieldNamingConventionsRule extends AbstractNamingConventionsRule {
 
         if (node.ancestors(ASTUserEnum.class).nonEmpty()) {
             // enums don't have a FieldDeclaration, so reportNode would be null
-            checkMatches(ENUM_CONSTANT_REGEX, node, data);
+            checkMatches(ENUM_CONSTANT_REGEX, node, ctx);
         } else if (modifiers == null) {
-            checkMatches(INSTANCE_REGEX, reportNode, data);
+            checkMatches(INSTANCE_REGEX, reportNode, ctx);
         } else if (modifiers.isFinal() && modifiers.isStatic()) {
-            checkMatches(CONSTANT_REGEX, reportNode, data);
+            checkMatches(CONSTANT_REGEX, reportNode, ctx);
         } else if (modifiers.isFinal()) {
-            checkMatches(FINAL_REGEX, reportNode, data);
+            checkMatches(FINAL_REGEX, reportNode, ctx);
         } else if (modifiers.isStatic()) {
-            checkMatches(STATIC_REGEX, reportNode, data);
+            checkMatches(STATIC_REGEX, reportNode, ctx);
         } else {
-            checkMatches(INSTANCE_REGEX, reportNode, data);
+            checkMatches(INSTANCE_REGEX, reportNode, ctx);
         }
 
-        return data;
+        return null;
     }
 
     private ASTFieldDeclaration getFieldDeclaration(ASTField field) {
