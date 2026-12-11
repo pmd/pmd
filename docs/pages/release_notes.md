@@ -89,6 +89,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito's then()
+    * [#5665](https://github.com/pmd/pmd/issues/5665): \[java] Example of GuardLogStatement is not applicable to Slf4j
     * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New rule: UseInstanceofPattern
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
