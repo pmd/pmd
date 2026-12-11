@@ -564,6 +564,8 @@ perform efficient map reads without blocking other threads.
                 <value>
 <![CDATA[
 //VariableDeclarator[VariableId[pmd-java:typeIsExactly('java.util.Map')] and *[2][self::ConstructorCall and not(pmd-java:typeIs('java.util.concurrent.ConcurrentMap'))]]
+|
+//AssignmentExpression[*[1][pmd-java:typeIsExactly('java.util.Map')] and *[2][self::ConstructorCall and not(pmd-java:typeIs('java.util.concurrent.ConcurrentMap'))]]
 ]]>
                 </value>
             </property>

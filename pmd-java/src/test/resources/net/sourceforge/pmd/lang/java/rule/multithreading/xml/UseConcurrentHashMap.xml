@@ -106,4 +106,28 @@ class ConcurrentMapKinds {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] UseConcurrentHashMap FN with assignment #3962</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>10,11,13</expected-linenumbers>
+        <code><![CDATA[
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+public class Foo {
+    private Map<String, String> field;
+
+    public void m() {
+        Map<String, String> m;
+        m = new HashMap<>();
+        field = new HashMap<>();
+        m = new ConcurrentHashMap<>();
+        this.field = new HashMap<>();
+        HashMap<String, String> h;
+        h = new HashMap<>();
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
