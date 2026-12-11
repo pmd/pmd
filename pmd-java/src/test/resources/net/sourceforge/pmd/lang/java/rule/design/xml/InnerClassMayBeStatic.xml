@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+        xmlns="http://pmd.sourceforge.net/rule-tests"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>simple violation</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    class B {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>references top-level instance field</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    int value;
+    class B {
+        int copy() {
+            return value;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>references top-level instance method</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    int value() {
+        return 42;
+    }
+    class B {
+        int copy() {
+            return value();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>already static</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    static class B {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ignore annotated inner class with ignoredAnnotations property</description>
+        <rule-property name="ignoredAnnotations">org.junit.jupiter.api.Nested</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.jupiter.api.Nested;
+
+class A {
+    @Nested
+    class B {
+    }
+}
+        ]]></code>
+    </test-code>
+</test-data>
