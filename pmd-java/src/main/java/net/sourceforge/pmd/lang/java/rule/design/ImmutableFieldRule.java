@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
@@ -48,7 +49,8 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
     private static final Function<Object, JavaNode> INTERESTING_ANCESTOR =
         NodeStream.asInstanceOf(ASTLambdaExpression.class,
                                 ASTTypeDeclaration.class,
-                                ASTConstructorDeclaration.class);
+                                ASTConstructorDeclaration.class,
+                                ASTInitializer.class);
 
     public ImmutableFieldRule() {
         super(ASTFieldDeclaration.class);
@@ -75,7 +77,7 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                         hasWrite = true;
 
                         JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
-                        if (!(enclosing instanceof ASTConstructorDeclaration)
+                        if (!isConstructorOrInstanceInitializer(enclosing)
                             || enclosing.getEnclosingType() != enclosingType) {
                             continue outer; // written-to outside ctor
                         }
@@ -97,6 +99,11 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
 
         }
         return null;
+    }
+
+    private static boolean isConstructorOrInstanceInitializer(JavaNode node) {
+        return node instanceof ASTConstructorDeclaration
+            || node instanceof ASTInitializer && !((ASTInitializer) node).isStatic();
     }
 
     private boolean defaultValueDoesNotReachEndOfCtor(DataflowResult dataflow, ASTVariableId varId) {
