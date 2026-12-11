@@ -6,22 +6,22 @@ author: Tom Copeland <tom@infoether.org>
 
 ## Open source products
 
-*   <a href="http://jbrugge.com/glean/index.html">Glean</a> - Aggregates PMD + numerous other source code feedback tools
+*   <a href="https://github.com/jbrugge/glean">Glean</a> - Aggregates PMD + numerous other source code feedback tools
 
 *   <a href="https://qalab.sourceforge.net/">QALab</a> - Aggregates PMD + Checkstyle + FindBugs and tracks problems over time
 
-*   <a href="http://xradar.sf.net">XRadar</a> - Using PMD, CPD, and lots of other projects to give measurements on
+*   <a href="https://xradar.sourceforge.net/">XRadar</a> - Using PMD, CPD, and lots of other projects to give measurements on
     standard software metrics such as package metrics and dependencies, code size and complexity, code duplications,
     coding violations and code-style violations.
 
 ## Commercial products
 
-*   <a href="http://www.vanwardtechnologies.com/products.php">Vanward Technology's Convergence [link broken]</a> -
-    a quality management dashboard for the Java platform.  Thanks to Vanward Technologies for their support of PMD
+*   Vanward Technology's <a href="https://web.archive.org/web/20070101184107/http://stelligent.com/content/pureCms.php?section=Misc&page=product-convergence">Quality Management Dashboard</a> -
+    a dashboard for the Java platform. Thanks to Vanward Technologies for their support of PMD
     by buying copies of <a href="https://pmdapplied.thomasleecopeland.com/">PMD Applied</a>!
 
-*   <a href="http://javacentral.compuware.com/products/optimaladvisor/">Compuware's OptimalAdvisor [link broken]</a>
-    <a href="http://www.componentsource.com/beasv/products/compuware-optimaladvisor/index.html">OptimalAdvisor from ComponentSource</a> -
+*   <a href="https://web.archive.org/web/20080512000955/http://frontline.compuware.com/javacentral/tools/26222.asp">Compuware's OptimalAdvisor</a>
+    -
     static code analysis and refactoring tool
 
 ## Books that mention PMD
