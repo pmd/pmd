@@ -28,9 +28,9 @@ Jekyll::Hooks.register :site, :after_init do |site|
 
         languages = {}
         categories = {}
-        Dir.glob('**/src/main/resources/category/*/*.xml', base: "#{sourceDir}/..").each {|file|
+        Dir.glob('**/src/main/resources/META-INF/pmd/category/*/*.xml', base: "#{sourceDir}/..").each {|file|
             mtime = File.stat("#{sourceDir}/../#{file}").mtime
-            %r<.+src/main/resources/category/([^/]+)/([^.]+)\.xml> =~ file
+            %r<.+src/main/resources/META-INF/pmd/category/([^/]+)/([^.]+)\.xml> =~ file
             languages[$1] = 1
             categories["#{$1}/#{$2}.md"] = mtime
         }
