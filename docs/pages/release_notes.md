@@ -48,6 +48,8 @@ This is a {{ site.pmd.release_type }} release.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
+*   The Java rule {% rule java/design/CognitiveComplexity %} now accepts `reportLevel=0`, so methods and constructors
+    with zero cognitive complexity can be included in reports. Negative thresholds are still rejected.
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
     The rule message now names the unsafe variable, e.g.
@@ -98,6 +100,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
+    * [#5917](https://github.com/pmd/pmd/issues/5917): \[java] Cognitive Complexity threshold cannot be set to 0
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23

@@ -275,4 +275,46 @@ public class ReproducerFor5084 {
 }
 ]]></code>
     </test-code>
+    <test-code>
+        <description>#5917: zero threshold reports all supported methods and constructors</description>
+        <rule-property name="reportLevel">0</rule-property>
+        <expected-problems>4</expected-problems>
+        <expected-messages>
+            <message>The constructor 'Example()' has a cognitive complexity of 0, current threshold is 0</message>
+            <message>The method 'straightLine()' has a cognitive complexity of 0, current threshold is 0</message>
+            <message>The method 'conditional(boolean)' has a cognitive complexity of 1, current threshold is 0</message>
+            <message>The method 'abstractMethod()' has a cognitive complexity of 0, current threshold is 0</message>
+        </expected-messages>
+        <code><![CDATA[
+abstract class Example {
+    Example() { }
+    int straightLine() { return 1; }
+    int conditional(boolean flag) {
+        if (flag) { return 1; }
+        return 0;
+    }
+    abstract void abstractMethod();
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5917: positive threshold still excludes zero-complexity declarations</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>The method 'conditional(boolean)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+abstract class Example {
+    Example() { }
+    int straightLine() { return 1; }
+    int conditional(boolean flag) {
+        if (flag) { return 1; }
+        return 0;
+    }
+    abstract void abstractMethod();
+}
+]]></code>
+    </test-code>
 </test-data>

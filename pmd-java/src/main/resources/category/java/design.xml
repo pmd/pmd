@@ -298,6 +298,8 @@ public class Foo {  //Should be final
 
             By default, this rule reports methods with a complexity of 15 or more. Reported methods should be broken down into less
             complex components.
+            Set `reportLevel` to `0` to report all methods and constructors, including those with a cognitive complexity
+            of zero. This also includes abstract methods, whose cognitive complexity is zero.
         ]]></description>
         <priority>3</priority>
         <example>
