@@ -269,4 +269,27 @@ public class Foo {
             }
             ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] AppendCharacterWithChar should consider constant type #3844</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>8,9</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    private static final String SEPARATOR = ",";
+
+    public void bar(StringBuffer sb, StringBuilder sb2, String s) {
+        final String a = "a";
+        final String ab = "ab";
+        String notFinal = "c";
+        sb.append(a);
+        sb2.append(a);
+        sb.append(ab);
+        sb.append(notFinal);
+        sb.append(s);
+        sb.append(SEPARATOR);
+        sb.insert(0, a);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
