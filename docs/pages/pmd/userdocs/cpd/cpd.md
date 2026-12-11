@@ -285,6 +285,7 @@ See [CPD Capable Languages](tag_CpdCapableLanguage.html) for the full list of su
 * csv_with_linecount_per_file
 * vs
 * markdown
+* sarif
 
 For details, see [CPD Report Formats](pmd_userdocs_cpd_report_formats.html).
 

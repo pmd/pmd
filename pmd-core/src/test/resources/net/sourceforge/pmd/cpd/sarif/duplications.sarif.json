@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CPD",
+          "version": "###VERSION###",
+          "informationUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+          "rules": [
+            {
+              "id": "DuplicatedCode",
+              "name": "DuplicatedCode",
+              "shortDescription": {
+                "text": "Duplicated code"
+              },
+              "fullDescription": {
+                "text": "Duplicated code detected by the Copy/Paste Detector (CPD)."
+              },
+              "helpUri": "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html",
+              "help": {
+                "text": "Duplicated code detected by the Copy/Paste Detector (CPD)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DuplicatedCode",
+          "ruleIndex": 0,
+          "message": {
+            "text": "Found a 6 line (75 tokens) duplication. Duplicated at [src/Bar \\[1\\].java:73](1), [src/Foo.java:10](2)."
+          },
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Foo.java"
+                },
+                "region": {
+                  "startLine": 48,
+                  "startColumn": 5,
+                  "endLine": 53,
+                  "endColumn": 20
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Bar%20%5B1%5D.java"
+                },
+                "region": {
+                  "startLine": 73,
+                  "startColumn": 1,
+                  "endLine": 78,
+                  "endColumn": 16
+                }
+              }
+            },
+            {
+              "id": 2,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Foo.java"
+                },
+                "region": {
+                  "startLine": 10,
+                  "startColumn": 1,
+                  "endLine": 15,
+                  "endColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "DuplicatedCode",
+          "ruleIndex": 0,
+          "message": {
+            "text": "Found a 3 line (20 tokens) duplication. Duplicated at [src/Bar \\[1\\].java:30](1)."
+          },
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Bar%20%5B1%5D.java"
+                },
+                "region": {
+                  "startLine": 20,
+                  "startColumn": 1,
+                  "endLine": 22,
+                  "endColumn": 1
+                }
+              }
+            }
+          ],
+          "relatedLocations": [
+            {
+              "id": 1,
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Bar%20%5B1%5D.java"
+                },
+                "region": {
+                  "startLine": 30,
+                  "startColumn": 1,
+                  "endLine": 32,
+                  "endColumn": 1
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": []
+        }
+      ]
+    }
+  ]
+}
