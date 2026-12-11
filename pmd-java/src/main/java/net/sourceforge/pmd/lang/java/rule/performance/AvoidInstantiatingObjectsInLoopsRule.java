@@ -52,7 +52,7 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
 
         if (notAThrowStatement(node)
                 && notAReturnStatement(node)
-                && notBreakFollowing(node)
+                && notLoopExitFollowing(node)
                 && notArrayAssignment(node)
                 && notCollectionAccess(node)) {
             ctx.addViolation(node);
@@ -79,9 +79,17 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
             .isEmpty();
     }
 
-    private boolean notBreakFollowing(JavaNode node) {
+    private boolean notLoopExitFollowing(JavaNode node) {
         JavaNode statement = node.ancestors().filter(n -> n.getParent() instanceof ASTBlock).first();
-        return statement == null || !(statement.getNextSibling() instanceof ASTBreakStatement);
+        ASTLoopStatement loop = node.ancestors(ASTLoopStatement.class).first();
+        if (statement == null || loop == null || statement.ancestors().none(n -> n == loop)) {
+            return true;
+        }
+        // the object is created at most once if the block leaves the loop after it
+        return statement.asStream().followingSiblings()
+            .none(n -> n instanceof ASTBreakStatement
+                || n instanceof ASTReturnStatement
+                || n instanceof ASTThrowStatement);
     }
 
     /**

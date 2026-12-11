@@ -433,4 +433,62 @@ public class AvoidInstantiatingArraysInLoops {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] AvoidInstantiatingObjectsInLoops: Instantiation and then Loop Exit #3832</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void bar() throws Throwable {
+        Throwable info;
+        while (true) {
+            try {
+                // nothing to do
+            } catch (Throwable caught) {
+                info = new Throwable();
+                caught.addSuppressed(info);
+                throw caught;
+            }
+        }
+    }
+
+    Object baz(Iterable<String> names) {
+        for (String name : names) {
+            if (name.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                sb.append(name);
+                return sb;
+            }
+        }
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3832 a loop exit after the loop does not count</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,13</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    Object bar(Iterable<String> names) {
+        Object last = null;
+        for (String name : names)
+            last = new StringBuilder(name);
+        return last;
+    }
+
+    Object baz(Iterable<String> names) {
+        Object last = null;
+        for (String name : names) {
+            if (name.isEmpty()) {
+                last = new StringBuilder(name);
+                continue;
+            }
+        }
+        return last;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
