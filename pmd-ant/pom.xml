@@ -9,6 +9,10 @@
         <groupId>net.sourceforge.pmd</groupId>
         <version>7.31.0-SNAPSHOT</version>
     </parent>
+
+    <properties>
+        <pmd.module.name>net.sourceforge.pmd.ant</pmd.module.name>
+    </properties>
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>pmd-ant</artifactId>

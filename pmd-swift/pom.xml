@@ -12,6 +12,7 @@
     </parent>
 
     <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.swift</pmd.module.name>
         <antlr4.visitor>true</antlr4.visitor>
     </properties>
 

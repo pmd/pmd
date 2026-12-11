@@ -11,6 +11,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.python</pmd.module.name>
+    </properties>
+
     <build>
         <plugins>
             <plugin>

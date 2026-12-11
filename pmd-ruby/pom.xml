@@ -11,6 +11,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.ruby</pmd.module.name>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>net.sourceforge.pmd</groupId>

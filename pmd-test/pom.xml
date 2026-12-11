@@ -12,6 +12,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <properties>
+        <pmd.module.name>net.sourceforge.pmd.test</pmd.module.name>
+    </properties>
+
     <build>
         <plugins>
             <plugin>

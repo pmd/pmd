@@ -12,6 +12,7 @@
     </parent>
 
     <properties>
+        <pmd.module.name>net.sourceforge.pmd.core</pmd.module.name>
         <!-- default values for the properties provided by git-commit-id-maven-plugin -->
         <git.commit.id>unknown</git.commit.id>
         <git.commit.time>unknown</git.commit.time>
