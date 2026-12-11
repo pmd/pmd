@@ -3,16 +3,22 @@
 rem main script
 rem make all variables local to not add new global environment variables to the current cmd session
 SETLOCAL
-rem Use delayed expansion, required e.g. within IF blocks
-SETLOCAL EnableDelayedExpansion
 rem use unicode codepage to properly support UTF-8
 chcp 65001>nul
 
-SET "APPNAME=%1"
+rem Determine PMD_HOME and the java properties before delayed expansion is enabled.
+rem With delayed expansion, an exclamation mark in a value inserted via a percent variable
+rem or a FOR variable would be removed.
+SET "APPNAME=%~1"
 CALL :check_java
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
-
+CALL :determine_java_version
 CALL :set_pmd_home_dir
+
+rem Use delayed expansion, required e.g. within IF blocks.
+rem From here on, paths are only used via delayed expansion, so that an exclamation mark is preserved.
+SETLOCAL EnableDelayedExpansion
+
 CALL :set_lib_dir
 CALL :check_lib_dir
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
@@ -20,12 +26,14 @@ CALL :set_conf_dir
 CALL :check_conf_dir
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
 
-CALL :determine_java_version
 CALL :add_pmd_classpath
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
 CALL :add_openjfx_classpath
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
 CALL :determine_additional_java_opts
+
+rem no delayed expansion from here on, so that exclamation marks in paths and arguments are preserved
+SETLOCAL DisableDelayedExpansion
 
 java ^
   %PMD_JAVA_OPTS% %PMD_ADDITIONAL_JAVA_OPTS% ^
@@ -41,42 +49,38 @@ EXIT /B %ERRORLEVEL%
 :check_java
 rem check whether java is available at all
 java -version > nul 2>&1 || (
-  echo No java executable found in PATH
+  echo No java executable found in PATH 1>&2
   EXIT /B 2
 )
 EXIT /B
 
 :set_pmd_home_dir
-SET "PMD_HOME=%~dp0.."
+rem Note: this is called before delayed expansion is enabled
+rem normalize the path, e.g. remove "bin\.."
+FOR %%i IN ("%~dp0..") DO SET "PMD_HOME=%%~fi"
 EXIT /B
 
 :set_lib_dir
-SET "LIB_DIR=%PMD_HOME%/lib"
+SET "LIB_DIR=!PMD_HOME!/lib"
 EXIT /B
 
+rem Note: delayed expansion is also required for the error messages within IF blocks,
+rem so that a closing parenthesis in the path doesn't end the block.
 :check_lib_dir
-IF NOT EXIST "%LIB_DIR%" (
-  echo The jar directory [%LIB_DIR%] does not exist
+IF NOT EXIST "!LIB_DIR!" (
+  echo The jar directory [!LIB_DIR!] does not exist 1>&2
   EXIT /B 2
 )
 EXIT /B
 
 :set_conf_dir
-SET "CONF_DIR=%PMD_HOME%/conf"
+SET "CONF_DIR=!PMD_HOME!/conf"
 EXIT /B
 
 :check_conf_dir
-IF NOT EXIST "%CONF_DIR%" (
-  echo The configuration directory [%CONF_DIR%] does not exist
+IF NOT EXIST "!CONF_DIR!" (
+  echo The configuration directory [!CONF_DIR!] does not exist 1>&2
   EXIT /B 2
-)
-EXIT /B
-
-:append_classpath
-IF DEFINED CLASSPATH (
-  SET "CLASSPATH=%CLASSPATH%;%~1"
-) ELSE (
-  SET "CLASSPATH=%~1"
 )
 EXIT /B
 
@@ -86,9 +90,11 @@ rem sets the java_version_update variable. This is the update release counter: e
 
 set java_version_prop=
 set java_home_property=
-FOR /F tokens^=1^,3^  %%j IN ('java -XshowSettings:properties 2^>^&1') DO (
-    IF "%%j" == "java.version" set java_version_prop=%%k
-    IF "%%j" == "java.home" set java_home_property=%%k
+rem Note: this is called before delayed expansion is enabled
+rem the third token is the complete rest of the line, so that java.home may contain spaces
+FOR /F "tokens=1,2,*"  %%j IN ('java -XshowSettings:properties 2^>^&1') DO (
+    IF "%%j" == "java.version" set java_version_prop=%%l
+    IF "%%j" == "java.home" set java_home_property=%%l
 )
 
 set java_version_feature=
@@ -115,19 +121,26 @@ IF EXIST "%java_home_property%/jre/lib/javafx.properties" (
 EXIT /B
 
 :add_pmd_classpath
-CALL :append_classpath "%CONF_DIR%;%LIB_DIR%/*"
+rem Note: uses delayed expansion and no "CALL :label" with paths as arguments, so that
+rem special characters in CLASSPATH and PMD_HOME like percent, caret, ampersand or
+rem exclamation mark are preserved.
+IF DEFINED CLASSPATH (
+  SET "CLASSPATH=!CLASSPATH!;!CONF_DIR!;!LIB_DIR!/*"
+) ELSE (
+  SET "CLASSPATH=!CONF_DIR!;!LIB_DIR!/*"
+)
 
-IF [%APPNAME%] == [designer] (
+IF "!APPNAME!" == "designer" (
   IF %java_version_feature% EQU 8 (
-    CALL :append_classpath "%LIB_DIR%/controlsfx-8/*"
+    SET "CLASSPATH=!CLASSPATH!;!LIB_DIR!/controlsfx-8/*"
   ) ELSE (
     IF %java_version_feature% GEQ 11 (
-      CALL :append_classpath "%LIB_DIR%/controlsfx-11/*"
+      SET "CLASSPATH=!CLASSPATH!;!LIB_DIR!/controlsfx-11/*"
     ) ELSE (
-      echo.
-      echo    The Designer requires Java 8 or 11+. Java 9 and 10 are not supported.
-      echo    See https://docs.pmd-code.org/latest/pmd_userdocs_extending_designer_reference.html#installing-running-updating
-      echo    for instructions.
+      echo. 1>&2
+      echo    The Designer requires Java 8 or 11+. Java 9 and 10 are not supported. 1>&2
+      echo    See https://docs.pmd-code.org/latest/pmd_userdocs_extending_designer_reference.html#installing-running-updating 1>&2
+      echo    for instructions. 1>&2
       EXIT /B 2
     )
   )
@@ -136,7 +149,7 @@ EXIT /B
 
 :add_openjfx_classpath
 SET "PMD_OPENJFX_MODULE_PATH="
-IF [%APPNAME%] == [designer] (
+IF "!APPNAME!" == "designer" (
   IF %java_has_javafx% EQU 1 (
     rem No additional options needed as JavaFX is bundled.
     rem We are running either an old Oracle Java < 8u451 or an OpenJDK 8 Build from Azul/Bellsoft which
@@ -146,39 +159,41 @@ IF [%APPNAME%] == [designer] (
 
     IF %java_version_feature% EQU 8 (
       IF %java_version_update% GEQ 451 (
-        echo.
-        echo    JavaFX has been removed from Oracle Java 8 since Java 8u451.
-        echo    See https://www.oracle.com/javase/javafx.
-        echo    Use Java 11 or later with OpenJFX separately from https://openjfx.io/.
-        echo    Alternatively use an OpenJDK build from Azul with JavaFX bundled ^(JDK FX^)
-        echo    or from Bellsoft with JavaFX bundled ^(Full JDK^).
+        echo. 1>&2
+        echo    JavaFX has been removed from Oracle Java 8 since Java 8u451. 1>&2
+        echo    See https://www.oracle.com/javase/javafx. 1>&2
+        echo    Use Java 11 or later with OpenJFX separately from https://openjfx.io/. 1>&2
+        echo    Alternatively use an OpenJDK build from Azul with JavaFX bundled ^(JDK FX^) 1>&2
+        echo    or from Bellsoft with JavaFX bundled ^(Full JDK^). 1>&2
         EXIT /B 2
       )
     )
 
     IF %java_version_feature% LSS 11 (
-      echo.
-      echo    For OpenJFX at least Java 11 is required. Newer OpenJFX version
-      echo    might require newer Java versions.
+      echo. 1>&2
+      echo    For OpenJFX at least Java 11 is required. Newer OpenJFX version 1>&2
+      echo    might require newer Java versions. 1>&2
       EXIT /B 2
     )
 
     rem openjfx is required for any openjdk builds which don't include JavaFX
     IF NOT DEFINED JAVAFX_HOME (
-      echo    The environment variable JAVAFX_HOME is missing.
-      echo    See https://docs.pmd-code.org/latest/pmd_userdocs_extending_designer_reference.html#installing-running-updating
-      echo    for instructions.
+      echo    The environment variable JAVAFX_HOME is missing. 1>&2
+      echo    See https://docs.pmd-code.org/latest/pmd_userdocs_extending_designer_reference.html#installing-running-updating 1>&2
+      echo    for instructions. 1>&2
       EXIT /B 2
     )
 
-    SET "PMD_OPENJFX_MODULE_PATH=--module-path "%JAVAFX_HOME%/lib" --add-modules javafx.controls,javafx.fxml"
+    rem uses delayed expansion, so that special characters in JAVAFX_HOME like
+    rem parentheses, ampersand or exclamation mark are preserved
+    SET "PMD_OPENJFX_MODULE_PATH=--module-path "!JAVAFX_HOME!/lib" --add-modules javafx.controls,javafx.fxml"
   )
 )
 EXIT /B
 
 :determine_additional_java_opts
 SET "PMD_ADDITIONAL_JAVA_OPTS="
-IF [%APPNAME%] == [designer] (
+IF "!APPNAME!" == "designer" (
   IF %java_version_feature% GEQ 9 (
     rem Since Java 9, Java uses the module system. If JavaFX is bundled, this is also
     rem included as modules. PMD however is run on the classpath and will run as the
@@ -220,7 +235,7 @@ IF %java_version_feature% GEQ 9 (
     SET "PMD_ADDITIONAL_JAVA_OPTS=!PMD_ADDITIONAL_JAVA_OPTS! --illegal-access=warn"
   )
 )
-IF [%APPNAME%] == [designer] (
+IF "!APPNAME!" == "designer" (
   IF %java_version_feature% GEQ 24 (
     rem Allow native access to javafx.graphics
     SET "PMD_ADDITIONAL_JAVA_OPTS=!PMD_ADDITIONAL_JAVA_OPTS! --enable-native-access=javafx.graphics"
