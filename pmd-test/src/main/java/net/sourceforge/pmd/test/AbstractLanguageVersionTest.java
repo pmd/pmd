@@ -21,6 +21,7 @@ import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.lang.LanguageVersion;
 import net.sourceforge.pmd.lang.rule.RuleSet;
 import net.sourceforge.pmd.lang.rule.RuleSetLoader;
+import net.sourceforge.pmd.util.internal.ResourceLoader;
 
 /**
  * Base test class for {@link LanguageVersion} implementations. <br>
@@ -144,10 +145,10 @@ public abstract class AbstractLanguageVersionTest {
         }
 
         Properties props = new Properties();
-        String rulesetsProperties = "/category/" + testDescriptor.getSimpleTerseName() + "/categories.properties";
-        try (InputStream inputStream = getClass().getResourceAsStream(rulesetsProperties)) {
+        String rulesetsProperties = "category/" + testDescriptor.getSimpleTerseName() + "/categories.properties";
+        try (InputStream inputStream = loadResourceAsStream(rulesetsProperties)) {
             if (inputStream == null) {
-                throw new IOException();
+                throw new IOException("Resource not found: " + rulesetsProperties);
             }
             props.load(inputStream);
         }
@@ -169,8 +170,8 @@ public abstract class AbstractLanguageVersionTest {
         }
 
         Properties props = new Properties();
-        String rulesetsProperties = "/rulesets/" + testDescriptor.getSimpleTerseName() + "/rulesets.properties";
-        InputStream inputStream = getClass().getResourceAsStream(rulesetsProperties);
+        String rulesetsProperties = "rulesets/" + testDescriptor.getSimpleTerseName() + "/rulesets.properties";
+        InputStream inputStream = loadResourceAsStream(rulesetsProperties);
         if (inputStream != null) {
             // rulesets.properties file exists
             try (InputStream in = inputStream) {
@@ -178,6 +179,11 @@ public abstract class AbstractLanguageVersionTest {
             }
             assertRulesetsAndCategoriesProperties(props);
         }
+    }
+
+    private InputStream loadResourceAsStream(String name) throws IOException {
+        // resolves PMD's own rulesets under META-INF/pmd/ as well
+        return new ResourceLoader(getClass().getClassLoader()).loadClassPathResourceAsStream(name);
     }
 
     @ParameterizedTest

@@ -155,6 +155,23 @@ This is a {{ site.pmd.release_type }} release.
       or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
       {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
 
+#### Other API changes
+* core
+    * The built-in rulesets and categories have moved inside the jar files from `category/<lang>/*.xml`
+      and `rulesets/<lang>/*.xml` to `META-INF/pmd/category/<lang>/*.xml` and `META-INF/pmd/rulesets/<lang>/*.xml`.
+      This prepares PMD for the Java Module System: resources under `META-INF` are not encapsulated
+      by named modules, so the language modules won't need to open their ruleset directories (e.g. `opens category.java;`)
+      once they become named modules.
+
+      Ruleset references don't change: `category/java/bestpractices.xml`, `rulesets/java/quickstart.xml`
+      or `category/java/bestpractices.xml/UnusedPrivateField` still work, both on the command line and in
+      custom rulesets. If a resource isn't found under its given name, PMD also looks under `META-INF/pmd/`.
+
+      You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+      `getResourceAsStream("category/java/categories.properties")`) instead of using
+      {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
+      (`.../src/main/resources/category/...`).
+
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
 

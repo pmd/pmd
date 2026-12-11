@@ -97,8 +97,8 @@ The release type could be one of "bugfix" (e.g. 7.15.x), "minor" (7.x.0), or "ma
 The release notes usually mention any new rules that have been added since the last release.
 
 Add the new rules as comments to the quickstart rulesets:
-* `pmd-apex/src/main/resources/rulesets/apex/quickstart.xml`
-* `pmd-java/src/main/resources/rulesets/java/quickstart.xml`
+* `pmd-apex/src/main/resources/META-INF/pmd/rulesets/apex/quickstart.xml`
+* `pmd-java/src/main/resources/META-INF/pmd/rulesets/java/quickstart.xml`
 
 The designer lives at [pmd/pmd-designer](https://github.com/pmd/pmd-designer).
 Update property `pmd-designer.version` in **pom.xml** to reference a possible new version.
