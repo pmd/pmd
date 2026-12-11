@@ -22,7 +22,7 @@ Status column:
 * 🔴 = Doesn't support PMD 7 or the latest release is older than 12 months, indicating that this plugin is not actively maintained anymore.
 
 | IDE                                                                                              | Plugin Name / Marketplace Link                                                                                   | Status | Homepage                                                  | Source Code                                                                                         | More Info                                   |
-|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|:-------|-----------------------------------------------------------|-----------------------------------------------------------------------------------------------------|---------------------------------------------|
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|:-------|------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
 | [Apache NetBeans](https://netbeans.apache.org/index.html)                                        | SQE - Software Quality Environment                                                                               | 🔴     | [sqe-team](https://sqe-team.github.io/)                   | [github: sqe-team/sqe](https://github.com/sqe-team/sqe)                                             |                                             | 
 | [Apache NetBeans](https://netbeans.apache.org/index.html)                                        | EasyPmd                                                                                                          | 🔴     |                                                           | [github: giancosta86/EasyPmd](https://github.com/giancosta86/EasyPmd)                               |                                             | 
 | [BlueJ](https://bluej.org/)                                                                      | pmd-bluej                                                                                                        | 🔴     |                                                           | [github: pmd/bluej](https://github.com/pmd/pmd-bluej)                                               | [↓ see below](#bluej)                       |
@@ -30,7 +30,7 @@ Status column:
 | [Eclipse IDE](https://eclipseide.org/)                                                           | [pmd-eclipse-plugin](https://marketplace.eclipse.org/content/pmd-eclipse-plugin)                                 | 🟢     |                                                           | [github: pmd/pmd-eclipse-plugin](https://github.com/pmd/pmd-eclipse-plugin)                         | [↓ see below](#pmd-eclipse-plugin)          |
 | [Eclipse IDE](https://eclipseide.org/)                                                           | qa-eclipse-plugin                                                                                                | 🔴     |                                                           | [github: ChristianWulf/qa-eclipse-plugin](https://github.com/ChristianWulf/qa-eclipse-plugin)       |                                             |
 | [Emacs](https://www.gnu.org/software/emacs/)                                                     | pmd-emacs                                                                                                        | 🔴     |                                                           | [github: pmd/pmd-emacs](https://github.com/pmd/pmd-emacs/)                                          |                                             |
-| [Emacs](https://www.gnu.org/software/emacs/)                                                     | emacs-pmd                                                                                                        | 🔴     | [emacs-pmd](http://yrk.nfshost.com/projects/emacs-pmd/)   | [yrk.nfshost.com/projects/emacs-pmd/](http://yrk.nfshost.com/projects/emacs-pmd/)                   | [↓ see below](#emacs)                       |
+| [Emacs](https://www.gnu.org/software/emacs/)                                                     | emacs-pmd                                                                                                        | 🔴     | [emacs-pmd](https://web.archive.org/web/20250125070325/http://yrk.nfshost.com/projects/emacs-pmd/)   | [yrk.nfshost.com/projects/emacs-pmd/](https://web.archive.org/web/20250125070325/http://yrk.nfshost.com/projects/emacs-pmd/)                   | [↓ see below](#emacs)                       |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/)                                                 | [PMD X](https://plugins.jetbrains.com/plugin/28935-pmd-x)                                                        | 🟢     |                                                           | [github: xdev-software/intellij-plugin-pmd](https://github.com/xdev-software/intellij-plugin-pmd)   |                                             |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/)                                                 | [PMD](https://plugins.jetbrains.com/plugin/1137-pmd)                                                             | 🟢     |                                                           | [github: amitdev/PMD-Intellij](https://github.com/amitdev/PMD-Intellij)                             |                                             |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/)                                                 | [QAPlug - PMD](https://plugins.jetbrains.com/plugin/4596-qaplug--pmd)                                            | 🔴     | [QA Plug – quality assurance plugin](https://qaplug.com/) |                                                                                                     | [↓ see below](#intellij-idea---qaplug)      |
@@ -119,12 +119,12 @@ away every time I fix something in the code window.
 
 ### IntelliJ IDEA - QAPlug
 
-QAPlug is an Intellij IDEA plugin to manage code quality.  It integrates no less than Checkstyle, FindBugs, and PMD.
+QAPlug is an IntelliJ IDEA plugin to manage code quality.  It integrates no less than Checkstyle, FindBugs, and PMD.
 
 The plugin is available at <https://qaplug.com/>.
 
-Also available at the JetBrains site, [QAPlug-PMD](http://plugins.jetbrains.com/idea/plugin/4596-qaplug--pmd)
-and [QAPlug](http://plugins.jetbrains.com/idea/plugin/4594-qaplug).
+Also available at the JetBrains site, [QAPlug-PMD](https://plugins.jetbrains.com/idea/plugin/4596-qaplug--pmd)
+and [QAPlug](https://plugins.jetbrains.com/idea/plugin/4594-qaplug).
 
 ### JDeveloper
 
@@ -135,7 +135,7 @@ To install the PMD plugin for JDeveloper:
     *   JDeveloper 10.1.3:
         *   Press "Add" to add a new update center
         *   Name: PMD Update Center
-        *   Location: <http://pmd.sourceforge.net/center.xml>
+        *   Location: <https://pmd.sourceforge.net/center.xml>
         *   Select Update Center: PMD Update Center
     *   JDeveloper 11 upwards: Select Update Center: Open Source and Partner Extensions
     *   Press Next and select the actual PMD Plugin and install it
@@ -324,4 +324,4 @@ To run PMD on a project, just pick pmd from the Tools menu.
 That's a plugin for an old version of Bea WebLogic Workshop 8.1.x (which is now available from Oracle).
 The new versions are based on Eclipse and don't require this plugin anymore.
 
-Please see [the WebLogic Workshop plugin project home page](http://pmdwlw.sf.net/) for more information.
+Please see [the WebLogic Workshop plugin project home page](https://pmdwlw.sourceforge.net/) for more information.

@@ -1001,8 +1001,8 @@ See also the references:
 
 *   Andrew Hunt, David Thomas, and Ward Cunningham. The Pragmatic Programmer. From Journeyman to Master. Addison-Wesley Longman, Amsterdam, October 1999.;
 *   K.J. Lieberherr and I.M. Holland. Assuring good style for object-oriented programs. Software, IEEE, 6(5):38–48, 1989.;
-*   &lt;http://www.ccs.neu.edu/home/lieber/LoD.html>
-*   &lt;http://en.wikipedia.org/wiki/Law_of_Demeter>
+*   &lt;https://www.ccs.neu.edu/home/lieber/LoD.html>
+*   &lt;https://en.wikipedia.org/wiki/Law_of_Demeter>
         </description>
         <priority>3</priority>
         <example>

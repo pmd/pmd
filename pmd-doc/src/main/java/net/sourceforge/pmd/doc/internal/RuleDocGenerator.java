@@ -116,7 +116,7 @@ public class RuleDocGenerator {
         Files.walkFileTree(directory, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                if (file.toString().endsWith("scala.md")) {
+                if (file.toString().endsWith("scala.md") || file.toString().endsWith("wsdl.md")) {
                     // don't delete scala.md, since we don't have any rules yet...
                     return FileVisitResult.CONTINUE;
                 }

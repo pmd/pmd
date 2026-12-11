@@ -1602,7 +1602,7 @@ According to the book [PMD Applied](https://pmdapplied.thomasleecopeland.com/) t
 *   Andreas Ehn - Reported bug with Java 1.5 generics parsing
 *   Eric Olander - SingularField, SimplifyConditional fix, UseStringBufferForStringAppends, CollapsibleIfStatements,
     AvoidInstanceofChecksInCatchClause, AssignmentToNonFinalStatic rule, nice patch for DFAPanel cleanup, AvoidProtectedFieldInFinalClass, ImmutableFieldRule, noticed missing image in Postfix nodes
-*   [Tomas Gustavsson](http://sourceforge.net/users/anatom/) - reported pmd-web breakage
+*   [Tomas Gustavsson](https://sourceforge.net/users/anatom/) - reported pmd-web breakage
 *   Payal Subhash - Tweaks to CSVRenderer
 *   Christophe Mourette - Reported JDK 1.3 problem with XMLRenderer
 *   Alex Givant - caught documentation bug
@@ -1672,7 +1672,7 @@ According to the book [PMD Applied](https://pmdapplied.thomasleecopeland.com/) t
     derived from [JUnit-Addons](http://junit-addons.sf.net/), evangelism :-)
 *   Ken Foskey - noticed bad link
 *   [Stephan Janssen](http://www.bejug.org/confluenceBeJUG/display/BeJUG/Stephan+Janssen) -
-    promoted PMD for [JJGuidelines](http://web.archive.org/web/20070701124257/https://jjguidelines.dev.java.net/)
+    promoted PMD for [JJGuidelines](https://web.archive.org/web/20070701124257/https://jjguidelines.dev.java.net/)
 *   Ron Sidi - bug reports
 *   David Koontz - suggestions for tweaking PMD command line options
 *   Jeff Epstein - TextPad integration and tests
@@ -1808,9 +1808,9 @@ According to the book [PMD Applied](https://pmdapplied.thomasleecopeland.com/) t
         </td>
     </tr>
     <tr>
-        <td><center><img src="http://sourceforge.net/sflogo.php?group_id=56262"/></center></td>
+        <td><center><img src="https://sourceforge.net/sflogo.php?group_id=56262"/></center></td>
         <td>
-            <a href="http://sourceforge.net/">SourceForge</a> for providing hosting services for PMD.
+            <a href="https://sourceforge.net/">SourceForge</a> for providing hosting services for PMD.
         </td>
     </tr>
     <tr>

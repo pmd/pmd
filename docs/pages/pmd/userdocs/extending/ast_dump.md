@@ -85,7 +85,7 @@ $ xmlstarlet select -t -c "//VariableId[@VariableName='a']" Foo.xml
 <VariableId Abstract="false" ArrayType="false" EffectiveVisibility="package" EnumConstant="false" ExceptionBlockParameter="false" Field="true" Final="false" ForLoopVariable="false" ForeachVariable="false" FormalParameter="false" Image="a" LambdaParameter="false" LocalVariable="false" Name="a" Native="false" PackagePrivate="true" PatternBinding="false" Private="false" Protected="false" Public="false" RecordComponent="false" ResourceDeclaration="false" Static="false" Strictfp="false" Synchronized="false" SyntacticallyAbstract="false" SyntacticallyFinal="false" SyntacticallyPublic="false" SyntacticallyStatic="false" Transient="false" TypeInferred="false" VariableName="a" Visibility="package" Volatile="false"/>
 ```
 
-This example uses [xmlstarlet](http://xmlstar.sourceforge.net/) to query the xml document for any variables/fields
+This example uses [xmlstarlet](https://xmlstar.sourceforge.net/) to query the xml document for any variables/fields
 with the name "a".
 
 

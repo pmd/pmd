@@ -14,7 +14,7 @@
 {% assign option_id = include.options | split: ',' | first | replace_first: '-', '' | prepend: {{ table_id }} | url_encode %}
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="{{ option_id }}"><code>{{ include.options | split: ',' | mappend: arg | join: "</code><br/><code>" }}</code></a></td>
+    <td><span id="{{ option_id }}"><code>{{ include.options | split: ',' | mappend: arg | join: "</code><br/><code>" }}</code></span></td>
     <td>{{ required_label }}{{ include.description | render_markdown }}</td>
     <td><code>{{ include.default }}</code></td>
     <td>{{ include.languages }}</td>

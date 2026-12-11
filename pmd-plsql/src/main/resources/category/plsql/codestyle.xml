@@ -22,7 +22,7 @@ It reports only the first occurrence per file.
 Using tab characters for indentation is not recommended, since this requires that every developer
 uses the same tab with in their editor.
 
-This rule is the PMD equivalent of checkstyle's [FileTabCharacter](http://checkstyle.sourceforge.net/config_whitespace.html#FileTabCharacter) check.
+This rule is the PMD equivalent of checkstyle's [FileTabCharacter](https://checkstyle.sourceforge.io/checks/whitespace/filetabcharacter.html) check.
         </description>
         <priority>3</priority>
     </rule>
@@ -162,7 +162,7 @@ END;
         <description>
 This rule checks for long lines. Please note that comments are not ignored.
 
-This rule is the PMD equivalent of checkstyle's [LineLength](http://checkstyle.sourceforge.net/config_sizes.html#LineLength) check.
+This rule is the PMD equivalent of checkstyle's [LineLength](https://checkstyle.sourceforge.io/checks/sizes/linelength.html) check.
         </description>
         <priority>3</priority>
     </rule>
