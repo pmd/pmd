@@ -117,6 +117,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
+* plsql
+    * [#5291](https://github.com/pmd/pmd/issues/5291): \[plsql] Parse exception with db-link reference
 
 ### 🚨️ API Changes
 #### Experimental API
