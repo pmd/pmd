@@ -59,18 +59,24 @@ public class InnerClassMayBeStaticRule extends AbstractJavaRulechainRule {
             return false;
         }
 
-        return node.descendants(ASTVariableAccess.class).any(access -> isTopLevelInstanceField(access, topLevelType))
-            || node.descendants(ASTMethodCall.class).any(call -> isTopLevelInstanceMethodCall(call, topLevelType))
-            || node.descendants(ASTMethodReference.class).any(ref -> isTopLevelQualifiedOuterMethodRef(ref, topLevelType))
-            || node.descendants(ASTThisExpression.class).any(thisExpr -> hasTopLevelQualifier(thisExpr.getQualifier(), topLevelType))
-            || node.descendants(ASTSuperExpression.class).any(superExpr -> hasTopLevelQualifier(superExpr.getQualifier(), topLevelType));
+        return node.descendants(ASTVariableAccess.class).crossFindBoundaries()
+                   .any(access -> isTopLevelInstanceField(access, topLevelType))
+            || node.descendants(ASTMethodCall.class).crossFindBoundaries()
+                   .any(call -> isTopLevelInstanceMethodCall(call, topLevelType))
+            || node.descendants(ASTMethodReference.class).crossFindBoundaries()
+                   .any(ref -> isTopLevelQualifiedOuterMethodRef(ref, topLevelType))
+            || node.descendants(ASTThisExpression.class).crossFindBoundaries()
+                   .any(thisExpr -> hasTopLevelQualifier(thisExpr.getQualifier(), topLevelType))
+            || node.descendants(ASTSuperExpression.class).crossFindBoundaries()
+                   .any(superExpr -> hasTopLevelQualifier(superExpr.getQualifier(), topLevelType));
     }
 
     private static boolean isTopLevelInstanceField(ASTVariableAccess access, ASTTypeDeclaration topLevelType) {
         JVariableSymbol symbol = access.getReferencedSym();
         return symbol instanceof JFieldSymbol
             && !((JFieldSymbol) symbol).isStatic()
-            && ((JFieldSymbol) symbol).getEnclosingClass().equals(topLevelType.getSymbol());
+            && ((JFieldSymbol) symbol).getEnclosingClass().equals(topLevelType.getSymbol())
+            && !access.getEnclosingType().getTypeMirror().isSubtypeOf(topLevelType.getTypeMirror());
     }
 
     private static boolean isTopLevelInstanceMethodCall(ASTMethodCall call, ASTTypeDeclaration topLevelType) {
@@ -79,7 +85,8 @@ public class InnerClassMayBeStaticRule extends AbstractJavaRulechainRule {
         }
 
         return !call.getMethodType().isStatic()
-            && call.getMethodType().getSymbol().getEnclosingClass().equals(topLevelType.getSymbol());
+            && call.getMethodType().getSymbol().getEnclosingClass().equals(topLevelType.getSymbol())
+            && !call.getEnclosingType().getTypeMirror().isSubtypeOf(topLevelType.getTypeMirror());
     }
 
     private static boolean isTopLevelQualifiedOuterMethodRef(ASTMethodReference ref, ASTTypeDeclaration topLevelType) {
