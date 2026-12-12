@@ -491,4 +491,51 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>#3832 an exit that a continue can skip does not count</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,17</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    Object bar(boolean b) {
+        while (true) {
+            if (b) {
+                Object a = new StringBuilder(); // still happens in each iteration
+                if (b) {
+                    continue;
+                }
+                return a;
+            }
+        }
+    }
+
+    Object baz(Iterable<String> names, boolean b) {
+        outer:
+        for (String name : names) {
+            Object a = new StringBuilder(name);
+            for (String other : names) {
+                if (b) {
+                    continue outer;
+                }
+            }
+            return a;
+        }
+        return null;
+    }
+
+    Object qux(Iterable<String> names, boolean b) {
+        for (String name : names) {
+            Object a = new StringBuilder(name);
+            for (String other : names) {
+                if (b) {
+                    continue; // continues the inner loop only
+                }
+            }
+            return a;
+        }
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
