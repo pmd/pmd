@@ -1732,6 +1732,8 @@ class Bar { // violation, second top level class should be in its own file
 Unit assertions should include an informative message - i.e., use the three-argument version of
 `assertEquals()`, not the two-argument version.
 
+`assertThat` with a Hamcrest matcher is not reported, as the matcher already describes the mismatch.
+
 This rule supports tests using JUnit (3, 4 and Jupiter) and TestNG.
 
 Note: This rule was named JUnitAssertionsShouldIncludeMessage before PMD 7.7.0.

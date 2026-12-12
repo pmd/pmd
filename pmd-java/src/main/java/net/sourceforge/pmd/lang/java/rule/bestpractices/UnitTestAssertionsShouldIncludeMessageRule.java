@@ -23,7 +23,6 @@ public class UnitTestAssertionsShouldIncludeMessageRule extends AbstractJavaRule
             "_#assertNull(_)",
             "_#assertNotNull(_)",
             "_#assertArrayEquals(_,_)",
-            "_#assertThat(_,_)",
             "_#fail()",
             "_#assertEquals(float,float,float)",
             "_#assertEquals(double,double,double)"

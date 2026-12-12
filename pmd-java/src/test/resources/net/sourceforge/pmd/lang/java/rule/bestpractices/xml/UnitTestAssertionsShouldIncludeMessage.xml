@@ -269,8 +269,8 @@ public class Foo extends TestCase {
     </test-code>
 
     <test-code>
-        <description>assertThat bad</description>
-        <expected-problems>1</expected-problems>
+        <description>assertThat without message is ok, the matcher describes the mismatch #4585</description>
+        <expected-problems>0</expected-problems>
         <code><![CDATA[
 import static org.junit.Assert.assertThat;
 import static org.hamcrest.CoreMatchers.*;
@@ -396,8 +396,8 @@ public class Foo {
 
     <test-code>
         <description>#1374 JUnitAssertionsShouldIncludeMessage does not work</description>
-        <expected-problems>4</expected-problems>
-        <expected-linenumbers>10,11,12,13</expected-linenumbers>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>10,11,12</expected-linenumbers>
         <code><![CDATA[
 import static org.hamcrest.Matchers.containsString;
 
@@ -543,6 +543,25 @@ public class SimpleTest {
 class Bean {
     public void doSomething(String name) {
         assertEquals("foo", name);
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>[java] JUnitAssertionsShouldIncludeMessage reports assertThat from hamcrest #4585</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
+import org.junit.jupiter.api.Test;
+
+class FooTest {
+    @Test
+    void foo() {
+        Object foo = null;
+        assertThat(foo, is(nullValue()));
     }
 }
         ]]></code>
