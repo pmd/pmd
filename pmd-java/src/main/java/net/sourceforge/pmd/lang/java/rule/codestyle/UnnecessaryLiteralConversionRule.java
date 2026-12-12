@@ -49,9 +49,7 @@ public class UnnecessaryLiteralConversionRule extends AbstractJavaRulechainRule 
                 }
                 foundEmpty = true;
             } else if (operand instanceof ASTCharLiteral) {
-                char ch = ((ASTCharLiteral) operand).getConstValue();
-                // escapeJava drops NUL. Three octal digits keep a following digit separate.
-                value.append(ch == 0 ? "\\000" : StringUtil.escapeJava(String.valueOf(ch)));
+                value.append(escapeChar((ASTCharLiteral) operand));
             } else if (isDecimalInteger(operand) || operand instanceof ASTBooleanLiteral
                     || operand instanceof ASTNullLiteral) {
                 value.append(operand.getConstValue());
@@ -61,9 +59,21 @@ public class UnnecessaryLiteralConversionRule extends AbstractJavaRulechainRule 
         }
 
         if (foundEmpty && !hasInternalComment(node)) {
-            ((RuleContext) data).addViolation(node, StringUtil.inDoubleQuotes(value.toString()));
+            // PMD expands message variables after formatting the suggested literal.
+            String suggestion = value.toString().replace("${", "\\044{");
+            ((RuleContext) data).addViolation(node, StringUtil.inDoubleQuotes(suggestion));
         }
         return null;
+    }
+
+    private static String escapeChar(ASTCharLiteral literal) {
+        // The constant folder currently interprets the Java space escape as 's'.
+        if (literal.getLiteralText().contentEquals("'\\s'")) {
+            return " ";
+        }
+        char ch = literal.getConstValue();
+        // escapeJava drops NUL. Three octal digits keep a following digit separate.
+        return ch == 0 ? "\\000" : StringUtil.escapeJava(String.valueOf(ch));
     }
 
     private static boolean hasInternalComment(ASTInfixExpression node) {

@@ -95,4 +95,30 @@ class Example {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Preserve the Java space escape</description>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>This literal conversion can be written as " "</message>
+        </expected-messages>
+        <code><![CDATA[
+class Example {
+    String value = "" + '\s';
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Keep a literal PMD message variable in the suggested string</description>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>This literal conversion can be written as "\044{className}"</message>
+        </expected-messages>
+        <code><![CDATA[
+class Example {
+    String value = "" + '$' + '{' + 'c' + 'l' + 'a' + 's' + 's' + 'N' + 'a' + 'm' + 'e' + '}';
+}
+        ]]></code>
+    </test-code>
 </test-data>
