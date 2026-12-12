@@ -47,6 +47,7 @@ public final class UseTryWithResourcesRule extends AbstractJavaRulechainRule {
             for (ASTMethodCall method : methods) {
                 ASTExpression closeTarget = method.getQualifier();
                 if (!(closeTarget instanceof ASTTypeExpression) // ignore static method calls
+                        && !(closeTarget instanceof ASTMethodCall) // ignore closing a call result, e.g. sink().close()
                         && TypeTestUtil.isA(AutoCloseable.class, closeTarget)
                         && (isJava9OrLater || JavaAstUtils.isReferenceToLocal(closeTarget))
                         || hasAutoClosableArguments(method)) {
