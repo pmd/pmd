@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests https://pmd.github.io/schema/rule-tests_1_1_1.xsd">
+
+    <test-code>
+        <description>Issue #7476: suggest one string literal for each conversion</description>
+        <expected-problems>7</expected-problems>
+        <expected-linenumbers>2,3,4,5,6,7,8</expected-linenumbers>
+        <expected-messages>
+            <message>This literal conversion can be written as "1"</message>
+            <message>This literal conversion can be written as "42"</message>
+            <message>This literal conversion can be written as "a"</message>
+            <message>This literal conversion can be written as "true"</message>
+            <message>This literal conversion can be written as "null"</message>
+            <message>This literal conversion can be written as "11"</message>
+            <message>This literal conversion can be written as "0false7"</message>
+        </expected-messages>
+        <code><![CDATA[
+class Example {
+    String a = 1 + "";
+    String b = "" + 42L;
+    String c = 'a' + "";
+    String d = true + "";
+    String e = null + "";
+    String f = 1 + "" + 1;
+    String g = "" + 0L + false + 7;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Escape characters in the suggested Java string literal</description>
+        <expected-problems>2</expected-problems>
+        <expected-messages>
+            <message>This literal conversion can be written as "\"\\\n"</message>
+            <message>This literal conversion can be written as "\0001"</message>
+        </expected-messages>
+        <code><![CDATA[
+class Example {
+    String escaped = "" + '"' + '\\' + '\n';
+    String zero = '\0' + "" + 1;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Preserve numeric notation, names and arithmetic</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    static final int MAX_SIZE = 8;
+    int i;
+    String[] values = {
+        "" + MAX_SIZE, i + "", 0x1F + "", 010 + "", "" + 0b101, 1_000 + "",
+        1.0f + "", "" + 1e10, 1 + 2 + "", "" + (1 + 2), 'a' + 'b' + ""
+    };
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Leave nonempty strings and redundant empty strings to other rules</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    String[] values = {
+        "1", "a" + "b", "a" + 1, "" + "", 1 + "" + "", "" + 1 + "a",
+        "prefix" + (1 + ""), 1 + ("" + "tail")
+    };
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Keep comments and line breaks inside a conversion</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    String a = 1 /* leading digit */ + "";
+    String b = "" +
+        'a';
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Comments outside the expression do not prevent replacement</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    String value = /* ID */ 1 + "" /* trailing comment */;
+}
+        ]]></code>
+    </test-code>
+</test-data>

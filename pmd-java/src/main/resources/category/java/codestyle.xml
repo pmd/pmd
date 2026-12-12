@@ -2042,6 +2042,38 @@ class C extends A implements J { // Unnecessary to declare that C implements J, 
         </example>
     </rule>
 
+    <rule name="UnnecessaryLiteralConversion"
+          language="java"
+          since="7.31.0"
+          message="This literal conversion can be written as {0}"
+          class="net.sourceforge.pmd.lang.java.rule.codestyle.UnnecessaryLiteralConversionRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_codestyle.html#unnecessaryliteralconversion">
+        <description>
+Reports concatenations that use an empty string to convert literals to a string.
+Writing the resulting string directly makes the value clear, especially when
+`+` looks like arithmetic.
+
+The rule handles plain decimal integers and longs, characters, booleans and
+`null`. It skips numeric expressions, other number formats and references to
+constants so that the original notation and names are preserved. It also skips
+expressions spanning multiple lines or containing comments.
+
+Only concatenations with a single string operand, the empty string, qualify.
+For empty strings that can simply be removed, see `UnnecessaryStringConcatenation`.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+class Example {
+    String digits = 1 + "" + 1; // violation, the result is "11"
+    String flag = "" + true;    // violation, the result is "true"
+    String value = "11";        // OK
+    String hex = 0xff + "";     // OK, keep the hexadecimal notation
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="UnnecessaryLocalBeforeReturn"
           language="java"
           deprecated="true"
