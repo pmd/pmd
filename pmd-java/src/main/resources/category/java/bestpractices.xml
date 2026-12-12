@@ -822,11 +822,14 @@ log.debug("log something %s and %s", param1, param2);
 // This is still an issue, method invocations may be expensive / have side-effects
 log.debug("log something expensive: {}", calculateExpensiveLoggingText());
 
-// Avoid the guarding if statement with lazy logging and lambdas
+// Avoid the guarding if statement with lazy logging and lambdas (Log4j 2 API)
 log.debug("log something expensive: {}", () -> calculateExpensiveLoggingText());
 
-// … alternatively use method references
+// … alternatively use method references (Log4j 2 API)
 log.debug("log something expensive: {}", this::calculateExpensiveLoggingText);
+
+// SLF4J 2 takes suppliers with the fluent logging API
+log.atDebug().setMessage("log something expensive: {}").addArgument(this::calculateExpensiveLoggingText).log();
 ]]>
         </example>
     </rule>
