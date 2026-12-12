@@ -9,13 +9,17 @@ import net.sourceforge.pmd.lang.ast.NodeStream.DescendantNodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTExpressionStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTSynchronizedStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableAccess;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
+import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
@@ -36,7 +40,7 @@ public class SingletonClassReturningNewInstanceRule extends AbstractJavaRulechai
         }
 
         DescendantNodeStream<ASTReturnStatement> rsl = node.descendants(ASTReturnStatement.class);
-        if (returnsNewInstances(rsl) || returnsLocalVariables(rsl)) {
+        if (returnsNewInstances(rsl) || returnsLocalVariables(rsl) || alwaysAssignsNewInstanceToField(node)) {
             ctx.addViolation(node);
         }
         return null;
@@ -44,6 +48,34 @@ public class SingletonClassReturningNewInstanceRule extends AbstractJavaRulechai
 
     private boolean returnsNewInstances(NodeStream<ASTReturnStatement> returns) {
         return returns.descendants(ASTConstructorCall.class).nonEmpty();
+    }
+
+    /**
+     * Whether a new instance is assigned to a field on every call, e.g.
+     * {@code instance = new Singleton(); return instance;}. An assignment
+     * inside an if statement, a loop, a try statement etc. is conditional,
+     * like the usual {@code if (instance == null)} check. See #5879.
+     */
+    private boolean alwaysAssignsNewInstanceToField(ASTMethodDeclaration method) {
+        return method.descendants(ASTAssignmentExpression.class)
+                .filter(assignment -> assignment.getLeftOperand() instanceof ASTNamedReferenceExpr)
+                .filter(assignment -> {
+                    JVariableSymbol symbol = ((ASTNamedReferenceExpr) assignment.getLeftOperand()).getReferencedSym();
+                    return symbol != null && symbol.isField();
+                })
+                .filter(assignment -> isNewInstance(assignment.getRightOperand()))
+                .any(assignment -> isAlwaysExecuted(assignment, method));
+    }
+
+    private static boolean isAlwaysExecuted(ASTAssignmentExpression assignment, ASTMethodDeclaration method) {
+        for (JavaNode node = assignment.getParent(); node != method.getBody(); node = node.getParent()) {
+            if (!(node instanceof ASTBlock
+                    || node instanceof ASTExpressionStatement
+                    || node instanceof ASTSynchronizedStatement)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean returnsLocalVariables(NodeStream<ASTReturnStatement> returns) {
