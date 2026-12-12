@@ -17,6 +17,39 @@ class A {
     </test-code>
 
     <test-code>
+        <description>nested class references a field of the top-level class</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    int foo;
+    class B {
+        class C {
+            int copy() {
+                return foo;
+            }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>inherited outer method is called on the inner instance</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    void go() {}
+    class B extends A {
+        void start() {
+            go();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>references top-level instance field</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[

@@ -838,6 +838,27 @@ public class Foo {
         </example>
     </rule>
 
+    <rule name="InnerClassMayBeStatic"
+          language="java"
+          since="7.31.0"
+          message="The inner class ''{0}'' may be made static"
+          class="net.sourceforge.pmd.lang.java.rule.design.InnerClassMayBeStaticRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#innerclassmaybestatic">
+        <description>
+Reports non-static inner classes that don't reference instance fields or methods
+of their top-level class and therefore may be made static.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+class A {
+  class B { // may be made static
+  }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="InstantiableUtilityClass"
           language="java"
           since="0.3"
@@ -865,27 +886,6 @@ public class MaybeAUtility {
 
     public static void foo() {}
     public static void bar() {}
-}
-]]>
-        </example>
-    </rule>
-
-    <rule name="InnerClassMayBeStatic"
-          language="java"
-          since="7.31.0"
-          message="The inner class ''{0}'' may be made static"
-          class="net.sourceforge.pmd.lang.java.rule.design.InnerClassMayBeStaticRule"
-          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#innerclassmaybestatic">
-        <description>
-Reports non-static inner classes that don't reference instance fields or methods
-of their top-level class and therefore may be made static.
-        </description>
-        <priority>3</priority>
-        <example>
-<![CDATA[
-class A {
-  class B { // may be made static
-  }
 }
 ]]>
         </example>
