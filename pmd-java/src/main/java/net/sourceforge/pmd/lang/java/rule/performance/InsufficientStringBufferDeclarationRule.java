@@ -279,10 +279,24 @@ public class InsufficientStringBufferDeclarationRule extends AbstractJavaRulecha
                 int stringLength = ((String) argument.getConstValue()).length();
                 return new State(variable, constructorCall, DEFAULT_BUFFER_SIZE + stringLength, stringLength + state.anticipatedLength);
             } else {
-                return new State(variable, constructorCall, calculateExpression(argument), state.anticipatedLength);
+                return new State(variable, constructorCall, calculateMinimumCapacity(argument), state.anticipatedLength);
             }
         }
         return new State(variable, constructorCall, DEFAULT_BUFFER_SIZE, state.anticipatedLength);
+    }
+
+    private int calculateMinimumCapacity(ASTExpression expression) {
+        if (expression instanceof ASTConditionalExpression && expression.getConstValue() == null) {
+            // e.g. new StringBuilder(arg > 1 ? 500 : 2): only the smaller capacity is guaranteed
+            ASTConditionalExpression conditional = (ASTConditionalExpression) expression;
+            int thenCapacity = calculateMinimumCapacity(conditional.getThenBranch());
+            int elseCapacity = calculateMinimumCapacity(conditional.getElseBranch());
+            if (thenCapacity == State.UNKNOWN_CAPACITY || elseCapacity == State.UNKNOWN_CAPACITY) {
+                return State.UNKNOWN_CAPACITY;
+            }
+            return Math.min(thenCapacity, elseCapacity);
+        }
+        return calculateExpression(expression);
     }
 
     private int calculateExpression(ASTExpression expression) {
