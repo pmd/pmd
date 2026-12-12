@@ -43,8 +43,9 @@ enum class JavaVersion : Comparable<JavaVersion> {
     J23,
     J24,
     J25,
-    J26, J26__PREVIEW,
-    J27, J27__PREVIEW
+    J26,
+    J27, J27__PREVIEW,
+    J28, J28__PREVIEW
     ;
 
     /** Name suitable for use with e.g. [JavaParsingHelper.parse] */

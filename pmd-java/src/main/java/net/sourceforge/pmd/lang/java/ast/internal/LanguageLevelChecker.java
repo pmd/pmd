@@ -136,6 +136,7 @@ public class LanguageLevelChecker<T> {
          * @see <a href="https://openjdk.org/jeps/507">JEP 507: Primitive Types in Patterns, instanceof, and switch (Third Preview)</a> (Java 25)
          * @see <a href="https://openjdk.org/jeps/530">JEP 530: Primitive Types in Patterns, instanceof, and switch (Fourth Preview)</a> (Java 26)
          * @see <a href="https://openjdk.org/jeps/532">JEP 532: Primitive Types in Patterns, instanceof, and switch (Fifth Preview)</a> (Java 27)
+         * @see <a href="https://inside.java/2026/12/08/quality-heads-up/">JDK 28: Discontinued Primitive Pattern Preview</a> (Java 28)
          */
         PRIMITIVE_TYPES_IN_PATTERNS_INSTANCEOF_AND_SWITCH(23, 27, false),
 
