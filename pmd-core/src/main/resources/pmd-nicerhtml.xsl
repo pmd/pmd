@@ -80,7 +80,7 @@
 		</style>
 		</head>
 		<body>
-			<a name="top"></a>
+			<a id="top"></a>
       <table border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td class="bannercell" rowspan="2">
@@ -197,7 +197,7 @@
 	<xsl:template match="pmd:file">
 		<!--** Process node 'file' : violations details -->
 		<xsl:variable name="anchor" select="translate(@name, '\/', '__')"></xsl:variable>
-		<a name="f-{$anchor}"></a>
+		<a id="f-{$anchor}"></a>
 		<h3>File <xsl:value-of select="@name" /></h3>
 
 		<table class="log" border="0" cellpadding="5" cellspacing="2"
