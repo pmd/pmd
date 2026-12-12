@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTBreakStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
+import net.sourceforge.pmd.lang.java.ast.ASTContinueStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTForInit;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
@@ -52,7 +53,7 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
 
         if (notAThrowStatement(node)
                 && notAReturnStatement(node)
-                && notBreakFollowing(node)
+                && notLoopExitFollowing(node)
                 && notArrayAssignment(node)
                 && notCollectionAccess(node)) {
             ctx.addViolation(node);
@@ -79,9 +80,45 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
             .isEmpty();
     }
 
-    private boolean notBreakFollowing(JavaNode node) {
+    private boolean notLoopExitFollowing(JavaNode node) {
         JavaNode statement = node.ancestors().filter(n -> n.getParent() instanceof ASTBlock).first();
-        return statement == null || !(statement.getNextSibling() instanceof ASTBreakStatement);
+        ASTLoopStatement loop = node.ancestors(ASTLoopStatement.class).first();
+        if (statement == null || loop == null || statement.ancestors().none(n -> n == loop)) {
+            return true;
+        }
+        // the object is created at most once if the block always leaves the loop after it:
+        // a following exit counts only if no statement before it can jump back into the loop
+        for (Node sibling : statement.asStream().followingSiblings()) {
+            if (sibling instanceof ASTReturnStatement
+                || sibling instanceof ASTThrowStatement
+                || sibling instanceof ASTBreakStatement && leavesLoop((ASTBreakStatement) sibling, loop)) {
+                return false;
+            }
+            if (mayJumpBackIntoLoop((JavaNode) sibling, loop)) {
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private static boolean leavesLoop(ASTBreakStatement breakStatement, ASTLoopStatement loop) {
+        JavaNode target = breakStatement.getTarget();
+        return target == loop || loop.ancestors().any(n -> n == target);
+    }
+
+    /**
+     * Whether a statement contains a continue, or a break that stays inside the loop,
+     * that skips the statements after it.
+     */
+    private static boolean mayJumpBackIntoLoop(JavaNode statement, ASTLoopStatement loop) {
+        return statement.descendants(ASTContinueStatement.class)
+                .any(c -> !isInside(c.getTarget(), statement))
+            || statement.descendants(ASTBreakStatement.class)
+                .any(b -> !isInside(b.getTarget(), statement) && !leavesLoop(b, loop));
+    }
+
+    private static boolean isInside(JavaNode node, JavaNode container) {
+        return node == container || node.ancestors().any(n -> n == container);
     }
 
     /**

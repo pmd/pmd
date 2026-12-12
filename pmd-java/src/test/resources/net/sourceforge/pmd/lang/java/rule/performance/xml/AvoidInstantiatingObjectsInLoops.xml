@@ -433,4 +433,109 @@ public class AvoidInstantiatingArraysInLoops {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] AvoidInstantiatingObjectsInLoops: Instantiation and then Loop Exit #3832</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void bar() throws Throwable {
+        Throwable info;
+        while (true) {
+            try {
+                // nothing to do
+            } catch (Throwable caught) {
+                info = new Throwable();
+                caught.addSuppressed(info);
+                throw caught;
+            }
+        }
+    }
+
+    Object baz(Iterable<String> names) {
+        for (String name : names) {
+            if (name.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                sb.append(name);
+                return sb;
+            }
+        }
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3832 a loop exit after the loop does not count</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,13</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    Object bar(Iterable<String> names) {
+        Object last = null;
+        for (String name : names)
+            last = new StringBuilder(name);
+        return last;
+    }
+
+    Object baz(Iterable<String> names) {
+        Object last = null;
+        for (String name : names) {
+            if (name.isEmpty()) {
+                last = new StringBuilder(name);
+                continue;
+            }
+        }
+        return last;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3832 an exit that a continue can skip does not count</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,17</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    Object bar(boolean b) {
+        while (true) {
+            if (b) {
+                Object a = new StringBuilder(); // still happens in each iteration
+                if (b) {
+                    continue;
+                }
+                return a;
+            }
+        }
+    }
+
+    Object baz(Iterable<String> names, boolean b) {
+        outer:
+        for (String name : names) {
+            Object a = new StringBuilder(name);
+            for (String other : names) {
+                if (b) {
+                    continue outer;
+                }
+            }
+            return a;
+        }
+        return null;
+    }
+
+    Object qux(Iterable<String> names, boolean b) {
+        for (String name : names) {
+            Object a = new StringBuilder(name);
+            for (String other : names) {
+                if (b) {
+                    continue; // continues the inner loop only
+                }
+            }
+            return a;
+        }
+        return null;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
