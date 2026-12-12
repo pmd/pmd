@@ -1047,4 +1047,102 @@ class Foo {
 }
 ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] ImmutableField: FN when only assigned in non-static initializer #4022</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    private int myImmutableField;
+
+    {
+        myImmutableField = 5;
+    }
+
+    public int getMyImmutableField() {
+        return myImmutableField;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4022 field assigned in an initializer and elsewhere can't be final</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    private int assignedTwice;
+    private int assignedConditionally;
+    private int assignedInMethod;
+    private static int counter;
+
+    {
+        assignedTwice = 1;
+        if (counter > 0) {
+            assignedConditionally = 2;
+        }
+        assignedInMethod = 3;
+    }
+
+    Foo() {
+        assignedTwice = 4;
+    }
+
+    void reset() {
+        assignedInMethod = 0;
+    }
+
+    int sum() {
+        return assignedTwice + assignedConditionally + assignedInMethod;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4022 field assigned in the initializer of an inner class is not reported</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    private int value;
+
+    class Inner {
+        {
+            value = 1;
+        }
+    }
+
+    int get() {
+        return value;
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#4022 field assigned in an initializer of a class with several constructors</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    private final int other;
+    private int value;
+
+    {
+        value = 1;
+    }
+
+    Foo() {
+        this(0);
+    }
+
+    Foo(int other) {
+        this.other = other;
+    }
+
+    int get() {
+        return value + other;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
