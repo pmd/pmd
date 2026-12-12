@@ -7,6 +7,8 @@ package net.sourceforge.pmd.lang.plsql.ast;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import net.sourceforge.pmd.lang.plsql.AbstractPLSQLParserTst;
@@ -57,5 +59,15 @@ class CursorForLoopTest extends AbstractPLSQLParserTst {
     void parseCursorForLoop681() {
         ASTInput input = plsql.parseResource("CursorForLoop681.pls");
         assertNotNull(input);
+    }
+
+    @Test
+    void parseCursorForLoopOverDbLink() {
+        ASTInput input = plsql.parseResource("CursorForLoopDbLink5291.pls");
+        List<ASTTableReference> tables = input.descendants(ASTTableReference.class).toList();
+        assertEquals(2, tables.size());
+        assertEquals("remote_table", tables.get(0).firstChild(ASTTableName.class).getImage());
+        assertEquals("remote_table", tables.get(1).firstChild(ASTTableName.class).getImage());
+        assertEquals("r", tables.get(1).firstChild(ASTTableAlias.class).getImage());
     }
 }
