@@ -23,6 +23,25 @@ This is a {{ site.pmd.release_type }} release.
 {% tocmaker is_release_notes_processor %}
 
 ### 🚀️ New and noteworthy
+#### 🚀️ New: Java 28 Support
+This release of PMD brings support for Java 28.
+
+There are no new standard language features.
+
+There is one preview language feature:
+* [JEP 401: Value Objects (Preview)](https://openjdk.org/jeps/401)
+
+In order to analyze a project with PMD that uses these preview language features,
+you'll need to select the new language version `28-preview`:
+
+    pmd check --use-version java-28-preview ...
+
+Note: Support for Java 26 preview language features have been removed. The version "26-preview"
+is no longer available.
+
+Note: Java 28 discontinues the preview of primitive types in patterns, instanceof, and switch
+(see [JDK 28: Discontinued Primitive Pattern Preview](https://inside.java/2026/12/08/quality-heads-up/)).
+With `28-preview`, PMD reports such code as a parse error. The language version `27-preview` still supports it.
 
 ### 🌟️ New and Changed Rules
 #### New Rules
@@ -84,6 +103,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
     * [#7394](https://github.com/pmd/pmd/issues/7394): \[java] ParseException for a record declared in an annotation interface
+    * [#6895](https://github.com/pmd/pmd/issues/6895): \[java] Support Java 28
 * java-bestpractices
     * [#2132](https://github.com/pmd/pmd/issues/2132): \[java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
