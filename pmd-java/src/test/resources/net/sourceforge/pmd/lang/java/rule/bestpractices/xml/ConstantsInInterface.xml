@@ -84,4 +84,134 @@ public interface Foo {
 }
      ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Issue #7461: sealed interfaces follow the existing rule by default</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+sealed interface Result {
+    final class Failure implements Result { }
+    Failure FAILURE = new Failure();
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Ignore variants and containers of variants but keep unrelated fields</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>12,13</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+
+sealed interface Result {
+    final class Failure implements Result { }
+    Failure FAILURE = new Failure();
+    Result DEFAULT = FAILURE;
+    Optional<Failure> MAYBE = Optional.of(FAILURE);
+    AtomicReference<Failure> CURRENT = new AtomicReference<>(FAILURE);
+    Collection<Result> RESULTS = Collections.singletonList(FAILURE);
+    Map<String, Failure> FAILURES = Collections.singletonMap("error", FAILURE);
+    int TIMEOUT = 10;
+    Optional<String> NAME = Optional.empty();
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Only sealed interfaces receive the exemption</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>4,8</expected-linenumbers>
+        <code><![CDATA[
+sealed interface Result permits Open { }
+non-sealed interface Open extends Result {
+    class Failure implements Open { }
+    Failure FAILURE = new Failure();
+}
+interface Plain {
+    class Success implements Plain { }
+    Success SUCCESS = new Success();
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Check the closest sealed interface even when method filtering is disabled</description>
+        <rule-property name="ignoreIfHasMethods">false</rule-property>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>7</expected-linenumbers>
+        <code><![CDATA[
+package example;
+class Outer {
+    sealed interface Result {
+        record Success(int code) implements Result { }
+        int code();
+        Success SUCCESS = new Success(0);
+        int OTHER = 0;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Method filtering still applies to all fields of a sealed interface</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+sealed interface Result {
+    record Success(int code) implements Result { }
+    int code();
+    int OTHER = 0;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Only container elements and map values qualify as variants</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>8,9,10</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+import java.util.function.Predicate;
+
+sealed interface Result {
+    record Failure(int code) implements Result { }
+    List<Failure> FAILURES = Collections.emptyList();
+    HashMap<String, Failure> INDEX = new HashMap<>();
+    Map<Failure, String> LABELS = Collections.emptyMap();
+    Predicate<Failure> RETRY = f -> f.code() == 0;
+    Comparator<Failure> ORDER = Comparator.comparingInt(Failure::code);
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A lazy constant can expose a variant even on a JDK without the preview API</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+sealed interface Result {
+    final class Failure implements Result { }
+    java.lang.LazyConstant<Failure> FAILURE = java.lang.LazyConstant.of(Failure::new);
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Both array declaration styles are reported for a sealed interface</description>
+        <rule-property name="ignoreIfSealed">true</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,4</expected-linenumbers>
+        <code><![CDATA[
+sealed interface Result {
+    final class Failure implements Result { }
+    Failure[] FIRST = {};
+    Failure SECOND[] = {};
+}
+        ]]></code>
+    </test-code>
 </test-data>
