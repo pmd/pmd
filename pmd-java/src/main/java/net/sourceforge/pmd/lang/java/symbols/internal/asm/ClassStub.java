@@ -164,16 +164,6 @@ final class ClassStub implements JClassSymbol, AsmStub, AnnotationOwner {
         this.signature = new LazyClassSignature(this, signature, superName, interfaces);
     }
 
-    /**
-     * Called if this is an inner class (their simple name cannot be
-     * derived from splitting the internal/binary name on dollars, as
-     * the simple name may itself contain dollars).
-     */
-    /**
-     * ASM refuses class files of its latest supported major version that use preview features
-     * (minor version 0xFFFF, e.g. 72.65535 compiled by javac 28 with {@code --enable-preview}).
-     * We only read declarations, so we treat such class files like regular ones.
-     */
     private static byte[] readAllBytes(InputStream instream) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
@@ -184,6 +174,11 @@ final class ClassStub implements JClassSymbol, AsmStub, AnnotationOwner {
         return out.toByteArray();
     }
 
+    /**
+     * ASM refuses class files of its latest supported major version that use preview features
+     * (minor version 0xFFFF, e.g. 72.65535 compiled by javac 28 with {@code --enable-preview}).
+     * We only read declarations, so we treat such class files like regular ones.
+     */
     static byte[] clearPreviewMinorVersion(byte[] classFile) {
         if (classFile.length > 7 && (classFile[4] & 0xFF) == 0xFF && (classFile[5] & 0xFF) == 0xFF) {
             classFile[4] = 0;
@@ -192,6 +187,11 @@ final class ClassStub implements JClassSymbol, AsmStub, AnnotationOwner {
         return classFile;
     }
 
+    /**
+     * Called if this is an inner class (their simple name cannot be
+     * derived from splitting the internal/binary name on dollars, as
+     * the simple name may itself contain dollars).
+     */
     void setSimpleName(String simpleName) {
         this.names.simpleName = simpleName;
     }
