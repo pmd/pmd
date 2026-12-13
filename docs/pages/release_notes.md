@@ -36,6 +36,10 @@ you'll need to select the new language version `28-preview`:
 
     pmd check --use-version java-28-preview ...
 
+For value classes, PMD parses the contextual modifier `value` on classes and records. With `28-preview`,
+`value` is reserved and cannot be used as a type name, as in javac. Class files on the auxclasspath that were
+compiled with `--enable-preview` for Java 28 can be read as well.
+
 Note: Support for Java 26 preview language features have been removed. The version "26-preview"
 is no longer available.
 
@@ -139,6 +143,12 @@ With `28-preview`, PMD reports such code as a parse error. The language version 
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
 
 ### 🚨️ API Changes
+#### New API
+* java
+    * The new enum constant {% jdoc java::lang.java.ast.JModifier#VALUE %} represents the contextual
+      modifier `value` of value classes ([JEP 401](https://openjdk.org/jeps/401), Java 28 Preview).
+      A concrete value class and the instance fields of a value class have the effective modifier `final`.
+
 #### Experimental API
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
