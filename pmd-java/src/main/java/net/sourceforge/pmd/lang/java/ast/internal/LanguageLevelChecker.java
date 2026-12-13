@@ -140,6 +140,12 @@ public class LanguageLevelChecker<T> {
          */
         PRIMITIVE_TYPES_IN_PATTERNS_INSTANCEOF_AND_SWITCH(23, 27, false),
 
+        /**
+         * Value classes
+         * @see <a href="https://openjdk.org/jeps/401">JEP 401: Value Objects (Preview)</a> (Java 28)
+         */
+        VALUE_CLASSES(28, 28, false),
+
         ;  // SUPPRESS CHECKSTYLE enum trailing semi is awesome
 
 
@@ -221,24 +227,38 @@ public class LanguageLevelChecker<T> {
          */
         PERMITS_AS_A_TYPE_NAME(15, "permits"),
 
+        /**
+         * ContextualKeyword since Java 28 Preview, only reserved if preview features are enabled.
+         *
+         * @see <a href="https://openjdk.org/jeps/401">JEP 401: Value Objects (Preview)</a>
+         */
+        VALUE_AS_A_TYPE_NAME(28, "value", true),
+
         ;  // SUPPRESS CHECKSTYLE enum trailing semi is awesome
 
         private final int maxJdkVersion;
         private final String reserved;
+        private final boolean onlyWithPreview;
 
         Keywords(int minJdkVersion, String reserved) {
+            this(minJdkVersion, reserved, false);
+        }
+
+        Keywords(int minJdkVersion, String reserved, boolean onlyWithPreview) {
             this.maxJdkVersion = minJdkVersion;
             this.reserved = reserved;
+            this.onlyWithPreview = onlyWithPreview;
         }
 
         @Override
         public String errorMessage(int jdk, boolean preview) {
-            if (jdk < this.maxJdkVersion) {
+            if (jdk < this.maxJdkVersion || onlyWithPreview && !preview) {
                 return null;
             }
             String s = displayNameLower(name());
             String usageType = s.substring(s.indexOf(' ') + 1); // eg "as an identifier"
-            return "Since " + LanguageLevelChecker.versionDisplayName(maxJdkVersion) + ", '" + reserved + "'"
+            String since = LanguageLevelChecker.versionDisplayName(maxJdkVersion) + (onlyWithPreview ? " Preview" : "");
+            return "Since " + since + ", '" + reserved + "'"
                 + " is reserved and cannot be used " + usageType;
         }
     }
@@ -708,6 +728,9 @@ public class LanguageLevelChecker<T> {
             } else if (node.isLocal() && !node.isRegularClass()) {
                 check(node, RegularLanguageFeature.STATIC_LOCAL_TYPE_DECLARATIONS, data);
             }
+            if (node.getModifiers().hasAnyExplicitly(JModifier.VALUE)) {
+                check(node, PreviewFeature.VALUE_CLASSES, data);
+            }
             String simpleName = node.getSimpleName();
             if ("var".equals(simpleName)) {
                 check(node, Keywords.VAR_AS_A_TYPE_NAME, data);
@@ -719,6 +742,8 @@ public class LanguageLevelChecker<T> {
                 check(node, Keywords.SEALED_AS_A_TYPE_NAME, data);
             } else if ("permits".equals(simpleName)) {
                 check(node, Keywords.PERMITS_AS_A_TYPE_NAME, data);
+            } else if ("value".equals(simpleName)) {
+                check(node, Keywords.VALUE_AS_A_TYPE_NAME, data);
             }
             checkIdent(node, simpleName, data);
             return null;

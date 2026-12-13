@@ -410,7 +410,7 @@ class JavaParserImpl {
    * specific restricted keyword.
    *
    * <p>Restricted keywords are:
-   * var, yield, record, sealed, permits, "non" + "-" + "sealed"
+   * var, yield, record, sealed, permits, "non" + "-" + "sealed", value
    *
    * <p>enum and assert is used like restricted keywords, as they were not keywords
    * in the early java versions.
@@ -447,6 +447,40 @@ class JavaParserImpl {
       return false;
   }
 
+  /**
+   * Semantic lookahead which matches the contextual keyword "value" used
+   * as a class modifier (JEP 401, Java 28 Preview). It must be followed by
+   * the rest of a class declaration, so that "value" stays usable as an
+   * identifier, e.g. in "value = 1;" or "value.foo();".
+   */
+  private boolean isValueModifier() {
+      if (!isKeyword(1, "value")) {
+          return false;
+      }
+      Token next = getToken(2);
+      switch (next.kind) {
+      case CLASS:
+      case INTERFACE:
+      case AT:
+      case PUBLIC:
+      case PROTECTED:
+      case PRIVATE:
+      case ABSTRACT:
+      case STATIC:
+      case FINAL:
+      case STRICTFP:
+          return true;
+      case IDENTIFIER:
+          return isKeyword(2, "record") && isToken(3, IDENTIFIER)
+              || isKeyword(2, "enum")
+              || isKeyword(2, "sealed")
+              || isKeyword(2, "value")
+              || isKeyword(2, "non") && isToken(3, MINUS);
+      default:
+          return false;
+      }
+  }
+
   private boolean classModifierForLocalTypesLookahead() {
       Token next = getToken(1);
       return next.kind == AT
@@ -471,7 +505,7 @@ class JavaParserImpl {
   }
 
   private boolean localTypeDeclGivenNextIsIdent() {
-      return localTypesSupported() && (isRecordStart() || isEnumStart());
+      return localTypesSupported() && (isRecordStart() || isEnumStart() || isValueModifier());
   }
 
   /**
@@ -1160,6 +1194,7 @@ void ModifierList():
   | "default"       { modifiers.add(JModifier.DEFAULT); }
   | LOOKAHEAD({isKeyword("sealed")}) <IDENTIFIER> { modifiers.add(JModifier.SEALED); }
   | LOOKAHEAD({isNonSealedModifier()}) <IDENTIFIER> <MINUS> <IDENTIFIER> { modifiers.add(JModifier.NON_SEALED); }
+  | LOOKAHEAD({isValueModifier()}) <IDENTIFIER> { modifiers.add(JModifier.VALUE); }
   | Annotation()
   )
  )*

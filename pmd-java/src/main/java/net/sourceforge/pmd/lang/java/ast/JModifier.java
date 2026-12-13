@@ -38,6 +38,13 @@ public enum JModifier {
     SEALED(0),
     /** Modifier {@code "non-sealed"} (since Java 17). */
     NON_SEALED("non-sealed", 0),
+    /**
+     * Modifier {@code "value"} (Java 28 Preview).
+     *
+     * @see <a href="https://openjdk.org/jeps/401">JEP 401: Value Objects (Preview)</a>
+     * @since 7.31.0
+     */
+    VALUE(0),
 
     TRANSIENT(Modifier.TRANSIENT),
     VOLATILE(Modifier.VOLATILE),
@@ -75,6 +82,7 @@ public enum JModifier {
      * But a class must have the non-sealed modifier in source if it
      * is neither sealed, nor final, and appears in the {@code PermittedSubclasses}
      * attribute of some direct supertype.
+     * <li>{@link #VALUE}: a value class is a class file without the flag {@code ACC_IDENTITY}.
      * </ul>
      */
     public int getReflectMod() {

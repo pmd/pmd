@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.lang.java.symbols.internal.asm;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -101,7 +102,7 @@ final class ClassStub implements JClassSymbol, AsmStub, AnnotationOwner {
             protected boolean doParse() throws IOException {
                 try (InputStream instream = loader.getInputStream()) {
                     if (instream != null) {
-                        ClassReader classReader = new ClassReader(instream);
+                        ClassReader classReader = new ClassReader(clearPreviewMinorVersion(readAllBytes(instream)));
                         ClassStubBuilder builder = new ClassStubBuilder(ClassStub.this, resolver);
                         classReader.accept(builder, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                         return true;
@@ -168,6 +169,29 @@ final class ClassStub implements JClassSymbol, AsmStub, AnnotationOwner {
      * derived from splitting the internal/binary name on dollars, as
      * the simple name may itself contain dollars).
      */
+    /**
+     * ASM refuses class files of its latest supported major version that use preview features
+     * (minor version 0xFFFF, e.g. 72.65535 compiled by javac 28 with {@code --enable-preview}).
+     * We only read declarations, so we treat such class files like regular ones.
+     */
+    private static byte[] readAllBytes(InputStream instream) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int n;
+        while ((n = instream.read(buffer)) != -1) {
+            out.write(buffer, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    static byte[] clearPreviewMinorVersion(byte[] classFile) {
+        if (classFile.length > 7 && (classFile[4] & 0xFF) == 0xFF && (classFile[5] & 0xFF) == 0xFF) {
+            classFile[4] = 0;
+            classFile[5] = 0;
+        }
+        return classFile;
+    }
+
     void setSimpleName(String simpleName) {
         this.names.simpleName = simpleName;
     }

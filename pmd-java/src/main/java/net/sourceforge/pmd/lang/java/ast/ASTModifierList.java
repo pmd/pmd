@@ -210,6 +210,11 @@ public final class ASTModifierList extends AbstractJavaNode {
                 effective.add(FINAL);
             }
 
+            // JEP 401 (Java 28 Preview): a concrete value class is implicitly final
+            if (node.hasExplicitModifiers(JModifier.VALUE) && !node.hasExplicitModifiers(ABSTRACT)) {
+                effective.add(FINAL);
+            }
+
             return null;
         }
 
@@ -220,6 +225,11 @@ public final class ASTModifierList extends AbstractJavaNode {
             if (enclosingType != null && enclosingType.isInterface()) {
                 effective.add(PUBLIC);
                 effective.add(STATIC);
+                effective.add(FINAL);
+            } else if (enclosingType != null
+                && enclosingType.hasExplicitModifiers(JModifier.VALUE)
+                && !node.hasExplicitModifiers(STATIC)) {
+                // JEP 401 (Java 28 Preview): instance fields of a value class are implicitly final
                 effective.add(FINAL);
             }
             return null;
