@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.emptyString;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,6 +31,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -40,6 +42,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.platform.suite.api.Suite;
+import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 import net.sourceforge.pmd.util.internal.AuxClasspathUtil;
 
@@ -226,6 +233,7 @@ class AuxClasspathLoaderTest {
     @ParameterizedTest
     @ValueSource(ints = {11, 17, 21, 25})
     void loadFromJava(int javaVersion) throws IOException {
+        // TODO: Consider using env variables like JAVA_HOME_17_X64 (e.g. setup automatically by actions/setup-java)
         Path javaHome = Paths.get(System.getProperty("user.home"), "openjdk" + javaVersion);
         assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation at " + javaHome);
 
@@ -247,6 +255,95 @@ class AuxClasspathLoaderTest {
                 assertClassFile(stream, javaVersion);
             }
         }
+    }
+    
+    @Test
+    void loadFromJavaSymbols() throws IOException {
+        Path javaHome = Paths.get(System.getProperty("java.home"));
+        Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
+        // jrt-fs.jar must exist, as the maven build is running java 21+ (enforced)
+        assertTrue(Files.exists(jrtfsPath), "Couldn't find jrt-fs.jar at " + jrtfsPath);
+        Path ctSym = javaHome.resolve("lib/ct.sym");
+        assertTrue(Files.exists(ctSym), "Couldn't find ct.sym at " + ctSym);
+        int javaVersion = Integer.parseInt(System.getProperty("java.vm.specification.version"));
+
+        try (AuxClasspathLoader loader = AuxClasspathLoader.create(jrtfsPath.toString(), 8)) {
+            assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                assertClassFile(stream, javaVersion);
+            }
+
+            AtomicBoolean deprecatedFound = new AtomicBoolean(false);
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                ClassReader classReader = new ClassReader(stream);
+                classReader.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                        if ("finalize".equals(name)) {
+                            return new MethodVisitor(Opcodes.ASM9) {
+                                @Override
+                                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                                    if ("Ljava/lang/Deprecated;".equals(descriptor)) {
+                                        deprecatedFound.set(true);
+                                    }
+                                    return super.visitAnnotation(descriptor, visible);
+                                }
+                            };
+                        }
+                        return super.visitMethod(access, name, descriptor, signature, exceptions);
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES | ClassReader.EXPAND_FRAMES);
+            }
+            assertFalse(deprecatedFound.get(), "Deprecated annotation found (should not be there for Java 8)");
+        }
+
+        try (AuxClasspathLoader loader = AuxClasspathLoader.create(jrtfsPath.toString(), 9)) {
+            assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                assertClassFile(stream, javaVersion);
+            }
+
+            AtomicBoolean deprecatedFound = new AtomicBoolean(false);
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                ClassReader classReader = new ClassReader(stream);
+                classReader.accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override
+                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                        if ("finalize".equals(name)) {
+                            return new MethodVisitor(Opcodes.ASM9) {
+                                @Override
+                                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                                    if ("Ljava/lang/Deprecated;".equals(descriptor)) {
+                                        deprecatedFound.set(true);
+                                    }
+                                    return super.visitAnnotation(descriptor, visible);
+                                }
+                            };
+                        }
+                        return super.visitMethod(access, name, descriptor, signature, exceptions);
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES | ClassReader.EXPAND_FRAMES);
+            }
+            assertTrue(deprecatedFound.get(), "Deprecated annotation not found (should be there for Java 9+)");
+        }
+    }
+
+    /**
+     * Early indicator, if the ct.sym file is missing at some point.
+     * @param javaVersion
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {11, 17, 21, 25})
+    void checkThatCtSymIsExisting(int javaVersion) {
+        // TODO: Consider using env variables like JAVA_HOME_17_X64 (e.g. setup automatically by actions/setup-java)
+        Path javaHome = Paths.get(System.getProperty("user.home"), "openjdk" + javaVersion);
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation at " + javaHome);
+
+        Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
+        assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
+
+        Path ctSymPath = javaHome.resolve("lib/ct.sym");
+        assertTrue(Files.isRegularFile(ctSymPath), "java" + javaVersion + " installation is incomplete. " + ctSymPath + " not found!");
     }
 
     private void assertClassFile(InputStream inputStream, int javaVersion) throws IOException {

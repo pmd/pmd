@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -83,6 +84,7 @@ public class AuxClasspathLoader implements AutoCloseable {
     private static @GuardedBy("LOCK") Map<String, AuxClasspathLoader> cache;
 
     private final AtomicBoolean closeRequested = new AtomicBoolean(false);
+    private int majorJavaVersion;
 
     private static final class Entry {
         private final Path path;
@@ -139,6 +141,7 @@ public class AuxClasspathLoader implements AutoCloseable {
     private final String javaHome;
     private final FileSystem fileSystem;
     private final Map<String, Set<String>> packagesDirsToModules;
+    private ZipFile ctSymZip;
 
     // this is lazily initialized on first query of a module-info.class
     // Note: access to this field is not synchronized. It might therefore happen, that this field is still null,
@@ -174,18 +177,41 @@ public class AuxClasspathLoader implements AutoCloseable {
             javaHome = null;
             fileSystem = null;
             packagesDirsToModules = null;
+            ctSymZip = null;
         } else if (jrtJars.size() == 1) {
             Path jrtJarPath = jrtJars.get(0);
             javaHome = jrtJarPath.getParent().getParent().toString();
             fileSystem = initializeJrtFilesystem(javaHome, jrtJarPath);
             packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
+            ctSymZip = null;
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
     }
+    
+    private void setMajorJavaVersion(int majorJavaVersion) {
+        this.majorJavaVersion = majorJavaVersion;
+        Path ctSym = Paths.get(javaHome, "lib", "ct.sym");
+        if (majorJavaVersion > 0 && Files.exists(ctSym)) {
+            // TODO: optimization: we don't need to load ct.sym, if the major version is the same as jrt-fs.jar
+            try {
+                ctSymZip = new ZipFile(ctSym.toFile());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        } else {
+            ctSymZip = null;
+        }
+    }
 
     public static AuxClasspathLoader create(String rawAuxClasspath) {
-        return create(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+        return create(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""), 0);
+    }
+
+    static AuxClasspathLoader create(String rawAuxClasspath, int majorJavaVersion) {
+        AuxClasspathLoader auxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+        auxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
+        return auxClasspathLoader;
     }
 
     /**
@@ -193,10 +219,12 @@ public class AuxClasspathLoader implements AutoCloseable {
      * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
      */
     @InternalApi // LogUtil.WarnOrDebugLogger is internal...
-    public static AuxClasspathLoader create(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
+    public static AuxClasspathLoader create(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger, int majorJavaVersion) {
         synchronized (LOCK) {
             if (cache == null) {
-                return new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
+                AuxClasspathLoader auxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
+                auxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
+                return auxClasspathLoader;
             }
 
             AuxClasspathLoader cachedAuxClasspathLoader = cache.get(rawAuxClasspath);
@@ -207,6 +235,7 @@ public class AuxClasspathLoader implements AutoCloseable {
 
             LOG.debug("Creating new AuxClasspathLoader");
             AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
+            newAuxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
             cache.put(rawAuxClasspath, newAuxClasspathLoader);
             return newAuxClasspathLoader;
         }
@@ -448,6 +477,35 @@ public class AuxClasspathLoader implements AutoCloseable {
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
+                }
+            }
+        }
+
+        if (ctSymZip != null) {
+            String symName = name.replace(".class", ".sig");
+            final String javaMajorSym;
+            if (majorJavaVersion < 10) {
+                javaMajorSym = String.valueOf(majorJavaVersion);
+            } else {
+                javaMajorSym = String.valueOf((char) ('A' + (majorJavaVersion - 10)));
+            }
+            Optional<? extends ZipEntry> any = ctSymZip.stream()
+                    .filter(entry -> {
+                        // name e.g. "9A/java.base/java/lang/Object.sig"
+                        //             |           {---- classPart ----}
+                        //             |- majorVersionPart
+                        // we ignore the module, as the full class name includes the package
+                        // and a package can be contained in only one module
+                        String majorVersionPart = entry.getName().substring(0, entry.getName().indexOf('/'));
+                        String classPart = entry.getName().substring(1 + entry.getName().indexOf('/', majorVersionPart.length() + 1));
+                        return classPart.equals(symName) && majorVersionPart.contains(javaMajorSym);
+                    })
+                    .findAny();
+            if (any.isPresent()) {
+                try {
+                    return ctSymZip.getInputStream(any.get());
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
                 }
             }
         }

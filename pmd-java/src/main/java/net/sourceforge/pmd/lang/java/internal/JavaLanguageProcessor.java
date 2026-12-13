@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.lang.JvmLanguagePropertyBundle;
+import net.sourceforge.pmd.lang.LanguageVersion;
 import net.sourceforge.pmd.lang.LanguageVersionHandler;
 import net.sourceforge.pmd.lang.ast.Parser;
 import net.sourceforge.pmd.lang.impl.BatchLanguageProcessor;
@@ -91,7 +92,11 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
             }
             String expandedAuxClasspath = AuxClasspathUtil.toRawClasspath(auxClasspath);
             LOG.debug("Using auxClasspath as analysis classloader: {}", expandedAuxClasspath);
-            this.auxClasspathLoader = AuxClasspathLoader.create(expandedAuxClasspath, warnOrDebugLogger);
+            // TODO: determine language version from language property
+            LanguageVersion languageVersion = properties.getLanguageVersion();
+            int majorJavaVersion = JavaLanguageProperties.getInternalJdkVersion(languageVersion);
+
+            this.auxClasspathLoader = AuxClasspathLoader.create(expandedAuxClasspath, warnOrDebugLogger, majorJavaVersion);
             this.typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
         }
     }

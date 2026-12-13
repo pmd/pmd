@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -242,7 +243,7 @@ class JavaLanguageProcessorTest {
         properties.setProperty(JavaLanguageProperties.DISABLE_AUX_CLASSPATH_WARNINGS, true);
 
         try (MockedStatic<AuxClasspathLoader> loader = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
-            loader.when(() -> AuxClasspathLoader.create(anyString(), any())).thenAnswer(creation -> {
+            loader.when(() -> AuxClasspathLoader.create(anyString(), any(), anyInt())).thenAnswer(creation -> {
                 AuxClasspathLoader spyLoader = spy((AuxClasspathLoader) creation.callRealMethod());
                 doAnswer(lookup -> {
                     InputStream stream = (InputStream) lookup.callRealMethod();
