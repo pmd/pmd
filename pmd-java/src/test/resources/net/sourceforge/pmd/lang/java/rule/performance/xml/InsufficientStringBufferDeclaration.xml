@@ -1603,8 +1603,8 @@ public class Foo {
     </test-code>
     <test-code>
         <description>[java] InsufficientStringBufferDeclaration doesn't handle non-constant conditionals #4888</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>3</expected-linenumbers>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,17</expected-linenumbers>
         <code><![CDATA[
 public class ConditionalExpression {
     public void bar(int arg) {
@@ -1630,6 +1630,13 @@ public class ConditionalExpression {
 
     public void nestedConditional(int arg) {
         StringBuilder sb = new StringBuilder(arg > 1 ? 500 : arg > 0 ? 100 : 50);
+        sb.append('a');
+        sb.append('a');
+        sb.append('a');
+    }
+
+    public void noKnownBranch(int arg, int size, int other) {
+        StringBuilder sb = new StringBuilder(arg > 1 ? size : other);
         sb.append('a');
         sb.append('a');
         sb.append('a');

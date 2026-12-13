@@ -287,12 +287,17 @@ public class InsufficientStringBufferDeclarationRule extends AbstractJavaRulecha
 
     private int calculateMinimumCapacity(ASTExpression expression) {
         if (expression instanceof ASTConditionalExpression && expression.getConstValue() == null) {
-            // e.g. new StringBuilder(arg > 1 ? 500 : 2): only the smaller capacity is guaranteed
+            // e.g. new StringBuilder(arg > 1 ? 500 : 2): only the smaller capacity is guaranteed.
+            // A branch with an unknown capacity doesn't change that: the known branch alone
+            // can be too small.
             ASTConditionalExpression conditional = (ASTConditionalExpression) expression;
             int thenCapacity = calculateMinimumCapacity(conditional.getThenBranch());
             int elseCapacity = calculateMinimumCapacity(conditional.getElseBranch());
-            if (thenCapacity == State.UNKNOWN_CAPACITY || elseCapacity == State.UNKNOWN_CAPACITY) {
-                return State.UNKNOWN_CAPACITY;
+            if (thenCapacity == State.UNKNOWN_CAPACITY) {
+                return elseCapacity;
+            }
+            if (elseCapacity == State.UNKNOWN_CAPACITY) {
+                return thenCapacity;
             }
             return Math.min(thenCapacity, elseCapacity);
         }
