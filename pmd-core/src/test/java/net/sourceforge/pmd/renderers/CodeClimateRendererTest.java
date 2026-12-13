@@ -5,13 +5,18 @@
 package net.sourceforge.pmd.renderers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
 import net.sourceforge.pmd.PMDVersion;
 import net.sourceforge.pmd.lang.document.FileLocation;
+import net.sourceforge.pmd.lang.rule.Rule;
 import net.sourceforge.pmd.lang.rule.xpath.XPathRule;
 import net.sourceforge.pmd.lang.rule.xpath.XPathVersion;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 class CodeClimateRendererTest extends AbstractRendererTest {
     private static final String VERSION_PART = PMDVersion.isUnknown() || PMDVersion.isSnapshot() ? "latest" : "pmd-doc-" + PMDVersion.VERSION;
@@ -81,6 +86,20 @@ class CodeClimateRendererTest extends AbstractRendererTest {
                 + "violationSuppressXPath | | Suppress violations on nodes which match a given relative XPath expression.\\n"
                 + "\"},\"categories\":[\"Style\"],\"location\":{\"path\":\"" + getSourceCodeFilename() + "\",\"lines\":{\"begin\":1,\"end\":1}},\"severity\":\"blocker\",\"remediation_points\":50000}"
                 + "\u0000" + EOL;
+    }
+
+    @Test
+    void testBackslashesInRuleBody() throws Exception {
+        Rule rule = createBooRule();
+        rule.setDescription("Octal escape: \\038");
+        rule.addExample("String s = \"\\128\";");
+        FileLocation location = createLocation(1, 1, 1, 1);
+        String rendered = renderReport(getRenderer(), it -> it.onRuleViolation(newRuleViolation(rule, location, "blah")));
+
+        JsonObject issue = JsonParser.parseString(rendered.substring(0, rendered.indexOf('\0'))).getAsJsonObject();
+        String body = issue.getAsJsonObject("content").get("body").getAsString();
+        assertTrue(body.contains("Octal escape: \\038"));
+        assertTrue(body.contains("\\128"));
     }
 
     @Test

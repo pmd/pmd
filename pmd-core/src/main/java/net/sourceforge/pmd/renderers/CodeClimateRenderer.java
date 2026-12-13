@@ -53,7 +53,6 @@ public class CodeClimateRenderer extends AbstractIncrementingRenderer {
             RuleViolation rv = violations.next();
             rule = rv.getRule();
             String json = gson.toJson(asIssue(rv));
-            json = json.replace(BODY_PLACEHOLDER, getBody());
             writer.println(json + NULL_CHARACTER);
         }
     }
@@ -70,7 +69,8 @@ public class CodeClimateRenderer extends AbstractIncrementingRenderer {
         CodeClimateIssue issue = new CodeClimateIssue();
         issue.check_name = rule.getName();
         issue.description = cleaned(rv.getDescription());
-        issue.content = new CodeClimateIssue.Content(BODY_PLACEHOLDER);
+        issue.content = new CodeClimateIssue.Content();
+        issue.content.body = getBody();
         issue.location = getLocation(rv);
         issue.remediation_points = getRemediationPoints();
         issue.categories = getCategories();
@@ -118,35 +118,33 @@ public class CodeClimateRenderer extends AbstractIncrementingRenderer {
         StringBuilder result = new StringBuilder();
         result.append("## ")
                 .append(rule.getName())
-                .append("\\n\\n")
+                .append("\n\n")
                 .append("Since: PMD ")
                 .append(rule.getSince())
-                .append("\\n\\n")
+                .append("\n\n")
                 .append("Priority: ")
                 .append(rule.getPriority())
-                .append("\\n\\n")
+                .append("\n\n")
                 .append("[Categories](https://github.com/codeclimate/platform/blob/master/spec/analyzers/SPEC.md#categories): ")
                 .append(Arrays.toString(getCategories()).replaceAll("[\\[\\]]", ""))
-                .append("\\n\\n")
+                .append("\n\n")
                 .append("[Remediation Points](https://github.com/codeclimate/platform/blob/master/spec/analyzers/SPEC.md#remediation-points): ")
                 .append(getRemediationPoints())
-                .append("\\n\\n")
+                .append("\n\n")
                 .append(cleaned(rule.getDescription()));
 
         if (!rule.getExamples().isEmpty()) {
-            result.append("\\n\\n### Example:\\n\\n");
+            result.append("\n\n### Example:\n\n");
 
             for (String snippet : rule.getExamples()) {
-                String exampleSnippet = snippet.replaceAll("\\n", "\\\\n");
-                exampleSnippet = exampleSnippet.replaceAll("\\t", "\\\\t");
-                result.append("```java\\n").append(exampleSnippet).append("\\n```  ");
+                result.append("```java\n").append(snippet).append("\n```  ");
             }
         }
 
         if (!rule.getPropertyDescriptors().isEmpty()) {
-            result.append("\\n\\n### [PMD properties](").append(PMD_PROPERTIES_URL).append(")\\n\\n");
-            result.append("Name | Value | Description\\n");
-            result.append("--- | --- | ---\\n");
+            result.append("\n\n### [PMD properties](").append(PMD_PROPERTIES_URL).append(")\n\n");
+            result.append("Name | Value | Description\n");
+            result.append("--- | --- | ---\n");
 
             for (PropertyDescriptor<?> property : rule.getPropertyDescriptors()) {
                 String propertyName = property.name().replaceAll("\\_", "\\\\_");
@@ -158,12 +156,12 @@ public class CodeClimateRenderer extends AbstractIncrementingRenderer {
                 PropertyDescriptor<T> typed = (PropertyDescriptor<T>) property;
                 T value = rule.getProperty(typed);
                 String propertyValue = typed.serializer().toString(value);
-                propertyValue = propertyValue.replaceAll("\\R", "\\\\n");
+                propertyValue = propertyValue.replaceAll("\\R", "\n");
 
-                result.append(propertyName).append(" | ").append(propertyValue).append(" | ").append(property.description()).append("\\n");
+                result.append(propertyName).append(" | ").append(propertyValue).append(" | ").append(property.description()).append("\n");
             }
         }
-        return cleaned(result.toString());
+        return result.toString().replaceAll(" +", " ").replace('"', '\'');
     }
 
     private String cleaned(String original) {
