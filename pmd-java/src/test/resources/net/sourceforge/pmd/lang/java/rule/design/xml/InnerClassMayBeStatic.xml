@@ -49,6 +49,40 @@ class A {
         ]]></code>
     </test-code>
 
+
+    <test-code>
+        <description>inherited outer method is called on the inner instance, qualified</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    void go() {}
+    class B extends A {
+        void start() {
+            this.go();
+            B.this.go();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>inherited outer method is called on the outer instance, qualified</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    void go() {}
+    class B extends A {
+        void start() {
+            A.this.go();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
     <test-code>
         <description>references top-level instance field</description>
         <expected-problems>0</expected-problems>
@@ -58,6 +92,57 @@ class A {
     class B {
         int copy() {
             return value;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>references inherited field on outer instance</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class S {
+    int value;
+}
+class A extends S {
+    class B {
+        int copy() {
+            return value;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>references inherited field on inner instance</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class S {
+    int value;
+}
+class A extends S {
+    class B extends A {
+        int copy() {
+            return value;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>references top-level instance field in lambda</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A {
+    int value;
+    class B {
+        void copy() {
+            Runnable lambda = () -> { System.out.println(value); };
         }
     }
 }
@@ -77,6 +162,142 @@ class A {
             return value();
         }
     }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>inherited outer method is called on the outer instance</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class S {
+    void go() {}
+}
+class A extends S {
+    class B {
+        void start() {
+            go();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>inherited outer method is called on the inner instance</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class S {
+    void go() {}
+}
+class A extends S {
+    class B extends A {
+        void start() {
+            go();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>generic method is called on the outer instance</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A extends java.util.ArrayList<Integer> {
+    class B {
+        void add(String s) {}
+        void start() {
+            A.this.add(7);
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>inner class constructor call of</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    class B { } // only B should be violation
+    class C {
+       void go() {
+           new B();
+       }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>outer and self constructor call</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>2,3</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    class B { } // violation
+    class C { // also violation
+       void go() {
+           new A();
+           new C();
+       }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>inner superclass, same parent</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    class B { } // only B should be violation
+    class C extends B { }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>inner superclass, different parents</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class A {
+    protected class B { } // only B should be violation
+}
+
+class A1 extends A {
+    class B1 extends A.B { }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>type parameter from outer</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class A<T> extends java.util.ArrayList<T> {
+    class B extends A<T> { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>type parameter from inner</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class A<T> extends java.util.ArrayList<T> {
+    class B<U> extends A<U> { }
 }
         ]]></code>
     </test-code>

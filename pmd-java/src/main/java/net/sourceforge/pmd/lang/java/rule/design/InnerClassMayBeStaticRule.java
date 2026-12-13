@@ -5,20 +5,27 @@
 package net.sourceforge.pmd.lang.java.rule.design;
 
 import java.util.List;
+import java.util.Objects;
 
 import net.sourceforge.pmd.lang.java.ast.ASTClassDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTClassType;
+import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodReference;
 import net.sourceforge.pmd.lang.java.ast.ASTSuperExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTThisExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTType;
+import net.sourceforge.pmd.lang.java.ast.ASTTypeArguments;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableAccess;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.JavaPropertyUtil;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JTypeDeclSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
+import net.sourceforge.pmd.lang.java.types.JMethodSig;
+import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.reporting.RuleContext;
 
@@ -35,8 +42,9 @@ public class InnerClassMayBeStaticRule extends AbstractJavaRulechainRule {
     @Override
     public Object visit(ASTClassDeclaration node, Object data) {
         if (!isInnerClass(node)
+            || isInnerClass(node.getSuperClassTypeNode())
             || JavaAstUtils.hasAnyAnnotation(node, getProperty(IGNORED_ANNOTATIONS))
-            || referencesTopLevelInstanceMember(node)) {
+            || referencesOuterInstanceMember(node)) {
             return null;
         }
 
@@ -53,57 +61,75 @@ public class InnerClassMayBeStaticRule extends AbstractJavaRulechainRule {
             && enclosingType.isRegularClass();
     }
 
-    private static boolean referencesTopLevelInstanceMember(ASTClassDeclaration node) {
-        ASTTypeDeclaration topLevelType = topLevelType(node);
-        if (topLevelType == null) {
+    private static boolean isInnerClass(ASTClassType node) {
+        if (node == null) {
             return false;
         }
+        JTypeMirror typeMirror = node.getTypeMirror();
+        return !typeMirror.getSymbol().isStatic() && typeMirror.getSymbol().getEnclosingClass() != null;
+    }
 
+    private static boolean referencesOuterInstanceMember(ASTClassDeclaration node) {
         return node.descendants(ASTVariableAccess.class).crossFindBoundaries()
-                   .any(access -> isTopLevelInstanceField(access, topLevelType))
+                   .any(InnerClassMayBeStaticRule::isOuterInstanceField)
             || node.descendants(ASTMethodCall.class).crossFindBoundaries()
-                   .any(call -> isTopLevelInstanceMethodCall(call, topLevelType))
+                   .any(call -> isOuterInstanceMethodCall(call, node))
+            || node.descendants(ASTConstructorCall.class).crossFindBoundaries()
+                .any(call -> isOtherInnerClassConstructorCall(call, node))
             || node.descendants(ASTMethodReference.class).crossFindBoundaries()
-                   .any(ref -> isTopLevelQualifiedOuterMethodRef(ref, topLevelType))
+                   .any(ref -> isQualifiedOuterMethodRef(ref, node))
             || node.descendants(ASTThisExpression.class).crossFindBoundaries()
-                   .any(thisExpr -> hasTopLevelQualifier(thisExpr.getQualifier(), topLevelType))
+                   .any(thisExpr -> hasOuterQualifier(thisExpr.getQualifier(), node))
             || node.descendants(ASTSuperExpression.class).crossFindBoundaries()
-                   .any(superExpr -> hasTopLevelQualifier(superExpr.getQualifier(), topLevelType));
+                   .any(superExpr -> hasOuterQualifier(superExpr.getQualifier(), node))
+            || node.descendants(ASTTypeArguments.class).crossFindBoundaries()
+                .any(typeParameter -> containsOuterTypeParam(typeParameter, node));
     }
 
-    private static boolean isTopLevelInstanceField(ASTVariableAccess access, ASTTypeDeclaration topLevelType) {
+    private static boolean containsOuterTypeParam(ASTTypeArguments classType, ASTClassDeclaration node) {
+        return classType.toStream().any(tt -> tt instanceof ASTClassType
+                && tt.getTypeMirror().isTypeVariable()
+                && isOuterTypeParam(tt, node));
+    }
+
+    private static boolean isOuterTypeParam(ASTType tt, ASTClassDeclaration innerTypeNode) {
+        JTypeDeclSymbol symbol = tt.getTypeMirror().getSymbol();
+        return symbol != null && !Objects.equals(symbol.getEnclosingClass(), innerTypeNode.getSymbol());
+    }
+
+    private static boolean isOuterInstanceField(ASTVariableAccess access) {
         JVariableSymbol symbol = access.getReferencedSym();
-        return symbol instanceof JFieldSymbol
-            && !((JFieldSymbol) symbol).isStatic()
-            && ((JFieldSymbol) symbol).getEnclosingClass().equals(topLevelType.getSymbol())
-            && !access.getEnclosingType().getTypeMirror().isSubtypeOf(topLevelType.getTypeMirror());
+        if (!(symbol instanceof JFieldSymbol) || ((JFieldSymbol) symbol).isStatic()) {
+            return false;
+        }
+        JTypeMirror enclosing = symbol.getTypeSystem().rawType(((JFieldSymbol) symbol).getEnclosingClass());
+        return !access.getEnclosingType().getTypeMirror().isSubtypeOf(
+                enclosing);
     }
 
-    private static boolean isTopLevelInstanceMethodCall(ASTMethodCall call, ASTTypeDeclaration topLevelType) {
+    private static boolean isOuterInstanceMethodCall(ASTMethodCall call, ASTTypeDeclaration innerType) {
         if (call.getQualifier() != null) {
-            return hasTopLevelQualifier(JavaAstUtils.getThisOrSuperQualifier(call.getQualifier()), topLevelType);
+            return hasOuterQualifier(JavaAstUtils.getThisOrSuperQualifier(call.getQualifier()), innerType);
         }
-
-        return !call.getMethodType().isStatic()
-            && call.getMethodType().getSymbol().getEnclosingClass().equals(topLevelType.getSymbol())
-            && !call.getEnclosingType().getTypeMirror().isSubtypeOf(topLevelType.getTypeMirror());
+        JMethodSig methodType = call.getMethodType();
+        return !methodType.isStatic()
+            && !innerType.getTypeMirror().isSubtypeOf(methodType.getDeclaringType());
     }
 
-    private static boolean isTopLevelQualifiedOuterMethodRef(ASTMethodReference ref, ASTTypeDeclaration topLevelType) {
+    private static boolean isOtherInnerClassConstructorCall(ASTConstructorCall call, ASTTypeDeclaration innerType) {
+        JTypeMirror cratedClass = call.getTypeMirror();
+        return !cratedClass.getSymbol().isStatic()
+                && cratedClass.getSymbol().getEnclosingClass() != null
+                && !cratedClass.equals(innerType.getTypeMirror());
+    }
+
+    private static boolean isQualifiedOuterMethodRef(ASTMethodReference ref, ASTTypeDeclaration innerType) {
         return !ref.getReferencedMethod().isStatic()
-            && ref.getReferencedMethod().getSymbol().getEnclosingClass().equals(topLevelType.getSymbol())
-            && hasTopLevelQualifier(JavaAstUtils.getThisOrSuperQualifier(ref.getQualifier()), topLevelType);
+            && ref.getReferencedMethod().getSymbol().getEnclosingClass().equals(innerType.getSymbol())
+            && hasOuterQualifier(JavaAstUtils.getThisOrSuperQualifier(ref.getQualifier()), innerType);
     }
 
-    private static boolean hasTopLevelQualifier(ASTClassType qualifier, ASTTypeDeclaration topLevelType) {
-        return qualifier != null && qualifier.getTypeMirror().getSymbol().equals(topLevelType.getSymbol());
-    }
-
-    private static ASTTypeDeclaration topLevelType(ASTTypeDeclaration node) {
-        ASTTypeDeclaration enclosing = node;
-        while (enclosing != null && !enclosing.isTopLevel()) {
-            enclosing = enclosing.getEnclosingType();
-        }
-        return enclosing;
+    private static boolean hasOuterQualifier(ASTClassType qualifier, ASTTypeDeclaration innerType) {
+        return qualifier != null && !Objects.equals(qualifier.getTypeMirror().getSymbol(), innerType.getSymbol());
     }
 }
