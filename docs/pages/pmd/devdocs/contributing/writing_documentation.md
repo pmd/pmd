@@ -32,8 +32,8 @@ This makes it easy to view the documentation also offline.
 ### Rule documentation
 
 The categories for a language `%lang%` are located in
-`pmd-%lang%/src/main/resources/category/%lang% `. So for Java the categories
-can be found under [pmd-java/src/main/resources/category/java](https://github.com/pmd/pmd/tree/main/pmd-java/src/main/resources/category/java).
+`pmd-%lang%/src/main/resources/META-INF/pmd/category/%lang% `. So for Java the categories
+can be found under [pmd-java/src/main/resources/META-INF/pmd/category/java](https://github.com/pmd/pmd/tree/main/pmd-java/src/main/resources/META-INF/pmd/category/java).
 The XML category files in this directory are transformed during build into markdown pages
 describing the rules they contain. These pages are placed under `docs/` like the handwritten
 documentation, and are then rendered with Jekyll like the rest of them. The rule documentation
