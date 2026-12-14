@@ -8,11 +8,11 @@ import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_AND;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_OR;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.INSTANCEOF;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.NE;
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.flattenOperands;
 import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isBooleanNegation;
 import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isInfixExprWithOperator;
 import static net.sourceforge.pmd.lang.java.rule.internal.JavaRuleUtil.isNullCheck;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
@@ -70,8 +70,7 @@ public class SimplifyConditionalRule extends AbstractJavaRulechainRule {
                 chain = (ASTInfixExpression) chain.getParent();
             }
 
-            List<ASTExpression> operands = new ArrayList<>();
-            collectLeaves(chain, chainOp, operands);
+            List<ASTExpression> operands = flattenOperands(chain, chainOp);
 
             // with several instanceofs on the subject, only the first one reports
             for (ASTExpression leaf : operands) {
@@ -96,19 +95,6 @@ public class SimplifyConditionalRule extends AbstractJavaRulechainRule {
             }
         }
         return null;
-    }
-
-    /**
-     * Collects the leaf operands of the short-circuit chain in evaluation order.
-     */
-    private static void collectLeaves(ASTExpression expr, BinaryOp chainOp, List<ASTExpression> leaves) {
-        if (isInfixExprWithOperator(expr, chainOp)) {
-            ASTInfixExpression infix = (ASTInfixExpression) expr;
-            collectLeaves(infix.getLeftOperand(), chainOp, leaves);
-            collectLeaves(infix.getRightOperand(), chainOp, leaves);
-        } else {
-            leaves.add(expr);
-        }
     }
 
     /**
