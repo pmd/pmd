@@ -83,6 +83,16 @@ class SaxonXPathRuleQueryTest {
     }
 
     @Test
+    void testMapFunctionsWithMapPrefix() { // XPath 3.1, the map: prefix is declared
+        DummyRootNode tree = helper.parse("(oha)");
+
+        assertQuery(1, "//dummyRootNode[map:contains(map:merge(('a', 'b') ! map:entry(., true())), 'a')]", tree);
+        assertQuery(0, "//dummyRootNode[map:contains(map:merge(('a', 'b') ! map:entry(., true())), 'c')]", tree);
+        // the same with a map that is called like a function
+        assertQuery(1, "//dummyRootNode[map:merge(('a', 'b') ! map:entry(., true()))('b')]", tree);
+    }
+
+    @Test
     void testListProperty() {
         RootNode dummy = new DummyNodeWithListAndEnum();
 
