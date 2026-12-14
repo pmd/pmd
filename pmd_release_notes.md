@@ -17,6 +17,7 @@ This is a minor release.
 * [🚨️ API Changes](#api-changes)
     * [Experimental API](#experimental-api)
     * [Deprecations](#deprecations)
+    * [Other API changes](#other-api-changes)
 * [✨️ Merged pull requests](#merged-pull-requests)
 * [📦️ Dependency updates](#dependency-updates)
 * [📈️ Stats](#stats)
@@ -154,6 +155,23 @@ This is a minor release.
       have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
       or method reference resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/InvocationNode.html#getMethodType()"><code>getMethodType</code></a> or
       <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/java/ast/ASTMethodReference.html#getReferencedMethod()"><code>getReferencedMethod</code></a>. There is no replacement.
+
+#### Other API changes
+* core
+    * The built-in rulesets and categories have moved inside the jar files from `category/<lang>/*.xml`
+      and `rulesets/<lang>/*.xml` to `META-INF/pmd/category/<lang>/*.xml` and `META-INF/pmd/rulesets/<lang>/*.xml`.
+      This prepares PMD for the Java Module System: resources under `META-INF` are not encapsulated
+      by named modules, so the language modules won't need to open their ruleset directories (e.g. `opens category.java;`)
+      once they become named modules.
+
+      Ruleset references don't change: `category/java/bestpractices.xml`, `rulesets/java/quickstart.xml`
+      or `category/java/bestpractices.xml/UnusedPrivateField` still work, both on the command line and in
+      custom rulesets. If a resource isn't found under its given name, PMD also looks under `META-INF/pmd/`.
+
+      You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+      `getResourceAsStream("category/java/categories.properties")`) instead of using
+      <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/rule/RuleSetLoader.html#"><code>RuleSetLoader</code></a>, or if you reference the files by their source location on GitHub
+      (`.../src/main/resources/category/...`).
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->

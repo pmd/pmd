@@ -2253,6 +2253,30 @@ or method reference resolves to, use <a href="https://docs.pmd-code.org/apidocs/
   </li>
 </ul>
 
+<h4 id="other-api-changes">Other API changes</h4>
+<ul>
+  <li>core
+    <ul>
+      <li>
+        <p>The built-in rulesets and categories have moved inside the jar files from <code class="language-plaintext highlighter-rouge">category/&lt;lang&gt;/*.xml</code>
+and <code class="language-plaintext highlighter-rouge">rulesets/&lt;lang&gt;/*.xml</code> to <code class="language-plaintext highlighter-rouge">META-INF/pmd/category/&lt;lang&gt;/*.xml</code> and <code class="language-plaintext highlighter-rouge">META-INF/pmd/rulesets/&lt;lang&gt;/*.xml</code>.
+This prepares PMD for the Java Module System: resources under <code class="language-plaintext highlighter-rouge">META-INF</code> are not encapsulated
+by named modules, so the language modules won’t need to open their ruleset directories (e.g. <code class="language-plaintext highlighter-rouge">opens category.java;</code>)
+once they become named modules.</p>
+
+        <p>Ruleset references don’t change: <code class="language-plaintext highlighter-rouge">category/java/bestpractices.xml</code>, <code class="language-plaintext highlighter-rouge">rulesets/java/quickstart.xml</code>
+or <code class="language-plaintext highlighter-rouge">category/java/bestpractices.xml/UnusedPrivateField</code> still work, both on the command line and in
+custom rulesets. If a resource isn’t found under its given name, PMD also looks under <code class="language-plaintext highlighter-rouge">META-INF/pmd/</code>.</p>
+
+        <p>You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+<code class="language-plaintext highlighter-rouge">getResourceAsStream("category/java/categories.properties")</code>) instead of using
+<a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/rule/RuleSetLoader.html#"><code>RuleSetLoader</code></a>, or if you reference the files by their source location on GitHub
+(<code class="language-plaintext highlighter-rouge">.../src/main/resources/category/...</code>).</p>
+      </li>
+    </ul>
+  </li>
+</ul>
+
 <h3 id="️-merged-pull-requests">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 
