@@ -2914,4 +2914,209 @@ class Foo extends FilterInputStream {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#6562 Default configuration still exempts Streams</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path);
+        lines.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Required method patterns override allowed types but preserve unrelated streams</description>
+        <rule-property name="requiredResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path); // violation
+        lines.count();
+        Stream<String> ordinary = Stream.of("data");
+        ordinary.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Required stream methods accept try-with-resources and finally closing</description>
+        <rule-property name="requiredResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        try (Stream<String> lines = Files.lines(path)) {
+            lines.count();
+        }
+        Stream<String> other = Files.lines(path);
+        try {
+            other.count();
+        } finally {
+            other.close();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Required stream methods recognize the first assignment after a declaration</description>
+        <rule-property name="requiredResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines; // violation
+        lines = Files.lines(path);
+        lines.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Required stream methods report reassignment before closing</description>
+        <rule-property name="requiredResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path);
+        lines = Files.lines(path); // violation
+        try {
+            lines.count();
+        } finally {
+            lines.close();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Required method patterns take precedence over allowed method patterns</description>
+        <rule-property name="requiredResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <rule-property name="allowedResourceMethodPatterns">java.nio.file.Files#lines(_*)</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path); // violation
+        lines.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Empty required method patterns preserve the allowed-type exemption</description>
+        <rule-property name="requiredResourceMethodPatterns"></rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<String> lines = Files.lines(path);
+        lines.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Multiple required method patterns and surrounding whitespace</description>
+        <rule-property name="requiredResourceMethodPatterns"> java.nio.file.Files#list(_), java.nio.file.Files#lines(_*) </rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>8,10</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+class RequiredStreams {
+    void read(Path path) throws IOException {
+        Stream<Path> paths = Files.list(path); // violation
+        paths.count();
+        Stream<String> lines = Files.lines(path); // violation
+        lines.count();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6562 Inherited instance methods on generic query APIs, closing and ownership transfer</description>
+        <rule-property name="requiredResourceMethodPatterns">TypedQuery#getResultStream()</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+import java.util.stream.Stream;
+
+interface Query<T> {
+    Stream<T> getResultStream();
+}
+interface TypedQuery<T> extends Query<T> {
+}
+class QueryStreams {
+    void read(TypedQuery<String> query) {
+        Stream<String> rows = query.getResultStream(); // violation
+        rows.count();
+    }
+    void readSafely(TypedQuery<String> query) {
+        try (Stream<String> rows = query.getResultStream()) {
+            rows.count();
+        }
+    }
+    Stream<String> transferOwnership(TypedQuery<String> query) {
+        Stream<String> rows = query.getResultStream();
+        return rows;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
