@@ -3076,11 +3076,18 @@ with lambdas. The available alternatives depend on the actual logging framework.
 <span class="c1">// This is still an issue, method invocations may be expensive / have side-effects</span>
 <span class="n">log</span><span class="o">.</span><span class="na">debug</span><span class="o">(</span><span class="s">"log something expensive: {}"</span><span class="o">,</span> <span class="n">calculateExpensiveLoggingText</span><span class="o">());</span>
 
-<span class="c1">// Avoid the guarding if statement with lazy logging and lambdas</span>
-<span class="n">log</span><span class="o">.</span><span class="na">debug</span><span class="o">(</span><span class="s">"log something expensive: {}"</span><span class="o">,</span> <span class="o">()</span> <span class="o">-&gt;</span> <span class="n">calculateExpensiveLoggingText</span><span class="o">());</span>
+<span class="c1">// Avoid the guarding if statement with lazy logging and lambdas.</span>
+<span class="c1">// The exact API depends on the logging framework.</span>
 
+<span class="c1">// Log4j 2:</span>
+<span class="n">log</span><span class="o">.</span><span class="na">debug</span><span class="o">(</span><span class="s">"log something expensive: {}"</span><span class="o">,</span> <span class="o">()</span> <span class="o">-&gt;</span> <span class="n">calculateExpensiveLoggingText</span><span class="o">());</span>
 <span class="c1">// … alternatively use method references</span>
 <span class="n">log</span><span class="o">.</span><span class="na">debug</span><span class="o">(</span><span class="s">"log something expensive: {}"</span><span class="o">,</span> <span class="k">this</span><span class="o">::</span><span class="n">calculateExpensiveLoggingText</span><span class="o">);</span>
+
+<span class="c1">// SLF4J 2 (fluent API):</span>
+<span class="n">log</span><span class="o">.</span><span class="na">atDebug</span><span class="o">().</span><span class="na">setMessage</span><span class="o">(</span><span class="s">"log something expensive: {}"</span><span class="o">)</span>
+   <span class="o">.</span><span class="na">addArgument</span><span class="o">(()</span> <span class="o">-&gt;</span> <span class="n">calculateExpensiveLoggingText</span><span class="o">())</span>
+   <span class="o">.</span><span class="na">log</span><span class="o">();</span>
 </code></pre></div></div>
 
 <p><strong>This rule has the following properties:</strong></p>
