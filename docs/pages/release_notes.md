@@ -99,6 +99,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
+    * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
+    * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
@@ -155,6 +157,23 @@ This is a {{ site.pmd.release_type }} release.
       have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
       or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
       {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
+
+#### Other API changes
+* core
+    * The built-in rulesets and categories have moved inside the jar files from `category/<lang>/*.xml`
+      and `rulesets/<lang>/*.xml` to `META-INF/pmd/category/<lang>/*.xml` and `META-INF/pmd/rulesets/<lang>/*.xml`.
+      This prepares PMD for the Java Module System: resources under `META-INF` are not encapsulated
+      by named modules, so the language modules won't need to open their ruleset directories (e.g. `opens category.java;`)
+      once they become named modules.
+
+      Ruleset references don't change: `category/java/bestpractices.xml`, `rulesets/java/quickstart.xml`
+      or `category/java/bestpractices.xml/UnusedPrivateField` still work, both on the command line and in
+      custom rulesets. If a resource isn't found under its given name, PMD also looks under `META-INF/pmd/`.
+
+      You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+      `getResourceAsStream("category/java/categories.properties")`) instead of using
+      {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
+      (`.../src/main/resources/category/...`).
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
