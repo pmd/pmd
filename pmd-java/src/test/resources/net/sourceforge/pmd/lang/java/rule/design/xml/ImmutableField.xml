@@ -1047,6 +1047,7 @@ class Foo {
 }
 ]]></code>
     </test-code>
+
     <test-code>
         <description>[java] ImmutableField: FN when only assigned in non-static initializer #4022</description>
         <expected-problems>1</expected-problems>
@@ -1118,6 +1119,7 @@ class Foo {
 }
         ]]></code>
     </test-code>
+
     <test-code>
         <description>#4022 field assigned in an initializer of a class with several constructors</description>
         <expected-problems>1</expected-problems>
