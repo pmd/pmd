@@ -391,4 +391,25 @@ public class UseTryWithResources {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] UseTryWithResources false positive with simple close call #4614</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.Closeable;
+import java.io.IOException;
+
+public class UseTryWithResources {
+    Closeable source() { return null; }
+    Closeable sink() { return null; }
+
+    public void closeBoth() throws IOException {
+        try {
+            source().close();
+        } finally {
+            sink().close();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
