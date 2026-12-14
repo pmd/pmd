@@ -20,9 +20,10 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParsingHelper;
+import net.sourceforge.pmd.lang.kotlin.ast.internal.KotlinAstUtil;
 
 /**
- * Verifies the fixed AST shape that {@link KotlinHasAnnotationFunction#directAnnotationsOf}
+ * Verifies the fixed AST shape that {@link KotlinAstUtil#directAnnotationsOf}
  * relies on: {@code declNode -> Modifiers -> Annotation -> SingleAnnotation|MultiAnnotation
  * -> UnescapedAnnotation}. This shape is the same for every kind of declaration that
  * carries modifiers, which is why a fixed-path lookup can replace an unbounded recursive
@@ -46,35 +47,35 @@ class KotlinHasAnnotationFunctionShapeTest {
     void directAnnotationsOfFindsSingleAnnotationOnFunDeclaration() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("@Deprecated\nfun foo() {}\n");
         KtFunctionDeclaration decl = file.descendants(KtFunctionDeclaration.class).firstOrThrow();
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(decl).size());
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(decl).size());
     }
 
     @Test
     void directAnnotationsOfFindsBothAnnotationsInMultiAnnotationOnFunDeclaration() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("@[Deprecated Suppress]\nfun foo() {}\n");
         KtFunctionDeclaration decl = file.descendants(KtFunctionDeclaration.class).firstOrThrow();
-        assertEquals(2, KotlinHasAnnotationFunction.directAnnotationsOf(decl).size());
+        assertEquals(2, KotlinAstUtil.directAnnotationsOf(decl).size());
     }
 
     @Test
     void directAnnotationsOfFindsAnnotationOnClass() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("@Deprecated\nclass Foo\n");
         KtClassDeclaration decl = file.descendants(KtClassDeclaration.class).firstOrThrow();
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(decl).size());
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(decl).size());
     }
 
     @Test
     void directAnnotationsOfFindsUseSiteAnnotationOnConstructorParameter() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("class Foo(@field:Deprecated val x: Int)\n");
         KtClassParameter decl = file.descendants(KtClassParameter.class).firstOrThrow();
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(decl).size());
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(decl).size());
     }
 
     @Test
     void directAnnotationsOfFindsAnnotationOnPropertyInClassBody() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("class Foo {\n@Deprecated\nval x: Int = 1\n}\n");
         KtPropertyDeclaration decl = file.descendants(KtPropertyDeclaration.class).firstOrThrow();
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(decl).size());
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(decl).size());
     }
 
     @Test
@@ -91,16 +92,16 @@ class KotlinHasAnnotationFunctionShapeTest {
         KtClassDeclaration outer = file.descendants(KtClassDeclaration.class).firstOrThrow();
         KtFunctionDeclaration method = file.descendants(KtFunctionDeclaration.class).firstOrThrow();
 
-        assertTrue(KotlinHasAnnotationFunction.directAnnotationsOf(outer).isEmpty(),
+        assertTrue(KotlinAstUtil.directAnnotationsOf(outer).isEmpty(),
                 "Outer must not see Inner.method()'s annotation");
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(method).size());
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(method).size());
     }
 
     @Test
     void directAnnotationsOfReturnsEmptyWhenNoModifiers() {
         KtKotlinFile file = KotlinParsingHelper.DEFAULT.parse("fun foo() {}\n");
         KtFunctionDeclaration decl = file.descendants(KtFunctionDeclaration.class).firstOrThrow();
-        assertTrue(KotlinHasAnnotationFunction.directAnnotationsOf(decl).isEmpty());
+        assertTrue(KotlinAstUtil.directAnnotationsOf(decl).isEmpty());
     }
 
     /**
@@ -121,9 +122,9 @@ class KotlinHasAnnotationFunctionShapeTest {
         List<KtFunctionDeclaration> functions = file.descendants(KtFunctionDeclaration.class).toList();
         KtFunctionDeclaration outer = functions.get(0);
         KtFunctionDeclaration nested = functions.get(1);
-        assertTrue(KotlinHasAnnotationFunction.directAnnotationsOf(outer).isEmpty(),
+        assertTrue(KotlinAstUtil.directAnnotationsOf(outer).isEmpty(),
                 "outer() has no annotation of its own");
-        assertEquals(1, KotlinHasAnnotationFunction.directAnnotationsOf(nested).size(),
+        assertEquals(1, KotlinAstUtil.directAnnotationsOf(nested).size(),
                 "nested()'s annotation sits on the enclosing 'statement' node as a sibling, "
                         + "but directAnnotationsOf still finds it");
     }
