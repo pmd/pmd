@@ -2188,7 +2188,7 @@ void QueryTableExpression() #void :
 {}
 {
   (
-    LOOKAHEAD(2) [ LOOKAHEAD(2) SchemaName() "." ] ( LOOKAHEAD(2) FunctionCall() | TableName() )
+    LOOKAHEAD(2) [ LOOKAHEAD(2) SchemaName() "." ] ( LOOKAHEAD(FunctionName() "(") FunctionCall() | TableName() [ "@" ID() ] )
   |
     TableCollectionExpression()
   |
