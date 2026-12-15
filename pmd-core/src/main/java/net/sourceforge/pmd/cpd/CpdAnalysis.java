@@ -123,7 +123,11 @@ public final class CpdAnalysis implements AutoCloseable {
         setPropertyIfMissing(CpdLanguageProperties.CPD_ANONYMIZE_LITERALS, props, configuration.isIgnoreLiterals());
         setPropertyIfMissing(CpdLanguageProperties.CPD_ANONYMIZE_IDENTIFIERS, props, configuration.isIgnoreIdentifiers());
         setPropertyIfMissing(CpdLanguageProperties.CPD_IGNORE_METADATA, props, configuration.isIgnoreAnnotations());
-        setPropertyIfMissing(CpdLanguageProperties.CPD_IGNORE_IMPORTS, props, configuration.isIgnoreUsings());
+        // --ignore-usings remains the C# spelling; --ignore-imports covers C# and Python.
+        // Python does not read ignoreUsings, so mixed C#/Python runs keep their previous C# behavior.
+        boolean ignoreImports = configuration.isIgnoreImports()
+                || (!"python".equals(language.getId()) && configuration.isIgnoreUsings());
+        setPropertyIfMissing(CpdLanguageProperties.CPD_IGNORE_IMPORTS, props, ignoreImports);
         setPropertyIfMissing(CpdLanguageProperties.CPD_IGNORE_LITERAL_SEQUENCES, props, configuration.isIgnoreLiteralSequences());
         setPropertyIfMissing(CpdLanguageProperties.CPD_IGNORE_LITERAL_AND_IDENTIFIER_SEQUENCES, props, configuration.isIgnoreIdentifierAndLiteralSequences());
         if (!configuration.isNoSkipBlocks()) {

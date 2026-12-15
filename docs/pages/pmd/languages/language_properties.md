@@ -75,7 +75,7 @@ Many languages support the following properties, which are centrally defined in 
 
 - `cpdIgnoreImports`: Ignore import statements and equivalent (eg using statements in C#).
 
-  This property can also be set via the CLI option `--ignore-usings`.
+  This property can also be set via the CLI option `--ignore-imports` (C# and Python) or `--ignore-usings` (C# only).
 
 - `cpdIgnoreMetadata`: Ignore metadata such as Java annotations or C# attributes.
 

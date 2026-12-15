@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.lang.python;
 
+import net.sourceforge.pmd.cpd.CpdLanguageProperties;
 import net.sourceforge.pmd.cpd.CpdLexer;
 import net.sourceforge.pmd.lang.LanguagePropertyBundle;
 import net.sourceforge.pmd.lang.LanguageRegistry;
@@ -25,7 +26,14 @@ public class PythonLanguageModule extends CpdOnlyLanguageModuleBase {
     }
 
     @Override
+    public LanguagePropertyBundle newPropertyBundle() {
+        LanguagePropertyBundle bundle = super.newPropertyBundle();
+        bundle.definePropertyDescriptor(CpdLanguageProperties.CPD_IGNORE_IMPORTS);
+        return bundle;
+    }
+
+    @Override
     public CpdLexer createCpdLexer(LanguagePropertyBundle bundle) {
-        return new PythonCpdLexer();
+        return new PythonCpdLexer(bundle);
     }
 }

@@ -107,6 +107,11 @@ public class GUI implements CPDListener {
         }
 
         public boolean canIgnoreUsings() {
+            return "cs".equals(getLanguage().getId())
+                    && getLanguage().newPropertyBundle().hasDescriptor(CpdLanguageProperties.CPD_IGNORE_IMPORTS);
+        }
+
+        public boolean canIgnoreImports() {
             return getLanguage().newPropertyBundle().hasDescriptor(CpdLanguageProperties.CPD_IGNORE_IMPORTS);
         }
 
@@ -332,6 +337,7 @@ public class GUI implements CPDListener {
     private final JCheckBox ignoreLiteralsCheckbox = new JCheckBox("", false);
     private final JCheckBox ignoreAnnotationsCheckbox = new JCheckBox("", false);
     private final JCheckBox ignoreUsingsCheckbox = new JCheckBox("", false);
+    private final JCheckBox ignoreImportsCheckbox = new JCheckBox("", false);
     private final JCheckBox ignoreLiteralSequencesCheckbox = new JCheckBox("", false);
     private final JCheckBox ignoreIdentifierAndLiteralSequencesCheckbox = new JCheckBox("", false);
     private final JComboBox<String> languageBox = new JComboBox<>();
@@ -425,6 +431,7 @@ public class GUI implements CPDListener {
         ignoreLiteralsCheckbox.setEnabled(current.canIgnoreLiterals());
         ignoreAnnotationsCheckbox.setEnabled(current.canIgnoreAnnotations());
         ignoreUsingsCheckbox.setEnabled(current.canIgnoreUsings());
+        ignoreImportsCheckbox.setEnabled(current.canIgnoreImports());
         ignoreLiteralSequencesCheckbox.setEnabled(current.canIgnoreLiteralSequences());
         ignoreIdentifierAndLiteralSequencesCheckbox.setEnabled(current.canIgnoreIdentifierAndLiteralSequences());
         boolean enableExtension = current.canUseCustomExtension();
@@ -485,6 +492,13 @@ public class GUI implements CPDListener {
         helper.nextRow();
         helper.addLabel("Ignore usings?");
         helper.add(ignoreUsingsCheckbox);
+        helper.addLabel("");
+        helper.addLabel("");
+        helper.nextRow();
+
+        helper.nextRow();
+        helper.addLabel("Ignore imports?");
+        helper.add(ignoreImportsCheckbox);
         helper.addLabel("");
         helper.addLabel("");
         helper.nextRow();
@@ -658,6 +672,7 @@ public class GUI implements CPDListener {
             config.setIgnoreLiterals(ignoreLiteralsCheckbox.isSelected());
             config.setIgnoreAnnotations(ignoreAnnotationsCheckbox.isSelected());
             config.setIgnoreUsings(ignoreUsingsCheckbox.isSelected());
+            config.setIgnoreImports(ignoreImportsCheckbox.isSelected());
             config.setIgnoreLiteralSequences(ignoreLiteralSequencesCheckbox.isSelected());
             config.setIgnoreIdentifierAndLiteralSequences(ignoreIdentifierAndLiteralSequencesCheckbox.isSelected());
             if (extensionField.isEnabled()) {

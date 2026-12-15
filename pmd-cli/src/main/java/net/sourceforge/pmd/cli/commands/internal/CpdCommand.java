@@ -67,6 +67,9 @@ public class CpdCommand extends AbstractAnalysisPmdSubcommand<CPDConfiguration> 
     @Option(names = "--ignore-usings", description = "Ignore using directives in C#")
     private boolean ignoreUsings;
 
+    @Option(names = "--ignore-imports", description = "Ignore import statements in C# and Python")
+    private boolean ignoreImports;
+
     @Option(names = "--ignore-literal-sequences", description = "Ignore sequences of literals such as list initializers.")
     private boolean ignoreLiteralSequences;
 
@@ -112,6 +115,7 @@ public class CpdCommand extends AbstractAnalysisPmdSubcommand<CPDConfiguration> 
         configuration.setIgnoreLiterals(ignoreLiterals);
         configuration.setIgnoreLiteralSequences(ignoreLiteralSequences);
         configuration.setIgnoreUsings(ignoreUsings);
+        configuration.setIgnoreImports(ignoreImports);
         configuration.setOnlyRecognizeLanguage(language);
         configuration.setMinimumTileSize(minimumTokens);
         configuration.setNoSkipBlocks(noSkipBlocks);
