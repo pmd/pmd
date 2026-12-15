@@ -89,7 +89,7 @@ public class UnusedLocalVariableRule extends AbstractApexRule {
      * (as {@link net.sourceforge.pmd.lang.apex.ast.ASTBindExpressions}).
      * This is not needed anymore, once summit ast is fixed.
      */
-    private Collection<String> findBindingsInSOSLQueries(ASTBlockStatement variableContext) {
+    static Collection<String> findBindingsInSOSLQueries(ASTBlockStatement variableContext) {
         return variableContext.descendants(ASTSoslExpression.class)
                 .toStream()
                 .map(ASTSoslExpression::getQuery)
@@ -97,7 +97,7 @@ public class UnusedLocalVariableRule extends AbstractApexRule {
                 .collect(Collectors.toList());
     }
 
-    private List<String> findBindingsInSOQLStringLiterals(ASTBlockStatement variableContext) {
+    static List<String> findBindingsInSOQLStringLiterals(ASTBlockStatement variableContext) {
         List<ASTMethodCallExpression> methodCalls = variableContext.descendants(ASTMethodCallExpression.class)
             .filter(m -> DATABASE_QUERY_METHODS.contains(m.getFullMethodName().toLowerCase(Locale.ROOT)))
             .collect(Collectors.toList());
