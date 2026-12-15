@@ -13,8 +13,8 @@ import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpression;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.UnaryOp;
-import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
+import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
@@ -93,7 +93,8 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
 
     private static OptionalBool checksPresent(ASTExpression condition, ASTExpression getQualifier) {
         if (condition instanceof ASTMethodCall) {
-            return isPresentCheck((ASTMethodCall) condition) && isSameOptional(getQualifier, ((ASTMethodCall) condition).getQualifier())
+            StablePathMatcher instanceOfSubject = StablePathMatcher.matching(getQualifier);
+            return instanceOfSubject != null && isPresentCheck((ASTMethodCall) condition) && isSameOptional(instanceOfSubject, ((ASTMethodCall) condition).getQualifier())
                     ? OptionalBool.YES : OptionalBool.UNKNOWN;
         }
         if (condition instanceof ASTInfixExpression) {
@@ -120,9 +121,7 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
         return OPTIONAL_IS_PRESENT.matchesCall(call);
     }
 
-    private static boolean isSameOptional(ASTExpression getQualifier, ASTExpression presentQualifier) {
-        return presentQualifier != null
-                && (JavaAstUtils.isReferenceToSameVar(getQualifier, presentQualifier)
-                || getQualifier.getText().equals(presentQualifier.getText()));
+    private static boolean isSameOptional(StablePathMatcher getQualifier, ASTExpression presentQualifier) {
+        return getQualifier.matches(presentQualifier);
     }
 }

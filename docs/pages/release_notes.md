@@ -31,7 +31,6 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/documentation/MarkdownJavadocBeforeJava23 %}
     reports comments starting with `///`, so they can be reviewed before
     switching to Java 23. The rule stays off for Java 23 and later.
-<<<<<<< HEAD
 *   The new Java rule {% rule java/bestpractices/TooManyLifecycleMethods %}
     reports classes that use the same test framework lifecycle annotation (such as `@BeforeAll` or `@BeforeEach`)
     on multiple methods. That might make the test setup hard to understand.
@@ -47,14 +46,11 @@ This is a {{ site.pmd.release_type }} release.
     changing its value, e.g. `"" + s + " suffix"` instead of `s + " suffix"`.
     It also reports `s += ""` if `s` is a local variable known to hold a non-null string.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
-
-=======
 *   The new Java rule {% rule java/bestpractices/ReplaceOptionalGet %}
     reports usages of `Optional#get()`, since the method is not transparent about possibly throwing exceptions.
     Such usages should be either replaced by the more explicit `Optional#orElseThrow()`, or refactored using 
     safer APIs such as `Optional#ifPresent()`. The rule can be configured to report only usages not guarded by
     `Optional#isPresent()` (default behavior) or all usages.
->>>>>>> 2c7d286a62 (Add ReplaceOptionalGet rule)
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
