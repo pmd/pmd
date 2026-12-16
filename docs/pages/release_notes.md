@@ -46,7 +46,11 @@ This is a {{ site.pmd.release_type }} release.
     changing its value, e.g. `"" + s + " suffix"` instead of `s + " suffix"`.
     It also reports `s += ""` if `s` is a local variable known to hold a non-null string.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
-
+*   The new Java rule {% rule java/bestpractices/ReplaceOptionalGet %}
+    reports usages of `Optional#get()`, since the method is not transparent about possibly throwing exceptions.
+    Such usages should be either replaced by the more explicit `Optional#orElseThrow()`, or refactored using 
+    safer APIs such as `Optional#ifPresent()`. The rule can be configured to report only usages not guarded by
+    `Optional#isPresent()` (default behavior) or all usages.
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
@@ -84,6 +88,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#7266](https://github.com/pmd/pmd/issues/7266): \[java] Class file streams opened by `AsmSymbolResolver` are never closed, and `ResolutionFailure.UNKNOWN` keeps the whole type system reachable
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
     * [#7394](https://github.com/pmd/pmd/issues/7394): \[java] ParseException for a record declared in an annotation interface
+    * [#2719](https://github.com/pmd/pmd/issues/2719): \[java] Use Optional.orElseThrow() instead of Optional.get() on Java 10+
 * java-bestpractices
     * [#2132](https://github.com/pmd/pmd/issues/2132): \[java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests

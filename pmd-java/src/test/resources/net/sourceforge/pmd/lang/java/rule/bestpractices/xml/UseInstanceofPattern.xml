@@ -71,6 +71,21 @@
     </test-code>
 
     <test-code>
+        <description>positive guard in logical and chain</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+            class Foo {
+                void m(Object obj) {
+                    if (!(!(obj instanceof Foo) || true)) {
+                        bar((Foo) obj);
+                    }
+                }
+                void bar(Foo f) {}
+            }
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>negated guard in logical or chain</description>
         <expected-problems>1</expected-problems>
         <code><![CDATA[
@@ -220,7 +235,9 @@
         <code><![CDATA[
             class Foo {
                 void m(Object obj, boolean b) {
-                    Object r = obj instanceof Foo ? (b ? ((Foo) obj).toString() : null) : null;
+                    Object r = obj instanceof Foo ?
+                            (b ? ((Foo) obj).toString() : null)
+                            : null;
                 }
             }
         ]]></code>
