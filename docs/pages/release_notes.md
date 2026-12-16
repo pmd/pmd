@@ -48,6 +48,9 @@ This is a {{ site.pmd.release_type }} release.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
+*   The Apex rule {% rule apex/errorprone/AvoidNonExistentAnnotations %} now reports each
+    unknown annotation at its own location. If the declaration is on a different line,
+    move any `// NOPMD` comment for this rule to the annotation line.
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
     The rule message now names the unsafe variable, e.g.
