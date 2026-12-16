@@ -4,22 +4,23 @@
 
 package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.checksPresent;
+
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
-import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpression;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
-import net.sourceforge.pmd.lang.java.ast.UnaryOp;
+import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
-import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.OptionalBool;
+
 
 public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
 
@@ -33,6 +34,8 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             InvocationMatcher.parse("java.util.Optional#get()");
     private static final InvocationMatcher OPTIONAL_IS_PRESENT =
             InvocationMatcher.parse("java.util.Optional#isPresent()");
+    private static final InvocationMatcher OPTIONAL_IS_EMPTY =
+            InvocationMatcher.parse("java.util.Optional#isEmpty()");
 
     public ReplaceOptionalGetRule() {
         super(ASTMethodCall.class);
@@ -60,10 +63,9 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == ifStatement.getCondition()) {
                 continue;
             }
-            OptionalBool condition = checksPresent(ifStatement.getCondition(), getQualifier);
+            OptionalBool condition = checksPresent(ifStatement.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
-                return intermediate == ifStatement.getThenBranch()
-                        ? (condition == OptionalBool.YES) : (condition == OptionalBool.NO);
+                return condition == OptionalBool.definitely(intermediate == ifStatement.getThenBranch());
             }
         }
         for (ASTConditionalExpression conditionalExpression : getCall.ancestors(ASTConditionalExpression.class)) {
@@ -72,56 +74,36 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == conditionalExpression.getCondition()) {
                 continue;
             }
-            OptionalBool condition = checksPresent(conditionalExpression.getCondition(), getQualifier);
+            OptionalBool condition = checksPresent(conditionalExpression.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
-                return intermediate == conditionalExpression.getThenBranch()
-                        ? (condition == OptionalBool.YES) : (condition == OptionalBool.NO);
+                return condition == OptionalBool.definitely(intermediate == conditionalExpression.getThenBranch());
             }
         }
         for (ASTInfixExpression infixExpression : getCall.ancestors(ASTInfixExpression.class)) {
             if (BinaryOp.CONDITIONAL_OPS.contains(infixExpression.getOperator())
                     && infixExpression.getRightOperand().descendantsOrSelf().any(d -> d == getCall)) {
-                OptionalBool condition = checksPresent(infixExpression.getLeftOperand(), getQualifier);
-                // a.isPresent() || a.get().foo() and !a.isPresent() || a.get().foo() are both safe
-                return infixExpression.getOperator() == BinaryOp.CONDITIONAL_AND
-                        ? (condition == OptionalBool.YES) : (condition == OptionalBool.NO);
+                OptionalBool condition = checksPresent(infixExpression.getLeftOperand(), (c, negated) -> checkMethodCall(c, getQualifier));
+                // a.isPresent() && a.get().foo() and !a.isPresent() || a.get().foo() are both safe
+                if (condition.isKnown()) {
+                    return condition == OptionalBool.definitely(infixExpression.getOperator() == BinaryOp.CONDITIONAL_AND);
+                }
             }
         }
 
         return false;
     }
 
-    private static OptionalBool checksPresent(ASTExpression condition, ASTExpression getQualifier) {
-        if (condition instanceof ASTMethodCall) {
-            StablePathMatcher instanceOfSubject = StablePathMatcher.matching(getQualifier);
-            return instanceOfSubject != null && isPresentCheck((ASTMethodCall) condition) && isSameOptional(instanceOfSubject, ((ASTMethodCall) condition).getQualifier())
-                    ? OptionalBool.YES : OptionalBool.UNKNOWN;
-        }
-        if (condition instanceof ASTInfixExpression) {
-            ASTInfixExpression expression = (ASTInfixExpression) condition;
-            if (expression.getOperator() == BinaryOp.CONDITIONAL_AND) {
-                return OptionalBool.max(checksPresent(expression.getLeftOperand(), getQualifier),
-                        checksPresent(expression.getRightOperand(), getQualifier));
-            }
-            if (expression.getOperator() == BinaryOp.CONDITIONAL_OR) {
-                return OptionalBool.min(checksPresent(expression.getLeftOperand(), getQualifier),
-                        checksPresent(expression.getRightOperand(), getQualifier));
-            }
-        }
-        if (condition instanceof ASTUnaryExpression) {
-            ASTUnaryExpression expression = (ASTUnaryExpression) condition;
-            if (expression.getOperator() == UnaryOp.NEGATION) {
-                return checksPresent(expression.getOperand(), getQualifier).complement();
-            }
+    private static OptionalBool checkMethodCall(ASTExpression condition, ASTExpression qualifier) {
+        if (condition instanceof ASTMethodCall
+                && JavaAstUtils.isSameReference(((ASTMethodCall) condition).getQualifier(), qualifier)) {
+            return isPresentCheck((ASTMethodCall) condition);
         }
         return OptionalBool.UNKNOWN;
     }
 
-    private static boolean isPresentCheck(ASTMethodCall call) {
-        return OPTIONAL_IS_PRESENT.matchesCall(call);
-    }
-
-    private static boolean isSameOptional(StablePathMatcher getQualifier, ASTExpression presentQualifier) {
-        return getQualifier.matches(presentQualifier);
+    private static OptionalBool isPresentCheck(ASTMethodCall call) {
+        return OPTIONAL_IS_PRESENT.matchesCall(call) ? OptionalBool.YES
+                : OPTIONAL_IS_EMPTY.matchesCall(call) ? OptionalBool.NO
+                : OptionalBool.UNKNOWN;
     }
 }

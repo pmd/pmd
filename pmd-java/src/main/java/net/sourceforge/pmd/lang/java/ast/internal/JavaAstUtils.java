@@ -16,6 +16,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -91,6 +92,7 @@ import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass.ReachingDefiniti
 import net.sourceforge.pmd.lang.java.rule.internal.JavaRuleUtil;
 import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JLocalVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.internal.ast.AstLocalVarSym;
 import net.sourceforge.pmd.lang.java.types.JMethodSig;
@@ -894,6 +896,35 @@ public final class JavaAstUtils {
                 && (loop.getCondition() == null || isBooleanLiteral(loop.getCondition(), true));
     }
 
+
+    public static OptionalBool checksPresent(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck) {
+        return checksPresent(condition, leafCheck, false);
+    }
+
+
+    public static OptionalBool checksPresent(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck, boolean negated) {
+        if (condition instanceof ASTInfixExpression) {
+            ASTInfixExpression expression = (ASTInfixExpression) condition;
+            if (expression.getOperator() == BinaryOp.CONDITIONAL_AND) {
+                return OptionalBool.max(checksPresent(expression.getLeftOperand(), leafCheck, negated),
+                        checksPresent(expression.getRightOperand(), leafCheck, negated));
+            } else if (expression.getOperator() == BinaryOp.CONDITIONAL_OR) {
+                return OptionalBool.min(checksPresent(expression.getLeftOperand(), leafCheck, negated),
+                        checksPresent(expression.getRightOperand(), leafCheck, negated));
+            } else {
+                return leafCheck.apply(condition, negated);
+            }
+        } else if (condition instanceof ASTUnaryExpression) {
+            ASTUnaryExpression expression = (ASTUnaryExpression) condition;
+            if (expression.getOperator() == UnaryOp.NEGATION) {
+                return checksPresent(expression.getOperand(), leafCheck, !negated).complement();
+            }
+        } else {
+            return leafCheck.apply(condition, negated);
+        }
+        return OptionalBool.UNKNOWN;
+    }
+
     /**
      * Return true if this switch is total with respect to the scrutinee
      * type. This means, one of the branches will always be taken, and the
@@ -906,6 +937,28 @@ public final class JavaAstUtils {
             return true;
         }
         return switchLike.isExhaustive();
+    }
+
+    /**
+     * Returns true if both expressions refer to the same object.
+     */
+    public static boolean isSameReference(ASTExpression first, ASTExpression second) {
+        if (JavaAstUtils.isUnqualifiedThis(first) && JavaAstUtils.isUnqualifiedThis(second)) {
+            return true;
+        }
+        if (JavaAstUtils.isUnqualifiedSuper(first) && JavaAstUtils.isUnqualifiedSuper(second)) {
+            return true;
+        }
+        if (first instanceof ASTVariableAccess && second instanceof ASTVariableAccess) {
+            JVariableSymbol s1 = ((ASTVariableAccess) first).getReferencedSym();
+            JVariableSymbol s2 = ((ASTVariableAccess) second).getReferencedSym();
+            if (!(s1 instanceof JLocalVariableSymbol) || !s1.equals(s2)) {
+                return false;
+            }
+            ASTVariableId varId = s1.tryGetNode();
+            return varId != null && JavaAstUtils.isEffectivelyFinal(varId);
+        }
+        return false;
     }
 
 }
