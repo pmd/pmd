@@ -29,13 +29,16 @@ import net.sourceforge.pmd.util.DataMap.SimpleDataKey;
 import net.sf.saxon.Configuration;
 import net.sf.saxon.expr.Expression;
 import net.sf.saxon.expr.LocalVariableReference;
+import net.sf.saxon.lib.ErrorReporter;
 import net.sf.saxon.lib.ExtensionFunctionDefinition;
+import net.sf.saxon.lib.StandardErrorReporter;
 import net.sf.saxon.om.AtomicSequence;
 import net.sf.saxon.om.Item;
 import net.sf.saxon.om.NamePool;
 import net.sf.saxon.om.NamespaceUri;
 import net.sf.saxon.om.SequenceIterator;
 import net.sf.saxon.om.StructuredQName;
+import net.sf.saxon.s9api.XmlProcessingError;
 import net.sf.saxon.sxpath.IndependentContext;
 import net.sf.saxon.sxpath.XPathDynamicContext;
 import net.sf.saxon.sxpath.XPathEvaluator;
@@ -188,6 +191,7 @@ public class SaxonXPathRuleQuery {
     private void initialize() throws XPathException {
         this.configuration = Configuration.newConfiguration();
         this.configuration.setNamePool(getNamePool());
+        this.configuration.setErrorReporterFactory(LazyErrorReporter::new);
 
         StaticContextWithProperties staticCtx = new StaticContextWithProperties(this.configuration);
         staticCtx.setXPathLanguageLevel(version == XPathVersion.XPATH_3_1 ? 31 : 20);
@@ -255,6 +259,31 @@ public class SaxonXPathRuleQuery {
 
     public static NamePool getNamePool() {
         return NAME_POOL;
+    }
+
+    /**
+     * Saxon makes an error reporter for each dynamic context, that is, for
+     * each evaluated node. The standard reporter opens a writer on System.err
+     * when it is created, and is almost never used. This one creates the
+     * standard reporter on the first report.
+     */
+    private static final class LazyErrorReporter implements ErrorReporter {
+
+        private final Configuration config;
+        private StandardErrorReporter delegate;
+
+        LazyErrorReporter(Configuration config) {
+            this.config = config;
+        }
+
+        @Override
+        public void report(XmlProcessingError error) {
+            if (delegate == null) {
+                delegate = new StandardErrorReporter();
+                delegate.setLogger(config.getLogger());
+            }
+            delegate.report(error);
+        }
     }
 
     final class StaticContextWithProperties extends IndependentContext {

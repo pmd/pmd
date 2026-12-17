@@ -13,6 +13,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemErr;
 
 import java.util.HashMap;
 import java.util.List;
@@ -103,6 +104,19 @@ class SaxonXPathRuleQueryTest {
         });
         assertThat(exception.getMessage(), CoreMatchers.containsString("XPath rule expression returned a non-node"));
         assertThat(exception.getMessage(), CoreMatchers.containsString("Int64Value"));
+    }
+
+    @Test
+    void testSaxonWarningIsReported() throws Exception {
+        String log = tapSystemErr(() -> createQuery("//dummyNode[0]"));
+        assertThat(log, CoreMatchers.containsString("the predicate [0] selects nothing"));
+    }
+
+    @Test
+    void testSaxonWarningDuringEvaluationIsReported() throws Exception {
+        String log = tapSystemErr(() -> createQuery("//dummyNode").xpathExpression.createDynamicContext()
+            .getXPathContextObject().getController().warning("warning during evaluation", null, null));
+        assertThat(log, CoreMatchers.containsString("warning during evaluation"));
     }
 
     @Test
