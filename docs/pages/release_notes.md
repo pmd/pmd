@@ -65,13 +65,21 @@ This is a {{ site.pmd.release_type }} release.
     `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
     even when their types or factory methods are otherwise allowed. This can distinguish
     resource-backed streams from ordinary streams without removing the general stream exemption.
-*   The Java rule {% rule java/documentation/CommentRequired %} was modified to be more configurable
-    and its default configuration changed to only report missing comments for public and protected elements.
-    Several existing properties have been deprecated, new properties `minimumVisibility`, `methodCommentRequirement`
-    and `typeCommentRequirement` were added, and both the new and old properties support a new value to
-    only report elements above given visibility threshold. To enforce the old behavior set `minimumVisibility`
-    to `private`. Setting both the new and the deprecated properties is discouraged, interactions between them
-    are explained in the rule documentation.
+*   The Java rule {% rule java/documentation/CommentRequired %} is now easier to configure, and its defaults have changed:
+      *   By default, only public and protected elements are reported. The new property `minimumVisibility`
+          changes this threshold.
+      *   The rule now uses the effective visibility of elements: a public method in a private class is treated as private.
+      *   Records and annotation types are now checked as well. The new property `typeCommentRequirement` covers all types:
+          classes, interfaces, enums, records and annotation types.
+      *   The new property `methodCommentRequirement` covers methods and constructors of any visibility.
+      *   The new property value `whenVisible` requires comments only for elements with at least the `minimumVisibility`.
+          The value `required` applies at any visibility.
+      *   The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+          `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated. If any of them is set,
+          the rule behaves as before, except that public and protected records and annotation types are now reported.
+          Combining them with the new properties or with `whenVisible` is a configuration error.
+      *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
+          `fieldCommentRequirement` to `required`.
 
 ### 🐛️ Fixed Issues
 * core
@@ -112,6 +120,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
+    * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records
+    * [#4570](https://github.com/pmd/pmd/issues/4570): \[java] CommentRequired: Private classes and members should not be flagged by default
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
     * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops 

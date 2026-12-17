@@ -43,47 +43,14 @@ public class Foo {
     public @interface Ann {}
 }
     ]]></code-fragment>
-    <code-fragment id="all-visibilities">
-/** Top level comment */
-public class TopLevel {
-    public class InnerClass {}
-    public record InnerRecord() {}
-    public String innerField;
-    public void innerMethod() {}
-    public enum InnerEnum { INSTANCE }
-    public @interface InnerAnnotation {}
-
-    protected class InnerProtectedClass {}
-    protected record InnerProtectedRecord() {}
-    protected String innerProtectedField;
-    protected void innerProtectedMethod() {}
-    protected enum InnerProtectedEnum { INSTANCE }
-    protected @interface InnerProtectedAnnotation {}
-
-
-    class InnerDefaultClass {}
-    record InnerDefaultRecord() {}
-    String innerDefaultField;
-    void innerDefaultMethod() {}
-    enum InnerDefaultEnum { INSTANCE }
-    @interface InnerDefaultAnnotation {}
-
-    private class InnerPrivateClass {}
-    private record InnerPrivateRecord() {}
-    private String innerPrivateField;
-    private void innerPrivateMethod() {}
-    private enum InnerPrivateEnum { INSTANCE }
-    private @interface InnerPrivateAnnotation {}
-}
-    </code-fragment>
     <test-code>
-        <description>Missing comments - all required (default).</description>
+        <description>Missing comments for public elements - all required (default).</description>
         <expected-problems>8</expected-problems>
         <code-ref id="without-any-comments"/>
     </test-code>
 
     <test-code>
-        <description>All elements have javadoc comments.</description>
+        <description>All public elements have javadoc comments.</description>
         <expected-problems>0</expected-problems>
         <code-ref id="with-all-comments"/>
     </test-code>
@@ -138,8 +105,9 @@ public class TopLevel {
         <rule-property name="fieldCommentRequirement">ignored</rule-property>
         <rule-property name="methodCommentRequirement">ignored</rule-property>
         <rule-property name="enumCommentRequirement">required</rule-property>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>3</expected-linenumbers>
+        <expected-problems>3</expected-problems>
+        <!-- note: records/annotations are also reported. This can't be configured via the deprecated properties -->
+        <expected-linenumbers>3,7,8</expected-linenumbers>
         <code-ref id="without-any-comments"/>
     </test-code>
 
@@ -210,7 +178,9 @@ public class Foo {
         <rule-property name="protectedMethodCommentRequirement">ignored</rule-property>
         <rule-property name="enumCommentRequirement">ignored</rule-property>
         <rule-property name="packageMethodCommentRequirement">required</rule-property>
-        <expected-problems>0</expected-problems>
+        <expected-problems>2</expected-problems>
+        <!-- note: records/annotations are reported. This can't be configured via the deprecated properties -->
+        <expected-linenumbers>7,8</expected-linenumbers>
         <code-ref id="without-any-comments"/>
     </test-code>
 
@@ -772,16 +742,74 @@ Foo // <--violation: line 2
 ]]></code>
     </test-code>
 
+    <code-fragment id="all-visibilities">
+    /** Top level comment */
+    public class TopLevel {
+        public String innerField;               // line 3
+        public void innerMethod() {}            // line 4
+        public class InnerClass {}              // line 5
+        public interface InnerInterface {}      // line 6
+        public record InnerRecord() {}          // line 7
+        public enum InnerEnum { INSTANCE }      // line 8
+        public @interface InnerAnnotation {}    // line 9
+
+        protected String innerProtectedField;            // line 11
+        protected void innerProtectedMethod() {}         // line 12
+        protected class InnerProtectedClass {}           // line 13
+        protected interface InnerProtectedInterface {}   // line 14
+        protected record InnerProtectedRecord() {}       // line 15
+        protected enum InnerProtectedEnum { INSTANCE }   // line 16
+        protected @interface InnerProtectedAnnotation {} // line 17
+
+        String innerDefaultField;            // line 19
+        void innerDefaultMethod() {}         // line 20
+        class InnerDefaultClass {}           // line 21
+        interface InnerDefaultInterface {}   // line 22
+        record InnerDefaultRecord() {}       // line 23
+        enum InnerDefaultEnum { INSTANCE }   // line 24
+        @interface InnerDefaultAnnotation {} // line 25
+
+        private String innerPrivateField;            // line 27
+        private void innerPrivateMethod() {}         // line 28
+        private class InnerPrivateClass {}           // line 29
+        private interface InnerPrivateInterface {}   // line 30
+        private record InnerPrivateRecord() {}       // line 31
+        private enum InnerPrivateEnum { INSTANCE }   // line 32
+        private @interface InnerPrivateAnnotation {} // line 33
+    }
+    </code-fragment>
     <test-code>
-        <description>Minimum visibility: public</description>
-        <rule-property name="fieldCommentRequirement">whenVisible</rule-property>
-        <rule-property name="minimumVisibility">public</rule-property>
-        <expected-problems>6</expected-problems>
+        <description>Minimum visibility: protected (default)</description>
+        <expected-problems>14</expected-problems>
         <expected-messages>
-            <message>Public type comments are required</message>
-            <message>Public type comments are required</message>
             <message>Public field comments are required</message>
             <message>Public method and constructor comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Protected field comments are required</message>
+            <message>Protected method and constructor comments are required</message>
+            <message>Protected type comments are required</message>
+            <message>Protected type comments are required</message>
+            <message>Protected type comments are required</message>
+            <message>Protected type comments are required</message>
+            <message>Protected type comments are required</message>
+        </expected-messages>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: public</description>
+        <rule-property name="minimumVisibility">public</rule-property>
+        <expected-problems>7</expected-problems>
+        <expected-messages>
+            <message>Public field comments are required</message>
+            <message>Public method and constructor comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
+            <message>Public type comments are required</message>
             <message>Public type comments are required</message>
             <message>Public type comments are required</message>
         </expected-messages>
@@ -790,25 +818,111 @@ Foo // <--violation: line 2
 
     <test-code>
         <description>Minimum visibility: protected</description>
-        <rule-property name="fieldCommentRequirement">whenVisible</rule-property>
         <rule-property name="minimumVisibility">protected</rule-property>
-        <expected-problems>12</expected-problems>
+        <expected-problems>14</expected-problems>
         <code-ref id="all-visibilities"/>
     </test-code>
 
     <test-code>
         <description>Minimum visibility: package</description>
-        <rule-property name="fieldCommentRequirement">whenVisible</rule-property>
         <rule-property name="minimumVisibility">package</rule-property>
-        <expected-problems>18</expected-problems>
+        <expected-problems>21</expected-problems>
         <code-ref id="all-visibilities"/>
     </test-code>
 
     <test-code>
         <description>Minimum visibility: private</description>
-        <rule-property name="fieldCommentRequirement">whenVisible</rule-property>
         <rule-property name="minimumVisibility">private</rule-property>
+        <expected-problems>28</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: private, fieldCommentRequirement: ignored</description>
+        <rule-property name="minimumVisibility">private</rule-property>
+        <rule-property name="fieldCommentRequirement">ignored</rule-property>
         <expected-problems>24</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: public, fieldCommentRequirement: required (any visibility)</description>
+        <rule-property name="minimumVisibility">public</rule-property>
+        <rule-property name="fieldCommentRequirement">required</rule-property>
+        <expected-problems>10</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: default (protected), typeCommentRequirement: required (any visibility)</description>
+        <rule-property name="typeCommentRequirement">required</rule-property>
+        <expected-problems>24</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: default (protected), typeCommentRequirement: ignored</description>
+        <rule-property name="typeCommentRequirement">ignored</rule-property>
+        <expected-problems>4</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: default (protected), methodCommentRequirement: required (any visibility)</description>
+        <rule-property name="methodCommentRequirement">required</rule-property>
+        <expected-problems>16</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Minimum visibility: default (protected), methodCommentRequirement: ignored</description>
+        <rule-property name="methodCommentRequirement">ignored</rule-property>
+        <expected-problems>12</expected-problems>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Deprecated property: classCommentRequirement=required</description>
+        <rule-property name="classCommentRequirement">required</rule-property>
+        <!-- note: enumCommentRequirement and typeCommentRequirement are whenVisible - no private annotations/records should be reported -->
+        <expected-problems>18</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,11,12,13,14,15,16,17,21,22,29,30</expected-linenumbers>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Deprecated property: enumCommentRequirement=required</description>
+        <rule-property name="enumCommentRequirement">required</rule-property>
+        <!-- note: classCommentRequirement and typeCommentRequirement are whenVisible - no private classes/records should be reported -->
+        <expected-problems>16</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,11,12,13,14,15,16,17,24,32</expected-linenumbers>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Deprecated property: packageMethodCommentRequirement=required</description>
+        <rule-property name="packageMethodCommentRequirement">required</rule-property>
+        <!-- additionally report package private methods, everything else is defaulting to protected+ -->
+        <expected-problems>15</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,11,12,13,14,15,16,17,20</expected-linenumbers>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Deprecated property: publicMethodCommentRequirement=required</description>
+        <rule-property name="publicMethodCommentRequirement">required</rule-property>
+        <!-- explicitly sets property to its default value: all public elements, all protected elements, nothing else -->
+        <expected-problems>14</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,11,12,13,14,15,16,17</expected-linenumbers>
+        <code-ref id="all-visibilities"/>
+    </test-code>
+
+    <test-code>
+        <description>Deprecated property: protectedMethodCommentRequirement=ignored</description>
+        <rule-property name="protectedMethodCommentRequirement">ignored</rule-property>
+        <!-- all public elements, all protected elements except method, nothing else -->
+        <expected-problems>13</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,11,13,14,15,16,17</expected-linenumbers>
         <code-ref id="all-visibilities"/>
     </test-code>
 
@@ -832,9 +946,9 @@ private class Foo {
 
     <test-code>
         <description>Should use effective visibility: nested</description>
-        <rule-property name="typeCommentRequirement">ignored</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
+/** Comment for Foo */
 public class Foo {
     private interface Bar {
         void foo();
@@ -870,17 +984,23 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
     <test-code>
-        <description>Private method (deprecated property, minimumVisibility ignored)</description>
-        <rule-property name="minimumVisibility">private</rule-property>
-        <rule-property name="packageMethodCommentRequirement">unwanted</rule-property>
+        <description>#4570 Private classes and members should not be flagged by default</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
-/** Missing comment for method and constructor */
-public class Foo {
-    private Foo() {}
-    private void foo() {}
+/**
+ * Comment for this public class
+ */
+public class Test {
+    private int secret; // no comment required by default now
+    private void foo() {} // for a private method, a comment was never required
+
+    private class Inner { // no comment required by default now
+        public void publicMethod() {} // no comment required anymore because of effective visibility
+    }
+    private enum InnerEnum { A } // no comment required by default now
 }
-        ]]></code>
+]]></code>
     </test-code>
 </test-data>

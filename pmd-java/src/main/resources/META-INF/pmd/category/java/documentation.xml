@@ -35,20 +35,35 @@ A rule for the politically correct... we don't want to offend anyone.
         <description>
 Denotes whether Javadoc (formal) comments are required (or unwanted) for specific language elements.
 
-By default, comments are required for elements that are protected or public, except for overriding methods, getters and setters.
-To restrict this to public elements only, or to require comments for elements with lower visibility,
-change the `minimumVisibility` property accordingly. It's possible to further refine this for each element type
-by setting `typeCommentRequirement`, `methodCommentRequirement`, `fieldCommentRequirement`, `accessorCommentRequirement`,
-`serialVersionUIDCommentRequired` and `serialPersistentFieldsCommentRequired` properties. These have four possible values:
+By default, comments are required for elements that are protected or public, except for overriding methods, getters,
+setters, `serialVersionUID` and `serialPersistentFields`. To restrict this to public elements only, or to require
+comments for elements with lower visibility, change the property `minimumVisibility`.
 
-* `whenVisible`: elements must have a comment if their visibility is at least `minimumVisibility`, comments at lower visibility are optional
+Each kind of element can be configured separately:
+
+* `typeCommentRequirement`: classes, interfaces, enums, records and annotation types
+* `fieldCommentRequirement`: fields
+* `methodCommentRequirement`: methods and constructors, except for overriding methods, getters and setters
+* `methodWithOverrideCommentRequirement`: overriding methods
+* `accessorCommentRequirement`: getters and setters
+* `serialVersionUIDCommentRequired`: `serialVersionUID` fields
+* `serialPersistentFieldsCommentRequired`: `serialPersistentFields` fields
+
+These properties have four possible values:
+
+* `whenVisible` (since PMD 7.31.0): elements must have a comment if their visibility is at least `minimumVisibility`,
+  comments at lower visibility are optional
 * `ignored`: elements are not checked
 * `required`: elements must have a comment, regardless of their visibility
-* `unwanted`: elements are not allowed to have a comment at any visibility
+* `unwanted`: elements must not have a comment, regardless of their visibility
 
-The rule has several properties that are deprecated since PMD 7.30 that override its behavior for methods, enums,
-and types other than enums. See property descriptions for details.
-
+The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+`protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated since PMD 7.31.0.
+If any of them is set, classes, enums, fields, methods and constructors are checked as before PMD 7.31.0: classes, enums
+and fields at any visibility, methods and constructors by their declared visibility. Records and annotation types were
+not checked before. They are now always checked if they are public or protected. The deprecated properties can't be
+combined with `minimumVisibility`, `typeCommentRequirement`, `methodCommentRequirement` or the value `whenVisible`.
+This is reported as a configuration error.
         </description>
         <priority>3</priority>
         <example>

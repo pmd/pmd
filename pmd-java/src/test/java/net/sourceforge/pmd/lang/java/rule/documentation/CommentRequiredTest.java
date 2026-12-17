@@ -30,11 +30,7 @@ class CommentRequiredTest extends PmdRuleTst {
                     "protectedMethodCommentRequirement",
                     "packageMethodCommentRequirement",
                     "enumCommentRequirement",
-                    "classCommentRequirement"),
-            Arrays.asList(
-                    "minimumVisibility",
-                    "methodCommentRequirement",
-                    "typeCommentRequirement"));
+                    "classCommentRequirement"));
 
     @ParameterizedTest
     @FieldSource("SKIP_PROPERTY_LISTS")
@@ -69,7 +65,30 @@ class CommentRequiredTest extends PmdRuleTst {
         setPropertyValue(rule, rule.getPropertyDescriptor(old), "ignored");
         setPropertyValue(rule, rule.getPropertyDescriptor(replacement), "ignored");
         assertTrue(Objects.requireNonNull(rule.dysfunctionReason()).contains("should not be set together with"),
-                "Unexpected reason" + rule.dysfunctionReason());
+                "Unexpected reason: " + rule.dysfunctionReason());
+    }
+
+
+    private static final String[] DEPRECATED_PROPERTIES = {"classCommentRequirement", "enumCommentRequirement",
+        "publicMethodCommentRequirement", "protectedMethodCommentRequirement", "packageMethodCommentRequirement"};
+
+    @ParameterizedTest
+    @FieldSource("DEPRECATED_PROPERTIES")
+    void explicitlySettingMinimumVisibilityButStillUsingDeprecatedProperties(String deprecatedProperty) {
+        CommentRequiredRule rule = new CommentRequiredRule();
+        setPropertyValue(rule, rule.getPropertyDescriptor("minimumVisibility"), "protected");
+        setPropertyValue(rule, rule.getPropertyDescriptor(deprecatedProperty), "required");
+        assertTrue(Objects.requireNonNull(rule.dysfunctionReason()).contains("should not be set together with"),
+                "Unexpected reason: " + rule.dysfunctionReason());
+    }
+
+    @ParameterizedTest
+    @FieldSource("DEPRECATED_PROPERTIES")
+    void explicitlySettingWhenVisibleForDeprecatedProperties(String deprecatedProperty) {
+        CommentRequiredRule rule = new CommentRequiredRule();
+        setPropertyValue(rule, rule.getPropertyDescriptor(deprecatedProperty), "whenVisible");
+        assertTrue(Objects.requireNonNull(rule.dysfunctionReason()).contains("should not be used with value 'whenVisible'."),
+                "Unexpected reason: " + rule.dysfunctionReason());
     }
 
     private static List<PropertyDescriptor<?>> getProperties(Rule rule, List<String> skippedProperties) {

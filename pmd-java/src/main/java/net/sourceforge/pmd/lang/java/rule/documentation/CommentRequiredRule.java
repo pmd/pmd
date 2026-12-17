@@ -39,17 +39,16 @@ import net.sourceforge.pmd.util.CollectionUtil;
 public class CommentRequiredRule extends AbstractJavaRulechainRule {
     // Used to pretty print a message
     private static final Map<String, String> DESCRIPTOR_NAME_TO_COMMENT_TYPE = new HashMap<>();
-    private static final String METHOD_PROP_DEPRECATION = DEPRECATED_RULE_PROPERTY_MARKER + "When set, "
-            + "minimumVisibility is ignored for methods and this property decides whether {0} methods should have comments. "
-            + "Setting this together with methodCOmmentRequirement triggers an error. "
-            + "Will be removed in PMD 8.0.0. Use methodCommentRequirement and minimumVisibility instead.";
+    private static final String DEPRECATED_PROP_DESCRIPTION = DEPRECATED_RULE_PROPERTY_MARKER
+            + "{0}. Cannot be combined with minimumVisibility, typeCommentRequirement, methodCommentRequirement "
+            + "or the value whenVisible. Will be removed in PMD 8.0.0. Use {1} instead.";
     private static final Map<String, CommentRequirement> COMMENT_REQUIREMENT_DEPRECATED_MAPPING =
             CollectionUtil.mapOf("Required", CommentRequirement.REQUIRED, "Ignored", CommentRequirement.IGNORED,
                     "Unwanted", CommentRequirement.UNWANTED);
 
     private static final PropertyDescriptor<NodeVisibility> MINIMUM_VISIBILITY
             = PropertyFactory.conventionalEnumProperty("minimumVisibility", NodeVisibility.class)
-            .desc("Minimum visibility for types and members that need to be documented")
+            .desc("Minimum effective visibility for types and members that need to be documented. Applies to all properties that are set to whenVisible.")
             .defaultValue(NodeVisibility.PROTECTED)
             .build();
 
@@ -62,14 +61,16 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
             "Comments on {0} overriding methods are {1}", "Comments on overriding methods",
             CommentRequirement.IGNORED).build();
     private static final PropertyDescriptor<CommentRequirement> TYPE_CMT_REQUIREMENT_DESCRIPTOR
-            = requirementPropertyBuilder("typeCommentRequirement", "{0} type comments are {1}", "Type comments",
+            = requirementPropertyBuilder("typeCommentRequirement", "{0} type comments are {1}", 
+            "Comments on classes, interfaces, enums, records and annotation types",
             CommentRequirement.WHEN_VISIBLE).build();
     private static final PropertyDescriptor<CommentRequirement> FIELD_CMT_REQUIREMENT_DESCRIPTOR
-            = requirementPropertyBuilder("fieldCommentRequirement", "{0} field comments are {1}", "Field comments",
+            = requirementPropertyBuilder("fieldCommentRequirement", "{0} field comments are {1}", 
+            "Field comments, excluding serialVersionUID and serialPersistentFields",
             CommentRequirement.WHEN_VISIBLE).build();
     private static final PropertyDescriptor<CommentRequirement> METHOD_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("methodCommentRequirement", "{0} method and constructor comments are {1}",
-            "Method and constructor comments, excluding getters, setters and overrides", CommentRequirement.WHEN_VISIBLE).build();
+            "Method and constructor comments, excluding getters, setters and overriding methods", CommentRequirement.WHEN_VISIBLE).build();
     private static final PropertyDescriptor<CommentRequirement> SERIAL_VERSION_UID_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("serialVersionUIDCommentRequired", "Serial version UID comments",
             CommentRequirement.IGNORED).build();
@@ -80,31 +81,31 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
     // Deprecated properties: these are not mapped to any message
     private static final PropertyDescriptor<CommentRequirement> CLASS_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("classCommentRequirement", null,
-            DEPRECATED_RULE_PROPERTY_MARKER + "Type comments, excluding enums. "
-                    + "Setting this together with typeCommentRequirement triggers an error. "
-                    + "Will be removed in PMD 8.0. Use typeCommentRequirement instead.",
+            MessageFormat.format(DEPRECATED_PROP_DESCRIPTION, "Class and interface comments", TYPE_CMT_REQUIREMENT_DESCRIPTOR.name()),
             CommentRequirement.WHEN_VISIBLE).build();
     private static final PropertyDescriptor<CommentRequirement> ENUM_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("enumCommentRequirement", null,
-            DEPRECATED_RULE_PROPERTY_MARKER + "Comments for enums. "
-                    + "Setting this together with typeCommentRequirement triggers an error. "
-                    + "Will be removed in PMD 8.0. Use typeCommentRequirement instead.",
+            MessageFormat.format(DEPRECATED_PROP_DESCRIPTION, "Enum comments", TYPE_CMT_REQUIREMENT_DESCRIPTOR.name()),
             CommentRequirement.WHEN_VISIBLE).build();
     private static final PropertyDescriptor<CommentRequirement> PUB_METHOD_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("publicMethodCommentRequirement", null,
-            MessageFormat.format(METHOD_PROP_DEPRECATION, "public"), CommentRequirement.REQUIRED).build();
+            MessageFormat.format(DEPRECATED_PROP_DESCRIPTION, "Public method and constructor comments", "methodCommentRequirement and minimumVisibility"),
+            CommentRequirement.REQUIRED).build();
     private static final PropertyDescriptor<CommentRequirement> PROT_METHOD_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("protectedMethodCommentRequirement", null,
-            MessageFormat.format(METHOD_PROP_DEPRECATION, "protected"), CommentRequirement.REQUIRED).build();
+            MessageFormat.format(DEPRECATED_PROP_DESCRIPTION, "Protected method and constructor comments", "methodCommentRequirement and minimumVisibility"),
+            CommentRequirement.REQUIRED).build();
     private static final PropertyDescriptor<CommentRequirement> PACKAGE_METHOD_CMT_REQUIREMENT_DESCRIPTOR
             = requirementPropertyBuilder("packageMethodCommentRequirement", null,
-            MessageFormat.format(METHOD_PROP_DEPRECATION, "package-private"), CommentRequirement.IGNORED).build();
+            MessageFormat.format(DEPRECATED_PROP_DESCRIPTION, "Package-private method and constructor comments", "methodCommentRequirement and minimumVisibility"),
+            CommentRequirement.IGNORED).build();
 
 
     /** stores the resolved property values. This is necessary in order to transparently use deprecated properties. */
     private final Map<PropertyDescriptor<CommentRequirement>, CommentRequirement> propertyValues = new HashMap<>();
     private final Map<Visibility, CommentRequirement> legacyMethodRequirements = new HashMap<>();
     private CommentRequirement enumRequirement;
+    private CommentRequirement classRequirement;
     private Visibility minimumVisibility = Visibility.V_PROTECTED;
     private final Map<PropertyDescriptor<CommentRequirement>, PropertyDescriptor<CommentRequirement>> replacements = CollectionUtil.buildMap(m -> {
         m.put(PUB_METHOD_CMT_REQUIREMENT_DESCRIPTOR, METHOD_CMT_REQUIREMENT_DESCRIPTOR);
@@ -153,11 +154,10 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
                 getProperty(SERIAL_VERSION_UID_CMT_REQUIREMENT_DESCRIPTOR));
         propertyValues.put(SERIAL_PERSISTENT_FIELDS_CMT_REQUIREMENT_DESCRIPTOR,
                 getProperty(SERIAL_PERSISTENT_FIELDS_CMT_REQUIREMENT_DESCRIPTOR));
+        propertyValues.put(TYPE_CMT_REQUIREMENT_DESCRIPTOR, getProperty(TYPE_CMT_REQUIREMENT_DESCRIPTOR));
+
         if (isPropertyOverridden(CLASS_CMT_REQUIREMENT_DESCRIPTOR)) {
-            propertyValues.put(TYPE_CMT_REQUIREMENT_DESCRIPTOR, getProperty(CLASS_CMT_REQUIREMENT_DESCRIPTOR));
-            enumRequirement = CommentRequirement.WHEN_VISIBLE;
-        } else {
-            propertyValues.put(TYPE_CMT_REQUIREMENT_DESCRIPTOR, getProperty(TYPE_CMT_REQUIREMENT_DESCRIPTOR));
+            classRequirement = getProperty(CLASS_CMT_REQUIREMENT_DESCRIPTOR);
         }
         if (isPropertyOverridden(ENUM_CMT_REQUIREMENT_DESCRIPTOR)) {
             enumRequirement = getProperty(ENUM_CMT_REQUIREMENT_DESCRIPTOR);
@@ -180,8 +180,14 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
                                               JavadocCommentOwner node,
                                               PropertyDescriptor<CommentRequirement> descriptor,
                                               ModifierOwner modifierOwner,
-                                              CommentRequirement requirement) {
+                                              CommentRequirement alternativeRequirement) {
         Visibility effectiveVisibility = modifierOwner.getEffectiveVisibility();
+        
+        CommentRequirement requirement = propertyValues.get(descriptor);
+        if (alternativeRequirement != null) {
+            requirement = alternativeRequirement;
+        }
+
         switch (requirement) {
         case IGNORED:
             break;
@@ -218,8 +224,8 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
 
     @Override
     public Object visit(ASTClassDeclaration decl, Object data) {
-        RuleContext ctx = (RuleContext) data; 
-        checkCommentMeetsRequirement(ctx, decl, TYPE_CMT_REQUIREMENT_DESCRIPTOR, decl);
+        RuleContext ctx = (RuleContext) data;
+        checkCommentMeetsRequirement(ctx, decl, TYPE_CMT_REQUIREMENT_DESCRIPTOR, decl, classRequirement);
         return null;
     }
 
@@ -290,11 +296,7 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
     @Override
     public Object visit(ASTEnumDeclaration decl, Object data) {
         RuleContext ctx = (RuleContext) data;
-        if (enumRequirement != null) {
-            checkCommentMeetsRequirement(ctx, decl, TYPE_CMT_REQUIREMENT_DESCRIPTOR, decl, enumRequirement);
-        } else {
-            checkCommentMeetsRequirement(ctx, decl, TYPE_CMT_REQUIREMENT_DESCRIPTOR, decl);
-        }
+        checkCommentMeetsRequirement(ctx, decl, TYPE_CMT_REQUIREMENT_DESCRIPTOR, decl, enumRequirement);
         return null;
     }
 
@@ -302,6 +304,7 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
         fillPropertyValues();
         return propertyValues.values().stream().allMatch(CommentRequirement.IGNORED::equals)
                 && (enumRequirement == null || enumRequirement == CommentRequirement.IGNORED)
+                && (classRequirement == null || classRequirement == CommentRequirement.IGNORED)
                 && (legacyMethodRequirements.isEmpty() || legacyMethodRequirements.values().stream().allMatch(CommentRequirement.IGNORED::equals));
     }
 
@@ -309,9 +312,24 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
     public String dysfunctionReason() {
         for (Map.Entry<PropertyDescriptor<CommentRequirement>, PropertyDescriptor<CommentRequirement>> entry
                 : replacements.entrySet()) {
+
+            // explicitly set minimumVisibility, but still using deprecated properties is not allowed
+            if (isPropertyOverridden(MINIMUM_VISIBILITY) && isPropertyOverridden(entry.getKey())) {
+                return MessageFormat.format("Property {0} should not be set together with {1}",
+                        entry.getKey().name(), MINIMUM_VISIBILITY.name());
+            }
+
+            // both old deprecated property and new replacement property are explicitly set
             if (isPropertyOverridden(entry.getKey()) && isPropertyOverridden(entry.getValue())) {
                 return MessageFormat.format("Property {0} should not be set together with {1}",
                         entry.getKey().name(), entry.getValue().name());
+            }
+
+            // an old deprecated property is explicitly set to the new value whenVisible
+            if (isPropertyOverridden(entry.getKey()) && getProperty(entry.getKey()) == CommentRequirement.WHEN_VISIBLE) {
+                return MessageFormat.format("Property {0} should not be used with value ''{1}''. Use {2} instead.",
+                        entry.getKey().name(), entry.getKey().serializer().toString(CommentRequirement.WHEN_VISIBLE),
+                        entry.getValue().name());
             }
         }
 
