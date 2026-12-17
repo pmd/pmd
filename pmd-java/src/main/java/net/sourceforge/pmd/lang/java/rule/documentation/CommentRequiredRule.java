@@ -40,8 +40,8 @@ public class CommentRequiredRule extends AbstractJavaRulechainRule {
     // Used to pretty print a message
     private static final Map<String, String> DESCRIPTOR_NAME_TO_COMMENT_TYPE = new HashMap<>();
     private static final String DEPRECATED_PROP_DESCRIPTION = DEPRECATED_RULE_PROPERTY_MARKER
-            + "{0}. Cannot be combined with minimumVisibility, typeCommentRequirement, methodCommentRequirement "
-            + "or the value whenVisible. Will be removed in PMD 8.0.0. Use {1} instead.";
+            + "{0}. Cannot be combined with minimumVisibility or its replacement property, and does not support "
+            + "the value whenVisible. Will be removed in PMD 8.0.0. Use {1} instead.";
     private static final Map<String, CommentRequirement> COMMENT_REQUIREMENT_DEPRECATED_MAPPING =
             CollectionUtil.mapOf("Required", CommentRequirement.REQUIRED, "Ignored", CommentRequirement.IGNORED,
                     "Unwanted", CommentRequirement.UNWANTED);

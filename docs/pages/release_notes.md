@@ -66,20 +66,22 @@ This is a {{ site.pmd.release_type }} release.
     even when their types or factory methods are otherwise allowed. This can distinguish
     resource-backed streams from ordinary streams without removing the general stream exemption.
 *   The Java rule {% rule java/documentation/CommentRequired %} is now easier to configure, and its defaults have changed:
-      *   By default, only public and protected elements are reported. The new property `minimumVisibility`
-          changes this threshold.
-      *   The rule now uses the effective visibility of elements: a public method in a private class is treated as private.
-      *   Records and annotation types are now checked as well. The new property `typeCommentRequirement` covers all types:
-          classes, interfaces, enums, records and annotation types.
-      *   The new property `methodCommentRequirement` covers methods and constructors of any visibility.
-      *   The new property value `whenVisible` requires comments only for elements with at least the `minimumVisibility`.
-          The value `required` applies at any visibility.
-      *   The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
-          `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated. If any of them is set,
-          the rule behaves as before, except that public and protected records and annotation types are now reported.
-          Combining them with the new properties or with `whenVisible` is a configuration error.
-      *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
-          `fieldCommentRequirement` to `required`.
+    *   By default, only public and protected elements are reported. The new property `minimumVisibility`
+        changes this threshold.
+    *   The rule now uses the effective visibility of elements: a public method in a private class is treated as private.
+    *   Records and annotation types are now checked as well. The new property `typeCommentRequirement` covers all types:
+        classes, interfaces, enums, records and annotation types.
+    *   The new property `methodCommentRequirement` covers methods and constructors of any visibility.
+    *   The new property value `whenVisible` requires comments only for elements with at least the `minimumVisibility`.
+        The value `required` applies at any visibility.
+    *   The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+        `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated. They still work for
+        the elements they name, but the new defaults and the use of effective visibility also apply to existing
+        configurations. They can't be combined with `minimumVisibility` or their replacement property, or be set
+        to `whenVisible`.
+    *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
+        `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
+        `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
 
 ### 🐛️ Fixed Issues
 * core

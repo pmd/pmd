@@ -59,11 +59,17 @@ These properties have four possible values:
 
 The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
 `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated since PMD 7.31.0.
-If any of them is set, classes, enums, fields, methods and constructors are checked as before PMD 7.31.0: classes, enums
-and fields at any visibility, methods and constructors by their declared visibility. Records and annotation types were
-not checked before. They are now always checked if they are public or protected. The deprecated properties can't be
-combined with `minimumVisibility`, `typeCommentRequirement`, `methodCommentRequirement` or the value `whenVisible`.
-This is reported as a configuration error.
+They still work, but each one only affects the elements it names:
+
+* `classCommentRequirement` (classes and interfaces) and `enumCommentRequirement` (enums) apply at any visibility.
+* If any of the three method properties is set, all three are used for methods and constructors instead of
+`methodCommentRequirement`. Those that are not set keep their old defaults: `required` for public and protected,
+`ignored` for package-private. The effective visibility decides which one applies, so a public method in a
+private class is treated as private and not reported.
+
+All other elements use the properties and defaults described above. A deprecated property can't be combined with
+`minimumVisibility` or with its replacement (`typeCommentRequirement` or `methodCommentRequirement`), and it can't be
+set to `whenVisible`.
         </description>
         <priority>3</priority>
         <example>

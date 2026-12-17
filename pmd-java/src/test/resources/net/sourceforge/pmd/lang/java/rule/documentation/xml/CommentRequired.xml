@@ -1003,4 +1003,20 @@ public class Test {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Deprecated property: packageMethodCommentRequirement=required uses effective visibility</description>
+        <rule-property name="packageMethodCommentRequirement">required</rule-property>
+        <!-- using this deprecated property sets implicitly methodCommentRequirement=ignored -->
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+  /** Comment for Foo */
+  public class Foo {
+      private static class Hidden {
+          public Hidden() {}
+          public void publicMethod() {}
+      }   
+  }  
+          ]]></code>
+    </test-code>
 </test-data>
