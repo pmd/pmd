@@ -3048,7 +3048,7 @@ let pmd_doc_search_index = [
   "tags": "",
   "keywords": "Comment Required",
   "url": "pmd_rules_java_documentation.html#commentrequired",
-  "summary": "Denotes whether javadoc (formal) comments are required (or unwanted) for specific language elements."
+  "summary": "Denotes whether Javadoc (formal) comments are required (or unwanted) for specific language elements. By default,..."
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/documentation.md",

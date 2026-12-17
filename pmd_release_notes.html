@@ -2107,6 +2107,26 @@ other than @<!-- -->SuppressWarnings.</li>
 <code class="language-plaintext highlighter-rouge">requiredResourceMethodPatterns</code>, to require closing resources returned by selected methods
 even when their types or factory methods are otherwise allowed. This can distinguish
 resource-backed streams from ordinary streams without removing the general stream exemption.</li>
+  <li>The Java rule <a href="pmd_rules_java_documentation.html#commentrequired"><code class="language-plaintext highlighter-rouge">CommentRequired</code></a> is now easier to configure, and its defaults have changed:
+    <ul>
+      <li>By default, only public and protected elements are reported. The new property <code class="language-plaintext highlighter-rouge">minimumVisibility</code>
+changes this threshold.</li>
+      <li>The rule now uses the effective visibility of elements: a public method in a private class is treated as private.</li>
+      <li>Records and annotation types are now checked as well. The new property <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code> covers all types:
+classes, interfaces, enums, records and annotation types.</li>
+      <li>The new property <code class="language-plaintext highlighter-rouge">methodCommentRequirement</code> covers methods and constructors of any visibility.</li>
+      <li>The new property value <code class="language-plaintext highlighter-rouge">whenVisible</code> requires comments only for elements with at least the <code class="language-plaintext highlighter-rouge">minimumVisibility</code>.
+The value <code class="language-plaintext highlighter-rouge">required</code> applies at any visibility.</li>
+      <li>The properties <code class="language-plaintext highlighter-rouge">classCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">enumCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">publicMethodCommentRequirement</code>,
+<code class="language-plaintext highlighter-rouge">protectedMethodCommentRequirement</code> and <code class="language-plaintext highlighter-rouge">packageMethodCommentRequirement</code> are deprecated. They still work for
+the elements they name, but the new defaults and the use of effective visibility also apply to existing
+configurations. They can’t be combined with <code class="language-plaintext highlighter-rouge">minimumVisibility</code> or their replacement property, or be set
+to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
+      <li>To still require comments for types and fields of any visibility, set <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code> and
+<code class="language-plaintext highlighter-rouge">fieldCommentRequirement</code> to <code class="language-plaintext highlighter-rouge">required</code>. If you still use <code class="language-plaintext highlighter-rouge">classCommentRequirement</code> or
+<code class="language-plaintext highlighter-rouge">enumCommentRequirement</code>, set both of these to <code class="language-plaintext highlighter-rouge">required</code> instead of <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code>.</li>
+    </ul>
+  </li>
 </ul>
 
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
@@ -2177,6 +2197,8 @@ resource-backed streams from ordinary streams without removing the general strea
   </li>
   <li>java-documentation
     <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4515">#4515</a>: [java] CommentRequired: False negative for annotations and records</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4570">#4570</a>: [java] CommentRequired: Private classes and members should not be flagged by default</li>
       <li><a href="https://github.com/pmd/pmd/issues/7057">#7057</a>: [java] New rule: MarkdownJavadocBeforeJava23</li>
     </ul>
   </li>

@@ -2109,7 +2109,49 @@
 
 <p><strong>Priority:</strong> Medium (3)</p>
 
-<p>Denotes whether javadoc (formal) comments are required (or unwanted) for specific language elements.</p>
+<p>Denotes whether Javadoc (formal) comments are required (or unwanted) for specific language elements.</p>
+
+<p>By default, comments are required for elements that are protected or public, except for overriding methods, getters,
+setters, <code class="language-plaintext highlighter-rouge">serialVersionUID</code> and <code class="language-plaintext highlighter-rouge">serialPersistentFields</code>. To restrict this to public elements only, or to require
+comments for elements with lower visibility, change the property <code class="language-plaintext highlighter-rouge">minimumVisibility</code>.</p>
+
+<p>Each kind of element can be configured separately:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">typeCommentRequirement</code>: classes, interfaces, enums, records and annotation types</li>
+  <li><code class="language-plaintext highlighter-rouge">fieldCommentRequirement</code>: fields</li>
+  <li><code class="language-plaintext highlighter-rouge">methodCommentRequirement</code>: methods and constructors, except for overriding methods, getters and setters</li>
+  <li><code class="language-plaintext highlighter-rouge">methodWithOverrideCommentRequirement</code>: overriding methods</li>
+  <li><code class="language-plaintext highlighter-rouge">accessorCommentRequirement</code>: getters and setters</li>
+  <li><code class="language-plaintext highlighter-rouge">serialVersionUIDCommentRequired</code>: <code class="language-plaintext highlighter-rouge">serialVersionUID</code> fields</li>
+  <li><code class="language-plaintext highlighter-rouge">serialPersistentFieldsCommentRequired</code>: <code class="language-plaintext highlighter-rouge">serialPersistentFields</code> fields</li>
+</ul>
+
+<p>These properties have four possible values:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">whenVisible</code> (since PMD 7.31.0): elements must have a comment if their visibility is at least <code class="language-plaintext highlighter-rouge">minimumVisibility</code>,
+comments at lower visibility are optional</li>
+  <li><code class="language-plaintext highlighter-rouge">ignored</code>: elements are not checked</li>
+  <li><code class="language-plaintext highlighter-rouge">required</code>: elements must have a comment, regardless of their visibility</li>
+  <li><code class="language-plaintext highlighter-rouge">unwanted</code>: elements must not have a comment, regardless of their visibility</li>
+</ul>
+
+<p>The properties <code class="language-plaintext highlighter-rouge">classCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">enumCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">publicMethodCommentRequirement</code>,
+<code class="language-plaintext highlighter-rouge">protectedMethodCommentRequirement</code> and <code class="language-plaintext highlighter-rouge">packageMethodCommentRequirement</code> are deprecated since PMD 7.31.0.
+They still work, but each one only affects the elements it names:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">classCommentRequirement</code> (classes and interfaces) and <code class="language-plaintext highlighter-rouge">enumCommentRequirement</code> (enums) apply at any visibility.</li>
+  <li>If any of the three method properties is set, all three are used for methods and constructors instead of
+<code class="language-plaintext highlighter-rouge">methodCommentRequirement</code>. Those that are not set keep their old defaults: <code class="language-plaintext highlighter-rouge">required</code> for public and protected,
+<code class="language-plaintext highlighter-rouge">ignored</code> for package-private. The effective visibility decides which one applies, so a public method in a
+private class is treated as private and not reported.</li>
+</ul>
+
+<p>All other elements use the properties and defaults described above. A deprecated property can’t be combined with
+<code class="language-plaintext highlighter-rouge">minimumVisibility</code> or with its replacement (<code class="language-plaintext highlighter-rouge">typeCommentRequirement</code> or <code class="language-plaintext highlighter-rouge">methodCommentRequirement</code>), and it can’t be
+set to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</p>
 
 <p><strong>This rule is defined by the following Java class:</strong> <a href="https://github.com/pmd/pmd/blob/main/pmd-java/src/main/java/net/sourceforge/pmd/lang/java/rule/documentation/CommentRequiredRule.java">net.sourceforge.pmd.lang.java.rule.documentation.CommentRequiredRule</a></p>
 
@@ -2136,52 +2178,67 @@
     <tr>
       <td>methodWithOverrideCommentRequirement</td>
       <td>ignored</td>
-      <td>Comments on @Override methods<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>Comments on overriding methods<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
       <td>accessorCommentRequirement</td>
       <td>ignored</td>
-      <td>Comments on getters and setters"<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
-    </tr>
-    <tr>
-      <td>classCommentRequirement</td>
-      <td>required</td>
-      <td>Class comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>Comments on getters and setters<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
       <td>fieldCommentRequirement</td>
-      <td>required</td>
-      <td>Field comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>whenVisible</td>
+      <td>Field comments, excluding serialVersionUID and serialPersistentFields<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
-      <td>publicMethodCommentRequirement</td>
-      <td>required</td>
-      <td>Public method and constructor comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>methodCommentRequirement</td>
+      <td>whenVisible</td>
+      <td>Method and constructor comments, excluding getters, setters and overriding methods<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
-      <td>protectedMethodCommentRequirement</td>
-      <td>required</td>
-      <td>Protected method constructor comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
-    </tr>
-    <tr>
-      <td>packageMethodCommentRequirement</td>
-      <td>ignored</td>
-      <td>Package-private method and constructor comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
-    </tr>
-    <tr>
-      <td>enumCommentRequirement</td>
-      <td>required</td>
-      <td>Enum comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>typeCommentRequirement</td>
+      <td>whenVisible</td>
+      <td>Comments on classes, interfaces, enums, records and annotation types<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
       <td>serialVersionUIDCommentRequired</td>
       <td>ignored</td>
-      <td>Serial version UID comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>Serial version UID comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
     <tr>
       <td>serialPersistentFieldsCommentRequired</td>
       <td>ignored</td>
-      <td>Serial persistent fields comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code></td>
+      <td>Serial persistent fields comments<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
+    </tr>
+    <tr>
+      <td>minimumVisibility</td>
+      <td>protected</td>
+      <td>Minimum effective visibility for types and members that need to be documented. Applies to all properties that are set to whenVisible.<br />One of: <code class="language-plaintext highlighter-rouge">package</code>, <code class="language-plaintext highlighter-rouge">private</code>, <code class="language-plaintext highlighter-rouge">protected</code>, <code class="language-plaintext highlighter-rouge">public</code></td>
+    </tr>
+    <tr>
+      <td>classCommentRequirement</td>
+      <td>whenVisible</td>
+      <td><span style="border-radius: 0.25em; color: #fff; padding: 0.2em 0.6em 0.3em; display: inline; background-color: #d9534f; font-size: 75%;">Deprecated</span> Class and interface comments. Cannot be combined with minimumVisibility or its replacement property, and does not support the value whenVisible. Will be removed in PMD 8.0.0. Use typeCommentRequirement instead.<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
+    </tr>
+    <tr>
+      <td>enumCommentRequirement</td>
+      <td>whenVisible</td>
+      <td><span style="border-radius: 0.25em; color: #fff; padding: 0.2em 0.6em 0.3em; display: inline; background-color: #d9534f; font-size: 75%;">Deprecated</span> Enum comments. Cannot be combined with minimumVisibility or its replacement property, and does not support the value whenVisible. Will be removed in PMD 8.0.0. Use typeCommentRequirement instead.<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
+    </tr>
+    <tr>
+      <td>publicMethodCommentRequirement</td>
+      <td>required</td>
+      <td><span style="border-radius: 0.25em; color: #fff; padding: 0.2em 0.6em 0.3em; display: inline; background-color: #d9534f; font-size: 75%;">Deprecated</span> Public method and constructor comments. Cannot be combined with minimumVisibility or its replacement property, and does not support the value whenVisible. Will be removed in PMD 8.0.0. Use methodCommentRequirement and minimumVisibility instead.<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
+    </tr>
+    <tr>
+      <td>protectedMethodCommentRequirement</td>
+      <td>required</td>
+      <td><span style="border-radius: 0.25em; color: #fff; padding: 0.2em 0.6em 0.3em; display: inline; background-color: #d9534f; font-size: 75%;">Deprecated</span> Protected method and constructor comments. Cannot be combined with minimumVisibility or its replacement property, and does not support the value whenVisible. Will be removed in PMD 8.0.0. Use methodCommentRequirement and minimumVisibility instead.<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
+    </tr>
+    <tr>
+      <td>packageMethodCommentRequirement</td>
+      <td>ignored</td>
+      <td><span style="border-radius: 0.25em; color: #fff; padding: 0.2em 0.6em 0.3em; display: inline; background-color: #d9534f; font-size: 75%;">Deprecated</span> Package-private method and constructor comments. Cannot be combined with minimumVisibility or its replacement property, and does not support the value whenVisible. Will be removed in PMD 8.0.0. Use methodCommentRequirement and minimumVisibility instead.<br />One of: <code class="language-plaintext highlighter-rouge">ignored</code>, <code class="language-plaintext highlighter-rouge">required</code>, <code class="language-plaintext highlighter-rouge">unwanted</code>, <code class="language-plaintext highlighter-rouge">whenVisible</code></td>
     </tr>
   </tbody>
 </table>
@@ -2195,14 +2252,12 @@
     <span class="nt">&lt;properties&gt;</span>
         <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"methodWithOverrideCommentRequirement"</span> <span class="na">value=</span><span class="s">"ignored"</span> <span class="nt">/&gt;</span>
         <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"accessorCommentRequirement"</span> <span class="na">value=</span><span class="s">"ignored"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"classCommentRequirement"</span> <span class="na">value=</span><span class="s">"required"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"fieldCommentRequirement"</span> <span class="na">value=</span><span class="s">"required"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"publicMethodCommentRequirement"</span> <span class="na">value=</span><span class="s">"required"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"protectedMethodCommentRequirement"</span> <span class="na">value=</span><span class="s">"required"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"packageMethodCommentRequirement"</span> <span class="na">value=</span><span class="s">"ignored"</span> <span class="nt">/&gt;</span>
-        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"enumCommentRequirement"</span> <span class="na">value=</span><span class="s">"required"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"fieldCommentRequirement"</span> <span class="na">value=</span><span class="s">"whenVisible"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"methodCommentRequirement"</span> <span class="na">value=</span><span class="s">"whenVisible"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"typeCommentRequirement"</span> <span class="na">value=</span><span class="s">"whenVisible"</span> <span class="nt">/&gt;</span>
         <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"serialVersionUIDCommentRequired"</span> <span class="na">value=</span><span class="s">"ignored"</span> <span class="nt">/&gt;</span>
         <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"serialPersistentFieldsCommentRequired"</span> <span class="na">value=</span><span class="s">"ignored"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"minimumVisibility"</span> <span class="na">value=</span><span class="s">"protected"</span> <span class="nt">/&gt;</span>
     <span class="nt">&lt;/properties&gt;</span>
 <span class="nt">&lt;/rule&gt;</span>
 </code></pre></div></div>
@@ -2275,7 +2330,7 @@
 
 <p><strong>Priority:</strong> Medium (3)</p>
 
-<p>Javadoc comments that do not belong to a class, method or field are ignored by the JavaDoc tool
+<p>Javadoc comments that do not belong to a class, method or field are ignored by the Javadoc tool
 and don’t end up in the generated API documentation. Such comments are either misplaced
 (e.g. between annotations and method declaration) or should be block comments.</p>
 

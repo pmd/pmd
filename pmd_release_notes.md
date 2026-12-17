@@ -65,6 +65,23 @@ This is a minor release.
     `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
     even when their types or factory methods are otherwise allowed. This can distinguish
     resource-backed streams from ordinary streams without removing the general stream exemption.
+*   The Java rule [`CommentRequired`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_documentation.html#commentrequired) is now easier to configure, and its defaults have changed:
+    *   By default, only public and protected elements are reported. The new property `minimumVisibility`
+        changes this threshold.
+    *   The rule now uses the effective visibility of elements: a public method in a private class is treated as private.
+    *   Records and annotation types are now checked as well. The new property `typeCommentRequirement` covers all types:
+        classes, interfaces, enums, records and annotation types.
+    *   The new property `methodCommentRequirement` covers methods and constructors of any visibility.
+    *   The new property value `whenVisible` requires comments only for elements with at least the `minimumVisibility`.
+        The value `required` applies at any visibility.
+    *   The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+        `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated. They still work for
+        the elements they name, but the new defaults and the use of effective visibility also apply to existing
+        configurations. They can't be combined with `minimumVisibility` or their replacement property, or be set
+        to `whenVisible`.
+    *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
+        `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
+        `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
 
 ### 🐛️ Fixed Issues
 * core
@@ -105,6 +122,8 @@ This is a minor release.
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
+    * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records
+    * [#4570](https://github.com/pmd/pmd/issues/4570): \[java] CommentRequired: Private classes and members should not be flagged by default
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
     * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops 
