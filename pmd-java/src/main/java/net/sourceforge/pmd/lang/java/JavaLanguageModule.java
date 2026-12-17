@@ -48,9 +48,10 @@ public class JavaLanguageModule extends LanguageModuleBase implements PmdCapable
                               .addVersion("24")
                               .addVersion("25")
                               .addVersion("26")
-                              .addVersion("26-preview")
-                              .addDefaultVersion("27") // 27 is the default
+                              .addVersion("27")
                               .addVersion("27-preview")
+                              .addDefaultVersion("28") // 28 is the default
+                              .addVersion("28-preview")
         );
     }
 

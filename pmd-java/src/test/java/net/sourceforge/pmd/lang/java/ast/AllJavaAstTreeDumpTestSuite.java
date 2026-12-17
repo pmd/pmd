@@ -22,9 +22,10 @@ import org.junit.platform.suite.api.Suite;
     Java24TreeDumpTest.class,
     Java25TreeDumpTest.class,
     Java26TreeDumpTest.class,
-    Java26PreviewTreeDumpTest.class,
     Java27TreeDumpTest.class,
-    Java27PreviewTreeDumpTest.class
+    Java27PreviewTreeDumpTest.class,
+    Java28TreeDumpTest.class,
+    Java28PreviewTreeDumpTest.class
 })
 class AllJavaAstTreeDumpTestSuite {
 

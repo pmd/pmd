@@ -4,6 +4,8 @@
 
 package net.sourceforge.pmd.lang.java.symbols.internal.asm;
 
+import java.lang.reflect.Modifier;
+
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.TypePath;
@@ -27,7 +29,9 @@ class FieldStub extends MemberStubBase implements JFieldSymbol, TypeAnnotationRe
               String descriptor,
               String signature,
               @Nullable Object constValue) {
-        super(classStub, name, accessFlags);
+        // ACC_STRICT_INIT (JEP 401/539, Java 28 Preview) has the same value as Modifier.STRICT,
+        // but is no source modifier: a field cannot be strictfp.
+        super(classStub, name, accessFlags & ~Modifier.STRICT);
         this.type = new LazyTypeSig(classStub, descriptor, signature);
         this.constValue = constValue;
     }

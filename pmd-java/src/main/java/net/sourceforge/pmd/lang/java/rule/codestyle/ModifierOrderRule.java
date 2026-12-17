@@ -402,6 +402,8 @@ public class ModifierOrderRule extends AbstractJavaRulechainRule {
                 return JModifier.NON_SEALED;
             } else if (tok.getImageCs().contentEquals("sealed")) {
                 return JModifier.SEALED;
+            } else if (tok.getImageCs().contentEquals("value")) {
+                return JModifier.VALUE;
             }
         // fallthrough
         default:

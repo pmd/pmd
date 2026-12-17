@@ -311,6 +311,19 @@ abstract public class Foo { // warn l1
         ]]></code>
     </test-code>
 
+    <test-code>
+        <description>#6895 Value classes (Java 28 Preview)</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+        public abstract sealed value class Foo permits Bar, Baz {
+            public static final value class Bar extends Foo {}
+            static value final class Baz extends Foo {}
+        }
+        ]]></code>
+        <source-type>java 28-preview</source-type>
+    </test-code>
+
     <code-fragment id="methods"><![CDATA[
 class Foo {
   public @TypeAnnotation Foo bar1a() { return this; }       // line 2

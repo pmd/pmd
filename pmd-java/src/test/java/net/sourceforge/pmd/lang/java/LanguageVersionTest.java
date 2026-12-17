@@ -43,16 +43,18 @@ class LanguageVersionTest extends AbstractLanguageVersionTest {
                 new TestDescriptor(java, "24"),
                 new TestDescriptor(java, "25"),
                 new TestDescriptor(java, "26"),
-                new TestDescriptor(java, "26-preview"),
                 new TestDescriptor(java, "27"),
                 new TestDescriptor(java, "27-preview"),
+                new TestDescriptor(java, "28"),
+                new TestDescriptor(java, "28-preview"),
 
-                defaultVersionIs(java, "27"),
+                defaultVersionIs(java, "28"),
 
                 // this one won't be found: case-sensitive!
                 versionDoesNotExist("JAVA", "JAVA", "1.7"),
                 // not supported anymore
-                versionDoesNotExist(java, "20-preview")
+                versionDoesNotExist(java, "20-preview"),
+                versionDoesNotExist(java, "26-preview")
         );
     }
 }

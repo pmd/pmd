@@ -2,7 +2,7 @@
 title: Java support
 permalink: pmd_languages_java.html
 author: Clément Fournier
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.31.0)
 tags: [languages, PmdCapableLanguage, CpdCapableLanguage]
 keywords: [auxclasspath, auxiliary, classpath, type resolution]
 summary: "Java-specific features and guidance"
@@ -16,9 +16,10 @@ Usually the latest non-preview Java Version is the default version.
 
 | Java Version | Alias | Supported by PMD since |
 |--------------|-------|------------------------|
+| 28-preview   |       | 7.31.0                 |
+| 28 (default) |       | 7.31.0                 |
 | 27-preview   |       | 7.27.0                 |
-| 27 (default) |       | 7.27.0                 |
-| 26-preview   |       | 7.21.0                 |
+| 27           |       | 7.27.0                 |
 | 26           |       | 7.21.0                 |
 | 25           |       | 7.16.0                 |
 | 24           |       | 7.10.0                 |
@@ -47,9 +48,9 @@ Usually the latest non-preview Java Version is the default version.
 ## Using Java preview features
 
 In order to analyze a project with PMD that uses preview language features, you'll need to
-select the new language version, e.g. `27-preview`:
+select the new language version, e.g. `28-preview`:
 
-    pmd check --use-version java-27-preview ...
+    pmd check --use-version java-28-preview ...
 
 Note: we only support preview language features for the latest two java versions.
 
