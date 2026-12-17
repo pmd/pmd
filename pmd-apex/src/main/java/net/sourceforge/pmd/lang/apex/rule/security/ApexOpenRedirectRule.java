@@ -22,6 +22,7 @@ import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Looking for potential Open redirect via PageReference variable input
@@ -40,8 +41,10 @@ public class ApexOpenRedirectRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
         for (ASTAssignmentExpression assignment : node.descendants(ASTAssignmentExpression.class)) {
@@ -57,12 +60,12 @@ public class ApexOpenRedirectRule extends AbstractApexRule {
         }
 
         for (ASTNewObjectExpression newObj : node.descendants(ASTNewObjectExpression.class)) {
-            checkNewObjects(newObj, data);
+            checkNewObjects(newObj, ctx);
         }
 
         listOfStringLiteralVariables.clear();
 
-        return data;
+        return null;
     }
 
     private void findSafeLiterals(ApexNode<?> node) {
@@ -120,9 +123,9 @@ public class ApexOpenRedirectRule extends AbstractApexRule {
      * Traverses all new declarations to find PageReferences
      *
      * @param node
-     * @param data
+     * @param ctx
      */
-    private void checkNewObjects(ASTNewObjectExpression node, Object data) {
+    private void checkNewObjects(ASTNewObjectExpression node, RuleContext ctx) {
 
         ASTMethod method = node.ancestors(ASTMethod.class).first();
         if (method != null && Helper.isTestMethodOrClass(method)) {
@@ -130,7 +133,7 @@ public class ApexOpenRedirectRule extends AbstractApexRule {
         }
 
         if (PAGEREFERENCE.equalsIgnoreCase(node.getType())) {
-            getObjectValue(node, data);
+            getObjectValue(node, ctx);
         }
     }
 
@@ -139,21 +142,21 @@ public class ApexOpenRedirectRule extends AbstractApexRule {
      *
      * @param node
      *            - PageReference
-     * @param data
+     * @param ctx
      *
      */
-    private void getObjectValue(ApexNode<?> node, Object data) {
+    private void getObjectValue(ApexNode<?> node, RuleContext ctx) {
         // PageReference(foo);
         for (ASTVariableExpression variable : node.children(ASTVariableExpression.class)) {
             if (variable.getIndexInParent() == 0
                     && !listOfStringLiteralVariables.contains(Helper.getFQVariableName(variable))) {
-                asCtx(data).addViolation(variable);
+                ctx.addViolation(variable);
             }
         }
 
         // PageReference(foo + bar)
         for (ASTBinaryExpression z : node.children(ASTBinaryExpression.class)) {
-            getObjectValue(z, data);
+            getObjectValue(z, ctx);
         }
     }
 

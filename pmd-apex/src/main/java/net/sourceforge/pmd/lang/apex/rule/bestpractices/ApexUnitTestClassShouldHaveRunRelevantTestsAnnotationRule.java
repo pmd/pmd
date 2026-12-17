@@ -8,6 +8,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTAnnotation;
 import net.sourceforge.pmd.lang.apex.ast.ASTAnnotationParameter;
 import net.sourceforge.pmd.lang.apex.ast.ASTModifierNode;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Apex unit test classes should declare either the {@code critical} or the {@code testFor} modifier
@@ -22,15 +23,17 @@ public class ApexUnitTestClassShouldHaveRunRelevantTestsAnnotationRule extends A
 
     @Override
     public Object visit(final ASTUserClass node, final Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
-        checkForRunRelevantTestsAnnotation(node, data);
-        return super.visit(node, data);
+        checkForRunRelevantTestsAnnotation(node, ctx);
+        return super.visit(node, ctx);
     }
 
-    private void checkForRunRelevantTestsAnnotation(final ASTUserClass node, final Object data) {
+    private void checkForRunRelevantTestsAnnotation(final ASTUserClass node, final RuleContext ctx) {
         // the 'critical'/'testFor' modifiers are only available starting with API v66.0; if the
         // class's api version is known and older than that, it can't use them, so don't flag it
         if (node.getRoot().getApiVersion().map(version -> version < MIN_API_VERSION).orElse(false)) {
@@ -53,6 +56,6 @@ public class ApexUnitTestClassShouldHaveRunRelevantTestsAnnotationRule extends A
             }
         }
 
-        asCtx(data).addViolation(node);
+        ctx.addViolation(node);
     }
 }

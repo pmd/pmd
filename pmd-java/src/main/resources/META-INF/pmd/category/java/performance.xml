@@ -682,34 +682,38 @@ You must use `new ArrayList<>(Arrays.asList(...))` if that is inconvenient for y
             <property name="xpath">
                 <value>
 <![CDATA[
-//ForStatement
-  [ForInit
-    [LocalVariableDeclaration
-      [PrimitiveType[@Kind = 'int']]
-      [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
-    ]
-  ]
-  [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
-  [ForUpdate
-    [StatementExpressionList
-      [UnaryExpression[@Operator = '++']
-       | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
-    ]
-  ]
-  /*[last()][not(IfStatement)]/ExpressionStatement/
-    MethodCall
-      [pmd-java:matchesSig('java.util.List#add(_)')]
-      [ArgumentList/ArrayAccess
-        [VariableAccess[@Name = ancestor::ForStatement/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
+for $loop in
+  (
+    //ForStatement
+      [ForInit/LocalVariableDeclaration
+          [PrimitiveType[@Kind = 'int']]
+          [VariableDeclarator[NumericLiteral[@IntLiteral][@ValueAsInt = 0]]]
       ]
-|
-//ForeachStatement
-  [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
-  /*[last()][not(IfStatement)]/ExpressionStatement/MethodCall
-      [pmd-java:matchesSig('java.util.List#add(_)')]
-      [ArgumentList
-        [VariableAccess[@Name = ancestor::ForeachStatement/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]]
+      [*[2]//FieldAccess[@Name = 'length']/VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+      [ForUpdate/StatementExpressionList
+          [UnaryExpression[@Operator = '++']
+           | AssignmentExpression[@Operator = '+='][NumericLiteral[@IntLiteral][@ValueAsInt = 1]]]
       ]
+    |
+    //ForeachStatement
+      [VariableAccess[pmd-java:typeIs("java.lang.Object[]")]]
+  )
+return $loop/*[last()][not(IfStatement)]
+  /descendant-or-self::ExpressionStatement
+  [ancestor::*[not(self::Block)][1] is $loop]
+  [parent::Block[parent::* is $loop]
+   (: Every block between the loop and the statement must contain only this statement.
+      A loop body without braces has no such block: "every" over the empty sequence
+      is true, so it is matched as well. :)
+   or (every $block in ancestor::Block[ancestor::*[not(self::Block)][1] is $loop]
+       satisfies count($block/*) = 1)]
+  /MethodCall
+    [pmd-java:matchesSig('java.util.List#add(_)')]
+    [ArgumentList
+      [ArrayAccess/VariableAccess[@Name = $loop/ForInit/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+       | VariableAccess[@Name = $loop/LocalVariableDeclaration/VariableDeclarator/VariableId/@Name]
+      ]
+    ]
 ]]>
                 </value>
             </property>

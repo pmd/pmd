@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTModifierNode;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * <p>
@@ -47,24 +48,29 @@ public class ApexUnitTestShouldNotUseSeeAllDataTrueRule extends AbstractApexUnit
 
     @Override
     public Object visit(final ASTUserClass node, final Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
-        checkForSeeAllData(node, data);
-        return super.visit(node, data);
+        checkForSeeAllData(node, ctx);
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
-        return checkForSeeAllData(node, data);
+        checkForSeeAllData(node, ctx);
+        return null;
     }
 
-    private Object checkForSeeAllData(final ApexNode<?> node, final Object data) {
+    private void checkForSeeAllData(final ApexNode<?> node, final RuleContext ctx) {
         final ASTModifierNode modifierNode = node.firstChild(ASTModifierNode.class);
 
         if (modifierNode != null) {
@@ -72,15 +78,13 @@ public class ApexUnitTestShouldNotUseSeeAllDataTrueRule extends AbstractApexUnit
                 if (parameter.hasName(ASTAnnotationParameter.SEE_ALL_DATA)
                         && (parameter.getBooleanValue() || "true".equalsIgnoreCase(parameter.getValue()))) {
                     if (!getProperty(REPORT_CONNECT_API_DESCRIPTOR) && callsConnectApi(node)) {
-                        return data;
+                        return;
                     }
-                    asCtx(data).addViolation(parameter);
-                    return data;
+                    ctx.addViolation(parameter);
+                    return;
                 }
             }
         }
-
-        return data;
     }
 
     /**

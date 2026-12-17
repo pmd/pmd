@@ -16,6 +16,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTProperty;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Flags Apex classes that declare {@code @InvocableVariable} fields or properties but define
@@ -42,12 +43,14 @@ public class InvocableClassNoArgConstructorRule extends AbstractApexRule {
      *
      * @param node the class node being visited
      * @param data the rule context data
-     * @return the (unchanged) rule context data
+     * @return {@code null}
      */
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!hasInvocableVariable(node)) {
-            return data;
+            return null;
         }
 
         List<ASTMethod> ctors = node.descendants(ASTMethod.class)
@@ -78,10 +81,10 @@ public class InvocableClassNoArgConstructorRule extends AbstractApexRule {
         }
 
         if (hasCustomConstructors && !hasValidNoArgConstructor) {
-            asCtx(data).addViolation(node, node.getImage());
+            ctx.addViolation(node, node.getImage());
         }
 
-        return data;
+        return null;
     }
 
     private boolean hasInvocableVariable(ASTUserClass classNode) {

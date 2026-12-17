@@ -9,6 +9,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Constructor and init method might contain DML, which constitutes a CSRF
@@ -22,37 +23,43 @@ public class ApexCSRFRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
-        return super.visit(node, data);
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!Helper.isTestMethodOrClass(node)) {
-            checkForCSRF(node, data);
+            checkForCSRF(node, ctx);
         }
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTBlockStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.getParent() instanceof ASTUserClass && Helper.foundAnyDML(node)) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
-        return data;
+        return null;
     }
 
-    private void checkForCSRF(ASTMethod node, Object data) {
+    private void checkForCSRF(ASTMethod node, RuleContext ctx) {
         if (node.isConstructor() && Helper.foundAnyDML(node)) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
 
         String name = node.getImage();
         if ((node.isStaticInitializer() || isInitializerMethod(name)) && Helper.foundAnyDML(node)) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
     }
 
