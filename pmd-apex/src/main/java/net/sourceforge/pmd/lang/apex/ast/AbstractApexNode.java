@@ -183,9 +183,16 @@ abstract class AbstractApexNode extends AbstractNode<AbstractApexNode, ApexNode<
         return region;
     }
 
+    private static final ClassValue<String> XPATH_NODE_NAMES = new ClassValue<String>() {
+        @Override
+        protected String computeValue(Class<?> type) {
+            return type.getSimpleName().replaceFirst("^AST", "");
+        }
+    };
+
     @Override
     public final String getXPathNodeName() {
-        return this.getClass().getSimpleName().replaceFirst("^AST", "");
+        return XPATH_NODE_NAMES.get(this.getClass());
     }
 
     protected void setRegion(TextRegion region) {

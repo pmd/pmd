@@ -69,8 +69,11 @@ This is a {{ site.pmd.release_type }} release.
 ### 🐛️ Fixed Issues
 * core
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
+    * [#7528](https://github.com/pmd/pmd/issues/7528): \[core] \[apex] Slow XPath rules: about 40% of the rule time is per-node setup
 * cli
     * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
+* apex
+    * [#7528](https://github.com/pmd/pmd/issues/7528): \[core] \[apex] Slow XPath rules: about 40% of the rule time is per-node setup
 * apex-bestpractices
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
 * apex-design
