@@ -71,17 +71,102 @@ public class SystemCall {
 
     <test-code>
         <description>system exit in anonymous class inside main</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>6</expected-linenumbers>
+        <expected-problems>0</expected-problems>
         <code><![CDATA[
 public class SystemCall {
     public static void main(String[] args) {
         new Runnable() {
             public void run() {
-                // NEVER DO THIS IN A APP SERVER !!!
+                // OK in main()
                 System.exit(0);
             }
         };
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4469 system exit in lambda, method reference, and initializer inside main</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.function.IntConsumer;
+import java.util.function.ObjIntConsumer;
+
+public class SystemCall {
+    public static void main(String[] args) {
+        Runnable r = () -> System.exit(0);
+        IntConsumer c1 = System::exit;
+        IntConsumer c2 = Runtime.getRuntime()::exit;
+        IntConsumer c3 = Runtime.getRuntime()::halt;
+        ObjIntConsumer<Runtime> c4 = Runtime::exit;
+        ObjIntConsumer<Runtime> c5 = Runtime::halt;
+        new Object() {
+            {
+                System.exit(0);
+            }
+        };
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4469 system exit in lambda, method reference, anonymous class, constructor, and field outside main</description>
+        <expected-problems>10</expected-problems>
+        <expected-linenumbers>5,6,9,13,14,15,16,17,18,22</expected-linenumbers>
+        <code><![CDATA[
+import java.util.function.IntConsumer;
+import java.util.function.ObjIntConsumer;
+
+public class SystemCall {
+    private final Runnable fieldLambda = () -> System.exit(0);
+    private final IntConsumer fieldRef = System::exit;
+
+    public SystemCall() {
+        System.exit(0);
+    }
+
+    public void foo() {
+        Runnable r = () -> System.exit(0);
+        IntConsumer c1 = System::exit;
+        IntConsumer c2 = Runtime.getRuntime()::exit;
+        IntConsumer c3 = Runtime.getRuntime()::halt;
+        ObjIntConsumer<Runtime> c4 = Runtime::exit;
+        ObjIntConsumer<Runtime> c5 = Runtime::halt;
+        new Runnable() {
+            @Override
+            public void run() {
+                System.exit(0);
+            }
+        };
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4469 method reference on other type</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.function.IntConsumer;
+import java.util.function.ObjIntConsumer;
+
+public class SystemCall {
+    private App application;
+    public void method() {
+        IntConsumer c1 = application::exit;
+        ObjIntConsumer<App> c2 = App::halt;
+        IntConsumer c3 = Helper::exit;
+        IntConsumer c4 = Helper::halt;
+    }
+    interface App {
+        void exit(int i);
+        void halt(int i);
+    }
+    static class Helper {
+        static void exit(int i) {}
+        static void halt(int i) {}
     }
 }
         ]]></code>

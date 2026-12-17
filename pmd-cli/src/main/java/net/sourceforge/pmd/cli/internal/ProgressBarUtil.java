@@ -77,7 +77,7 @@ final class ProgressBarUtil {
         }
 
         @Override
-        public void accept(String rendered) {
+        public synchronized void accept(String rendered) {
             try {
                 baos.reset();
                 delegate.accept(rendered);
@@ -96,7 +96,7 @@ final class ProgressBarUtil {
         }
 
         @Override
-        public void close() {
+        public synchronized void close() {
             out.println();
             out.flush();
             delegate.close();

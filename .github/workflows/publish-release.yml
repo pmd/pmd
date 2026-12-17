@@ -14,6 +14,7 @@ permissions:
 
 env:
   LANG: 'en_US.UTF-8'
+  WGETRC: ${{ github.workspace }}/.ci/files/wgetrc
 
 jobs:
   check-version:
@@ -517,7 +518,7 @@ jobs:
             --status-fd 1 --armor --detach-sign --sign "pmd-dist-${PMD_VERSION}-src.zip"
           printenv MAVEN_GPG_PASSPHRASE | gpg --pinentry-mode loopback --passphrase-fd 0 --batch --no-tty \
             --status-fd 1 --armor --detach-sign --sign "pmd-dist-${PMD_VERSION}-doc.zip"
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 #v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc #v3.4.0
         id: pmd-actions-helper-app-token
         with:
           client-id: ${{ secrets.PMD_ACTIONS_HELPER_CLIENT_ID }}
@@ -653,7 +654,7 @@ jobs:
             11
             21
       - name: Set up Ruby 4
-        uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 #v1.338.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 #v1.349.0
         with:
           ruby-version: 4
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
@@ -787,7 +788,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 #v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc #v3.4.0
         id: pmd-actions-helper-app-token
         with:
           client-id: ${{ secrets.PMD_ACTIONS_HELPER_CLIENT_ID }}

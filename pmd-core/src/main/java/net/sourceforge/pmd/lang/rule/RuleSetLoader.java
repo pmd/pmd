@@ -282,6 +282,8 @@ public final class RuleSetLoader {
         List<String> ruleSetReferenceIds = new ArrayList<>();
         for (Language language : languageRegistry.getLanguages()) {
             Properties props = new Properties();
+            // TODO: PMD 8: only look up META-INF/pmd/category/<lang>/categories.properties.
+            //  The fallback to category/<lang>/ only exists for language modules that don't use META-INF/pmd/ yet.
             rulesetsProperties = "category/" + language.getId() + "/categories.properties";
             try (InputStream inputStream = resourceLoader.loadClassPathResourceAsStreamOrThrow(rulesetsProperties)) {
                 props.load(inputStream);
