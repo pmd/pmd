@@ -34,7 +34,7 @@ public class LooseCouplingRule extends AbstractJavaRulechainRule {
     private static final PropertyDescriptor<List<String>> ALLOWED_TYPES =
         PropertyFactory.stringListProperty("allowedTypes")
                        .desc("Exceptions to the rule")
-                       .defaultValues("java.util.Properties")
+                       .defaultValues("java.util.Properties", "java.util.Stack")
                        .build();
 
     public LooseCouplingRule() {
