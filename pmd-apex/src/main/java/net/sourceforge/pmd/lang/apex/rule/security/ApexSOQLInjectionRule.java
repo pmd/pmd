@@ -33,6 +33,7 @@ import net.sourceforge.pmd.lang.apex.ast.BinaryOperator;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Detects if variables in Database.query(variable) or Database.countQuery is escaped with
@@ -66,8 +67,10 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
     @Override
     public Object visit(ASTUserClass node, Object data) {
 
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
         for (ASTMethod m : node.descendants(ASTMethod.class)) {
@@ -94,15 +97,15 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
         // Database.query(...) check
         for (ASTMethodCallExpression m : node.descendants(ASTMethodCallExpression.class)) {
             if (!Helper.isTestMethodOrClass(m) && isQueryMethodCall(m)) {
-                reportStrings(m, data);
-                reportVariables(m, data);
+                reportStrings(m, ctx);
+                reportVariables(m, ctx);
             }
         }
 
         safeVariables.clear();
         selectContainingVariables.clear();
 
-        return data;
+        return null;
     }
 
     private boolean isQueryMethodCall(ASTMethodCallExpression m) {
@@ -214,7 +217,7 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
 
     }
 
-    private void reportStrings(ASTMethodCallExpression m, Object data) {
+    private void reportStrings(ASTMethodCallExpression m, RuleContext ctx) {
         final Set<ASTVariableExpression> setOfSafeVars = new HashSet<>();
         for (ASTStandardCondition c : m.descendants(ASTStandardCondition.class)) {
             List<ASTVariableExpression> vars = c.descendants(ASTVariableExpression.class).toList();
@@ -241,20 +244,20 @@ public class ApexSOQLInjectionRule extends AbstractApexRule {
                         || Helper.isMethodName(parentCall, STRING, JOIN);
 
                 if (!isSafeMethod) {
-                    asCtx(data).addViolation(v);
+                    ctx.addViolation(m, v.getImage());
                 }
             }
         }
     }
 
-    private void reportVariables(final ASTMethodCallExpression m, Object data) {
+    private void reportVariables(final ASTMethodCallExpression m, RuleContext ctx) {
         final ASTVariableExpression var = m.firstChild(ASTVariableExpression.class);
         if (var != null) {
             String nameFQ = Helper.getFQVariableName(var);
             if (selectContainingVariables.containsKey(nameFQ)) {
                 boolean isLiteral = selectContainingVariables.get(nameFQ);
                 if (!isLiteral) {
-                    asCtx(data).addViolation(var);
+                    ctx.addViolation(m, var.getImage());
                 }
             }
         }

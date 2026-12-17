@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Insecure HTTP endpoints passed to (req.setEndpoint)
@@ -35,19 +36,19 @@ public class ApexInsecureEndpointRule extends AbstractApexRule {
     @Override
     public Object visit(ASTAssignmentExpression node, Object data) {
         findInsecureEndpoints(node);
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTVariableDeclaration node, Object data) {
         findInsecureEndpoints(node);
-        return data;
+        return null;
     }
 
     @Override
     public Object visit(ASTFieldDeclaration node, Object data) {
         findInsecureEndpoints(node);
-        return data;
+        return null;
     }
 
     private void findInsecureEndpoints(ApexNode<?> node) {
@@ -76,37 +77,39 @@ public class ApexInsecureEndpointRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
-        processInsecureEndpoint(node, data);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        processInsecureEndpoint(node, ctx);
+        return null;
     }
 
-    private void processInsecureEndpoint(ASTMethodCallExpression node, Object data) {
+    private void processInsecureEndpoint(ASTMethodCallExpression node, RuleContext ctx) {
         if (!Helper.isMethodName(node, SET_ENDPOINT)) {
             return;
         }
 
         ASTBinaryExpression binaryNode = node.firstChild(ASTBinaryExpression.class);
         if (binaryNode != null) {
-            runChecks(binaryNode, data);
+            runChecks(binaryNode, ctx);
         }
 
-        runChecks(node, data);
+        runChecks(node, ctx);
 
     }
 
-    private void runChecks(ApexNode<?> node, Object data) {
+    private void runChecks(ApexNode<?> node, RuleContext ctx) {
         ASTLiteralExpression literalNode = node.firstChild(ASTLiteralExpression.class);
         if (literalNode != null && literalNode.isString()) {
             String literal = literalNode.getImage();
             if (PATTERN.matcher(literal).matches()) {
-                asCtx(data).addViolation(literalNode);
+                ctx.addViolation(literalNode);
             }
         }
 
         ASTVariableExpression variableNode = node.firstChild(ASTVariableExpression.class);
         if (variableNode != null) {
             if (httpEndpointStrings.contains(Helper.getFQVariableName(variableNode))) {
-                asCtx(data).addViolation(variableNode);
+                ctx.addViolation(variableNode);
             }
 
         }

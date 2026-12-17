@@ -24,4 +24,12 @@ public final class InternalApiBridge {
     public static boolean isSameTypeInInference(JTypeMirror t, JTypeMirror s) {
         return TypeOps.isSameTypeInInference(t, s);
     }
+
+    /**
+     * Releases the resources (e.g. open class files) held by the given type system.
+     * Called at the end of the analysis.
+     */
+    public static void closeTypeSystem(TypeSystem typeSystem) {
+        typeSystem.close();
+    }
 }
