@@ -19,6 +19,8 @@ class ASTEnumConstantTest : ParserTestSpec({
 
                     enumBody {
                         enumConstant("A") {
+                            // TODO Deprecation: This tests deprecated backwards compatibility.
+                            it::getImage shouldBe it.name
                             it::isAnonymousClass shouldBe false
 
                             it::getModifiers shouldBe modifiers { }

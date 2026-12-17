@@ -8,6 +8,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import net.sourceforge.pmd.lang.document.FileLocation;
 import net.sourceforge.pmd.lang.java.types.OverloadSelectionResult;
+import net.sourceforge.pmd.lang.rule.xpath.DeprecatedAttribute;
 
 /**
  * Represents an enum constant declaration within an {@linkplain ASTEnumDeclaration enum type declaration}.
@@ -48,7 +49,12 @@ public final class ASTEnumConstant extends AbstractJavaTypeNode
         return firstChild(ASTVariableId.class);
     }
 
+    /**
+     * @deprecated Since 7.31.0. Use {@link #getName()} instead.
+     */
     @Override
+    @Deprecated
+    @DeprecatedAttribute(replaceWith = "@Name")
     public String getImage() {
         return getName();
     }
