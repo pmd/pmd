@@ -131,6 +131,7 @@
     <rule ref="category/java/codestyle.xml/UnnecessaryFullyQualifiedName"/>
     <rule ref="category/java/codestyle.xml/UnnecessaryImport" />
     <!-- <rule ref="category/java/codestyle.xml/UnnecessaryInterfaceDeclaration"/> -->
+    <!-- <rule ref="category/java/codestyle.xml/UnnecessaryLiteralConversion" /> -->
     <rule ref="category/java/codestyle.xml/UnnecessaryModifier"/>
     <rule ref="category/java/codestyle.xml/UnnecessaryReturn"/>
     <!-- <rule ref="category/java/codestyle.xml/UnnecessaryStringConcatenation" /> -->
