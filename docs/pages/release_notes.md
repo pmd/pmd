@@ -147,6 +147,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
 * java-security
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
+* javascript
+    * [#1756](https://github.com/pmd/pmd/issues/1756): \[javascript] Support files containing a shebang with CPD
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
 
