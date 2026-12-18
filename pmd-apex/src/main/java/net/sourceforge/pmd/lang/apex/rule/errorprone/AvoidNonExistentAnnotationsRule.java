@@ -80,7 +80,7 @@ public class AvoidNonExistentAnnotationsRule extends AbstractApexRule {
         }
         for (ASTAnnotation annotation : modifierNode.children(ASTAnnotation.class)) {
             if (!annotation.isResolved()) {
-                ctx.addViolationWithMessage(node, "Use of non existent annotations will lead to broken Apex code which will not compile in the future.");
+                ctx.addViolationWithPosition(node, node.getAstInfo(), annotation.getReportLocation(), getMessage());
             }
         }
     }
