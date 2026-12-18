@@ -53,15 +53,26 @@ public final class RuleSetUtils {
         return result;
     }
 
+    /**
+     * Base directories of rulesets in source trees, most specific first. PMD's own rulesets
+     * are located under META-INF/pmd, but are referenced without this prefix.
+     */
+    private static final String[] RESOURCES_PATHS = {"/resources/META-INF/pmd/", "/resources/"};
+
+    /**
+     * Returns the name under which the given ruleset is referenced on the classpath,
+     * e.g. {@code category/java/bestpractices.xml}. If the ruleset has been loaded from
+     * a source tree, the part up to the resources directory is removed.
+     */
     public static String getRuleSetClasspath(RuleSet ruleset) {
-        final String RESOURCES_PATH = "/resources/";
         String filename = normalizeForwardSlashes(StringUtils.chomp(ruleset.getFileName()));
-        int startIndex = filename.lastIndexOf(RESOURCES_PATH);
-        if (startIndex > -1) {
-            return filename.substring(startIndex + RESOURCES_PATH.length());
-        } else {
-            return filename;
+        for (String resourcesPath : RESOURCES_PATHS) {
+            int startIndex = filename.lastIndexOf(resourcesPath);
+            if (startIndex > -1) {
+                return filename.substring(startIndex + resourcesPath.length());
+            }
         }
+        return filename;
     }
 
     public static String normalizeForwardSlashes(String path) {
