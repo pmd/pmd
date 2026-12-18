@@ -48,6 +48,9 @@ This is a {{ site.pmd.release_type }} release.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
+*   The Java rule {% rule java/bestpractices/LooseCoupling %} now allows `java.util.Stack` by default,
+    since its stack operations are not available on `List`. The `allowedTypes` property can still
+    be used to override the default exceptions.
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
     whole `Database.query` / `Database.countQuery` call instead of on the unsafe variable.
     The rule message now names the unsafe variable, e.g.
@@ -110,6 +113,7 @@ This is a {{ site.pmd.release_type }} release.
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito's then()
+    * [#5017](https://github.com/pmd/pmd/issues/5017): \[java] LooseCoupling - false-positive for Stack, if implementation methods of stack actually used
     * [#5665](https://github.com/pmd/pmd/issues/5665): \[java] Example of GuardLogStatement is not applicable to Slf4j
     * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New rule: UseInstanceofPattern
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
