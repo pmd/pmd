@@ -2041,4 +2041,44 @@ public with sharing class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#4993 Lists declared with array syntax are recognized</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public with sharing class Foo {
+    public void foo() {
+        Contact[] contacts = new List<Contact>();
+
+        contacts.add(new Contact());
+
+        if (Contact.sObjectType.getDescribe(SObjectDescribeOptions.DEFERRED).isCreateable()) {
+            insert contacts;
+        }
+    }
+
+    private Account[] accounts;
+
+    public void bar() {
+        if (Schema.sObjectType.Account.isUpdateable()) {
+            update accounts;
+        }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4993 DML on a list declared with array syntax is still reported without a check</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+public with sharing class Foo {
+    public void foo() {
+        Contact[] contacts = new List<Contact>();
+        insert contacts;
+    }
+}
+]]></code>
+    </test-code>
 </test-data>
