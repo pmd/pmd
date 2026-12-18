@@ -169,4 +169,212 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>#1662: method declares Exception</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+
+    void bar() {
+        try {
+            foo();
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Library method declares Exception</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.concurrent.Callable;
+
+class Example {
+    void bar(Callable<String> callable) {
+        try {
+            callable.call();
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Only the selected overload's throws clause matters</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+
+class Example {
+    void foo() throws Exception { }
+    void foo(int n) throws IOException { }
+    void bar() {
+        try {
+            foo(1);
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Use the instantiated exception type of a generic method signature</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+
+class Example {
+    interface Action<E extends Exception> { void run() throws E; }
+    void bar(Action<Exception> generic, Action<IOException> specific) {
+        try { generic.run(); } catch (Exception e) { }
+        try {
+            specific.run(); } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Constructor declares Exception</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    Example() throws Exception { }
+    static void bar() {
+        try {
+            new Example();
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Resource initializer declares Exception</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.InputStream;
+
+class Example {
+    InputStream open() throws Exception { return null; }
+    void bar() {
+        try (InputStream in = open()) {
+            in.read();
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Exception escaping a nested try</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+    void bar() {
+        try {
+            try {
+                foo();
+            } catch (IllegalArgumentException e) { }
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Exception handled by a nested catch</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+    void bar() {
+        try {
+            try {
+                foo();
+            } catch (Exception e) { }
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls in nested catch and finally clauses reach the outer catch</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+    void bar() {
+        try {
+            try { } catch (IllegalArgumentException e) { foo(); }
+        } catch (Exception e) { }
+        try {
+            try { } finally { foo(); }
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls in a sibling catch and finally clause do not reach the catch</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+    void bar() throws Exception {
+        try { }
+        catch (IllegalArgumentException e) { foo(); }
+        catch (Exception e) { }
+        finally { foo(); }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls inside a lambda or local class do not reach the outer catch</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+import java.util.concurrent.Callable;
+
+class Example {
+    String foo() throws Exception { return ""; }
+    void bar() {
+        try {
+            Callable<String> callable = () -> foo();
+            class Local { void call() throws Exception { foo(); } }
+            Callable<String> anonymous = new Callable<String>() { public String call() throws Exception { return foo(); } };
+        } catch (Exception e) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Other configured generic exception types still cause violations</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>6,8</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    void foo() throws Exception { }
+    void bar() {
+        try {
+            foo();
+        } catch (RuntimeException e) { }
+        catch (Exception e) { }
+        catch (Throwable e) { }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
