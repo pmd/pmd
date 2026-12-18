@@ -23,7 +23,7 @@ jobs:
             && contains(fromJSON('["push", "workflow_dispatch", "schedule"]'), github.event.workflow_run.event)
             && github.event.workflow_run.head_branch == 'main'
             && github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     defaults:
       run:
@@ -31,17 +31,16 @@ jobs:
     outputs:
       PMD_VERSION: ${{ steps.version.outputs.PMD_VERSION }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-        with:
-         ref: main
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
-        with:
-          distribution: 'temurin'
-          java-version: '21'
       - name: Determine Version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.event.workflow_run.head_sha }}
         run: |
-          PMD_VERSION=$(./mvnw --batch-mode --no-transfer-progress help:evaluate -Dexpression=project.version -q -DforceStdout)
+          PMD_VERSION="$(gh api --method GET -H "Accept: application/vnd.github.raw" \
+              "repos/pmd/pmd/contents/pom.xml" -f ref="$REF" \
+            | sed -n '/<artifactId>pmd<\/artifactId>/,/<version>/ s/.*<version>\(.*\)<\/version>.*/\1/p' \
+            | head -n 1)"
           echo "Determined PMD_VERSION=$PMD_VERSION"
           if [[ "$PMD_VERSION" != *-SNAPSHOT ]]; then
             echo "::error ::PMD_VERSION=$PMD_VERSION is not a snapshot version, aborting."
