@@ -24,6 +24,12 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+#### Rule tests fail when a rule cannot be initialized
+
+`RuleTst` in pmd-test now fails a test when the rule under test cannot be initialized, for example
+because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
+that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -146,6 +152,8 @@ This is a {{ site.pmd.release_type }} release.
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
+* test
+    * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
 ### 🚨️ API Changes
 #### Experimental API
