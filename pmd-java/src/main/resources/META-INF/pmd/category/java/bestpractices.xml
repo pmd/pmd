@@ -476,14 +476,41 @@ if (rst.next()) {    // result is properly examined and used
         <description>
 Using constants in interfaces is a bad practice. Interfaces define types, constants are implementation details better placed in classes or enums. If the constants are best viewed as members of an enumerated type, you should export them with an enum type.
 For other scenarios, consider using a utility class. See Effective Java's 'Use interfaces only to define types'.
+
+Set `ignoreIfSealed` to `true` to allow a sealed interface to expose its own
+variants as constants. The field type must be the interface or a subtype.
+This also applies to the element type of `Optional`, `AtomicReference`,
+`LazyConstant` and `Collection`, and the value type of `Map`. The rule checks
+the first type argument for elements and the second for map values. This
+also covers subtypes such as `List` and `HashMap` that use the same positions.
+
+Other constants are still reported unless `ignoreIfHasMethods` excludes the
+whole interface.
         </description>
         <priority>3</priority>
         <properties>
-        <property name="ignoreIfHasMethods" type="Boolean" description="Whether to ignore constants in interfaces if the interface defines any methods" value="true"/>
+            <property name="ignoreIfHasMethods" type="Boolean" description="Whether to ignore constants in interfaces if the interface defines any methods" value="true"/>
+            <property name="ignoreIfSealed" type="Boolean"
+                      description="Whether to ignore constants of a sealed interface's own type, its subtypes or containers of such types"
+                      value="false"/>
             <property name="xpath">
                 <value>
 <![CDATA[
-//ClassDeclaration[@Interface = true()][$ignoreIfHasMethods= false() or not(ClassBody/MethodDeclaration)]/ClassBody/FieldDeclaration
+//ClassDeclaration[@Interface = true()]
+  [not($ignoreIfHasMethods) or not(ClassBody/MethodDeclaration)]
+  /ClassBody/FieldDeclaration[
+    let $interface := ancestor::ClassDeclaration[1]
+    return not($ignoreIfSealed and $interface[pmd-java:modifiers() = "sealed"]
+               and not(VariableDeclarator/VariableId/ArrayDimensions) and (
+      ClassType
+      | ClassType[pmd-java:typeIs("java.util.Optional")
+                  or pmd-java:typeIs("java.util.concurrent.atomic.AtomicReference")
+                  or pmd-java:typeIs("java.lang.LazyConstant")
+                  or pmd-java:typeIs("java.util.Collection")]/TypeArguments/*[1]
+      (: A map stores variants as values, not keys. :)
+      | ClassType[pmd-java:typeIs("java.util.Map")]/TypeArguments/*[2]
+    )[self::ClassType][pmd-java:typeIs($interface/@BinaryName)])
+  ]
  ]]>
                 </value>
             </property>
@@ -509,6 +536,16 @@ public interface YetAnotherConstantInterface {
     public static final int CONST1 = 1; // no violation
 
     int anyMethod();
+}
+
+// with ignoreIfSealed = true
+sealed interface Result {
+    final class Failure implements Result {
+        private Failure() { }
+    }
+
+    Failure FAILURE = new Failure(); // allowed, a variant of Result
+    int TIMEOUT = 10;                // violation, unrelated to Result
 }
  ]]>
         </example>
