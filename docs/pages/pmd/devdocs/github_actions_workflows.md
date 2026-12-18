@@ -716,7 +716,7 @@ That way, we don't need to transfer the master key.
 **Note 2:** In order to use the key later on, the passphrase is needed. This is also setup as a secret:
 `PMD_CI_GPG_PASSPHRASE`. This secret is then exported as "MAVEN_GPG_PASSPHRASE" where needed
 (`MAVEN_GPG_PASSPHRASE: ${{ secrets.PMD_CI_GPG_PASSPHRASE }}`) in github actions workflows.
-See also <https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#sign-artifacts-with-gnupg>.
+See also <https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#Sign_artifacts_with_GnuPG>.
 
 **Note 3:** The private key is now only secured by the passphrase. It is stored as a GitHub Actions
 secret and available in an environment variable. It is not committed as a file anywhere. Note:
