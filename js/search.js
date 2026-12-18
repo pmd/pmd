@@ -4931,6 +4931,14 @@ let pmd_doc_search_index = [
   "summary": "Avoid unescaped user controlled content in EL as it results in XSS."
 },{
   "type": "page",
+  "source": "pages/pmd/rules/wsdl.md",
+  "title": "WSDL Rules",
+  "tags": "rule_referenceswsdl",
+  "keywords": "",
+  "url": "pmd_rules_wsdl.html",
+  "summary": "Index of all built-in rules available for WSDL"
+},{
+  "type": "page",
   "source": "pages/pmd/rules/xml.md",
   "title": "XML Rules",
   "tags": "rule_referencesxml",

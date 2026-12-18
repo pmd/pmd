@@ -2083,7 +2083,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-rulesets"><code>--rulesets&nbsp;&lt;refs&gt;</code><br /><code>-R&nbsp;&lt;refs&gt;</code></a></td>
+    <td><span id="-rulesets"><code>--rulesets&nbsp;&lt;refs&gt;</code><br /><code>-R&nbsp;&lt;refs&gt;</code></span></td>
     <td><span class="label label-primary">Required</span>  Path to a ruleset xml file. The path may reference
                               a resource on the classpath of the application,
                               be a local file system path, or a URL. The option
@@ -2110,7 +2110,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-format"><code>--format&nbsp;&lt;format&gt;</code><br /><code>-f&nbsp;&lt;format&gt;</code></a></td>
+    <td><span id="-format"><code>--format&nbsp;&lt;format&gt;</code><br /><code>-f&nbsp;&lt;format&gt;</code></span></td>
     <td>Output format of the analysis report. The available formats
                             are described <a href="#available-report-formats">here</a>.</td>
     <td><code>text</code></td>
@@ -2134,7 +2134,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-aux-classpath"><code>--aux-classpath&nbsp;&lt;cp&gt;</code></a></td>
+    <td><span id="-aux-classpath"><code>--aux-classpath&nbsp;&lt;cp&gt;</code></span></td>
     <td>Specifies the classpath for libraries used by the source code.
                This is used to resolve types in source files. The platform specific path delimiter
                (":" on Linux, ";" on Windows) is used to separate the entries.
@@ -2161,7 +2161,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-benchmark"><code>--benchmark</code><br /><code>-b</code></a></td>
+    <td><span id="-benchmark"><code>--benchmark</code><br /><code>-b</code></span></td>
     <td>Enables benchmark mode, which outputs a benchmark report upon completion.
                             The report is sent to standard error.</td>
     <td><code></code></td>
@@ -2184,7 +2184,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-cache"><code>--cache&nbsp;&lt;filepath&gt;</code></a></td>
+    <td><span id="-cache"><code>--cache&nbsp;&lt;filepath&gt;</code></span></td>
     <td>Specify the location of the cache file for incremental analysis.
                             This should be the full path to the file, including the desired file name (not just the parent directory).
                             If the file doesn't exist, it will be created on the first run. The file will be overwritten on each run
@@ -2210,7 +2210,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-debug"><code>--debug</code><br /><code>--verbose</code><br /><code>-D</code><br /><code>-v</code></a></td>
+    <td><span id="-debug"><code>--debug</code><br /><code>--verbose</code><br /><code>-D</code><br /><code>-v</code></span></td>
     <td>Debug mode. Prints more log output. See also <a href="#logging">Logging</a>.</td>
     <td><code></code></td>
     <td></td>
@@ -2232,7 +2232,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-%5Bno-%5Dfail-on-error"><code>--[no-]fail-on-error</code></a></td>
+    <td><span id="-%5Bno-%5Dfail-on-error"><code>--[no-]fail-on-error</code></span></td>
     <td>Specifies whether PMD exits with non-zero status if recoverable errors occurred.
                             By default PMD exits with status 5 if recoverable errors occurred (whether there are violations or not).
                             Disable this option with <code>--no-fail-on-error</code> to exit with 0 instead. In any case, a report with the found violations will be written.</td>
@@ -2256,7 +2256,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-%5Bno-%5Dfail-on-violation"><code>--[no-]fail-on-violation</code></a></td>
+    <td><span id="-%5Bno-%5Dfail-on-violation"><code>--[no-]fail-on-violation</code></span></td>
     <td>Specifies whether PMD exits with non-zero status if violations are found.
                             By default PMD exits with status 4 if violations are found.
                             Disable this feature with <code>--no-fail-on-violation</code> to exit with 0 instead. In any case a report with the found violations will be written.</td>
@@ -2280,7 +2280,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-force-language"><code>--force-language&nbsp;&lt;lang&gt;</code></a></td>
+    <td><span id="-force-language"><code>--force-language&nbsp;&lt;lang&gt;</code></span></td>
     <td>Force a language to be used for all input files, irrespective of
                             file names. When using this option, the automatic language selection
                             by extension is disabled and PMD tries to parse all files with
@@ -2309,7 +2309,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-help"><code>--help</code><br /><code>-h</code></a></td>
+    <td><span id="-help"><code>--help</code><br /><code>-h</code></span></td>
     <td>Display help on usage.</td>
     <td><code></code></td>
     <td></td>
@@ -2331,7 +2331,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-use-version"><code>--use-version&nbsp;&lt;lang-version&gt;</code></a></td>
+    <td><span id="-use-version"><code>--use-version&nbsp;&lt;lang-version&gt;</code></span></td>
     <td>The specific language version PMD should use when parsing source code for a given language.
                             <p>Values are in the format of <i>language-version</i>.</p>
                             <p>This option can be repeated to configure several languages for the same run.</p>
@@ -2359,7 +2359,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-minimum-priority"><code>--minimum-priority&nbsp;&lt;priority&gt;</code></a></td>
+    <td><span id="-minimum-priority"><code>--minimum-priority&nbsp;&lt;priority&gt;</code></span></td>
     <td>Rule priority threshold; rules with lower priority than configured here won't be used.
                             Valid values (case-insensitive): High, Medium_High, Medium, Medium_Low, Low.
                             An integer between 1 (High) and 5 (Low) is also supported. See <a href="pmd_userdocs_configuring_rules.html">Configuring rules</a>
@@ -2384,7 +2384,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-no-ruleset-compatibility"><code>--no-ruleset-compatibility</code></a></td>
+    <td><span id="-no-ruleset-compatibility"><code>--no-ruleset-compatibility</code></span></td>
     <td>Disable automatic fixing of invalid rule references. Without the switch, PMD tries to automatically replace rule references that point to moved or renamed rules with the newer location if possible. Disabling it is not recommended.</td>
     <td><code></code></td>
     <td></td>
@@ -2406,7 +2406,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-no-cache"><code>--no-cache</code></a></td>
+    <td><span id="-no-cache"><code>--no-cache</code></span></td>
     <td>Explicitly disables incremental analysis. This switch turns off suggestions to use Incremental Analysis,
                and causes the <code>--cache</code> option to be discarded if it is provided.</td>
     <td><code></code></td>
@@ -2429,7 +2429,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-%5Bno-%5Dprogress"><code>--[no-]progress</code></a></td>
+    <td><span id="-%5Bno-%5Dprogress"><code>--[no-]progress</code></span></td>
     <td>Enables / disable progress bar indicator of live analysis progress. This ie enabled by default.</td>
     <td><code></code></td>
     <td></td>
@@ -2451,7 +2451,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-property"><code>--property&nbsp;&lt;name&gt;=&lt;value&gt;</code><br /><code>-P&nbsp;&lt;name&gt;=&lt;value&gt;</code></a></td>
+    <td><span id="-property"><code>--property&nbsp;&lt;name&gt;=&lt;value&gt;</code><br /><code>-P&nbsp;&lt;name&gt;=&lt;value&gt;</code></span></td>
     <td>Specifies a property for the report renderer. The option can be specified several times.
                            <p>Using <code>--help</code> will provide a complete list of supported properties for each report format</p></td>
     <td><code></code></td>
@@ -2474,7 +2474,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-report-file"><code>--report-file&nbsp;&lt;path&gt;</code><br /><code>-r&nbsp;&lt;path&gt;</code></a></td>
+    <td><span id="-report-file"><code>--report-file&nbsp;&lt;path&gt;</code><br /><code>-r&nbsp;&lt;path&gt;</code></span></td>
     <td>Path to a file to which report output is written. The file is created if it does not exist. If this option is not specified, the report is rendered to standard output.</td>
     <td><code></code></td>
     <td></td>
@@ -2496,7 +2496,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-show-suppressed"><code>--show-suppressed</code></a></td>
+    <td><span id="-show-suppressed"><code>--show-suppressed</code></span></td>
     <td>Causes the suppressed rule violations to be added to the report if supported by the report format. See <a href="pmd_userdocs_report_formats.html">PMD Report formats</a> for details.</td>
     <td><code></code></td>
     <td></td>
@@ -2518,7 +2518,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-suppress-marker"><code>--suppress-marker&nbsp;&lt;marker&gt;</code></a></td>
+    <td><span id="-suppress-marker"><code>--suppress-marker&nbsp;&lt;marker&gt;</code></span></td>
     <td>Specifies the comment token that marks lines which PMD should ignore.</td>
     <td><code>NOPMD</code></td>
     <td></td>
@@ -2540,7 +2540,7 @@
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-threads"><code>--threads&nbsp;&lt;num&gt;</code><br /><code>-t&nbsp;&lt;num&gt;</code></a></td>
+    <td><span id="-threads"><code>--threads&nbsp;&lt;num&gt;</code><br /><code>-t&nbsp;&lt;num&gt;</code></span></td>
     <td>Set the number of threads used by PMD. This can be an integer, or a float (or int) followed by the letter <code>C</code>, eg <code>0.5C</code> or <code>1C</code>. 
                     In the latter case, the float will be multiplied by the number of cores of the host machine, and rounded down to an integer. 
                     If the specified number of threads is zero, then PMD will use the main thread for everything. If it is <code>n</code> &gt; 0, 
@@ -2580,7 +2580,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-dir"><code>--dir&nbsp;&lt;path&gt;</code><br /><code>-d&nbsp;&lt;path&gt;</code></a></td>
+    <td><span id="-dir"><code>--dir&nbsp;&lt;path&gt;</code><br /><code>-d&nbsp;&lt;path&gt;</code></span></td>
     <td>Path to a source file, or directory containing
                               source files to analyze. Zip and Jar files are
                               also supported, if they are specified directly
@@ -2609,7 +2609,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-file-list"><code>--file-list&nbsp;&lt;filepath&gt;</code></a></td>
+    <td><span id="-file-list"><code>--file-list&nbsp;&lt;filepath&gt;</code></span></td>
     <td>Path to a file containing a list of files to
                               analyze, one path per line. One of <code>--dir</code>,
                               <code>--file-list</code> or <code>--uri</code> must be provided.</td>
@@ -2633,7 +2633,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-exclude"><code>--exclude&nbsp;&lt;filepath+&gt;</code></a></td>
+    <td><span id="-exclude"><code>--exclude&nbsp;&lt;filepath+&gt;</code></span></td>
     <td>Specify one or more paths to files that will be ignored.
                             This option overrides files included by any of <code>--dir</code>, <code>--file-list</code> and <code>--uri</code>.
                             It can combine with <code>--exclude-file-list</code>.
@@ -2658,7 +2658,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-exclude-file-list"><code>--exclude-file-list&nbsp;&lt;filepath&gt;</code></a></td>
+    <td><span id="-exclude-file-list"><code>--exclude-file-list&nbsp;&lt;filepath&gt;</code></span></td>
     <td>Path to a file containing a list of files to ignore, one path per line.
                             This option overrides files included by any of <code>--dir</code>, <code>--file-list</code> and <code>--uri</code>.
                             It can combine with <code>--exclude</code>.
@@ -2684,7 +2684,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-list"><code>--ignore-list&nbsp;&lt;filepath&gt;</code></a></td>
+    <td><span id="-ignore-list"><code>--ignore-list&nbsp;&lt;filepath&gt;</code></span></td>
     <td><span class="label label-primary">Deprecated (Since 7.14.0)</span>
                             This option has been renamed <code>--exclude-file-list</code>.
                             Path to file containing a list of files to ignore, one path per line.
@@ -2710,7 +2710,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-non-recursive"><code>--non-recursive</code></a></td>
+    <td><span id="-non-recursive"><code>--non-recursive</code></span></td>
     <td>When specified, any directory mentioned with <code>--dir</code> or in the <code>--file-list</code> will only be searched for files that are direct children.
                             By default, subdirectories are recursively included.
                             Available for PMD since 7.14.0, for CPD since 7.0.0.</td>
@@ -2734,7 +2734,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-relativize-paths-with"><code>--relativize-paths-with&nbsp;&lt;path&gt;</code><br /><code>-z&nbsp;&lt;path&gt;</code></a></td>
+    <td><span id="-relativize-paths-with"><code>--relativize-paths-with&nbsp;&lt;path&gt;</code><br /><code>-z&nbsp;&lt;path&gt;</code></span></td>
     <td>Path relative to which directories are rendered in the report. This option allows
                     shortening directories in the report; without it, paths are rendered as mentioned in the source directory (option "--dir").
                     The option can be repeated, in which case the shortest relative path will be used.
@@ -2759,7 +2759,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-uri"><code>--uri&nbsp;&lt;uri&gt;</code><br /><code>-u&nbsp;&lt;uri&gt;</code></a></td>
+    <td><span id="-uri"><code>--uri&nbsp;&lt;uri&gt;</code><br /><code>-u&nbsp;&lt;uri&gt;</code></span></td>
     <td>Database URI for sources.  One of <code>--dir</code>, <code>--file-list</code> or <code>--uri</code> must be provided.</td>
     <td><code></code></td>
     <td>PLSQL</td>
@@ -2781,7 +2781,7 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-encoding"><code>--encoding&nbsp;&lt;charset&gt;</code><br /><code>-e&nbsp;&lt;charset&gt;</code></a></td>
+    <td><span id="-encoding"><code>--encoding&nbsp;&lt;charset&gt;</code><br /><code>-e&nbsp;&lt;charset&gt;</code></span></td>
     <td>Specifies the character set encoding of the source code files the tool is reading.
                             The valid values are the standard character sets of <code>java.nio.charset.Charset</code>.</td>
     <td><code>UTF-8</code></td>

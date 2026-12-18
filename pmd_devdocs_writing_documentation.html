@@ -2055,7 +2055,7 @@
     </details>
 
   <p>PMD’s documentation uses <a href="https://jekyllrb.com/">Jekyll</a> with
-the <a href="http://idratherbewriting.com/documentation-theme-jekyll/index.html">I’d rather be writing Jekyll Theme</a>.</p>
+the <a href="https://idratherbewriting.com/documentation-theme-jekyll/index.html">I’d rather be writing Jekyll Theme</a>.</p>
 
 <p>Here are some quick tips.</p>
 
@@ -2183,7 +2183,7 @@ all formatting inside the delimiters, and allow to write code samples without
 
 <ol>
   <li>
-    <p>Using <a href="http://bundler.io/">bundler</a>. This will install all the needed ruby packages locally and execute jekyll:</p>
+    <p>Using <a href="https://bundler.io/">bundler</a>. This will install all the needed ruby packages locally and execute jekyll:</p>
 
     <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code># this is required only once, to download and install the dependencies
 bundle install
@@ -2253,7 +2253,7 @@ page.</p>
 
 <p>A <strong>summary</strong> can also be provided. It will be added in a box before the content.</p>
 
-<p>For a more exhaustive list, see <a href="http://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter">Pages - Frontmatter</a>.</p>
+<p>For a more exhaustive list, see <a href="https://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter">Pages - Frontmatter</a>.</p>
 
 <h2 id="alerts-and-callouts">Alerts and Callouts</h2>
 
@@ -2308,8 +2308,20 @@ public class Foo {
 
 <h2 id="checking-for-dead-links">Checking for dead links</h2>
 
-<p><code class="language-plaintext highlighter-rouge">mvn verify -pl pmd-doc</code>. This only checks links within the site. HTTP links can be checked
-by specifying <code class="language-plaintext highlighter-rouge">-Dpmd.doc.checkExternalLinks=true</code> on the command line.</p>
+<p>We use html-proofer to find dead links in the generated html pages.</p>
+
+<p>The script inside the <code class="language-plaintext highlighter-rouge">docs/</code> folder</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bash build-docs.sh
+</code></pre></div></div>
+<p>executes this check for internal links automatically after building an offline site locally.</p>
+
+<p>To skip the internal link check, run</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bash build-docs.sh <span class="nt">--skip-check</span>
+</code></pre></div></div>
+
+<p>To check external links as well, run</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>bash build-docs.sh <span class="nt">--external-check</span>
+</code></pre></div></div>
 
 
     <div class="tags">
@@ -2348,7 +2360,7 @@ by specifying <code class="language-plaintext highlighter-rouge">-Dpmd.doc.check
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
             <span>Page last updated:</span>
-            September 2026 (7.28.0)<br /> Site last generated: Dec 18, 2026 <br />
+            December 2026 (7.31.0)<br /> Site last generated: Dec 18, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

@@ -2648,7 +2648,7 @@ Script access is limited by the origin and browser policy under which the report
 
 <p>PMD’s <code class="language-plaintext highlighter-rouge">summaryhtml</code> report format prints a summary table of rule names and their violation counts. The renderer writes
 the rule name straight into the HTML with no escaping. A rule name that contains markup is emitted verbatim, so a
-report opened in a browser executes the script. This is the same weakness class as <a href="#CVE-2026-28338">CVE-2026-28338</a>,
+report opened in a browser executes the script. This is the same weakness class as <a href="#cve-2026-28338">CVE-2026-28338</a>,
 in a renderer and a field that the fix for that advisory did not touch. The main HTMLRenderer escapes the rule
 name through <code class="language-plaintext highlighter-rouge">renderRuleNameEscaped</code>; SummaryHTMLRenderer does not.</p>
 

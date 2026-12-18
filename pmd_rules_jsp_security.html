@@ -2064,7 +2064,7 @@
 <p><strong>Priority:</strong> Medium High (2)</p>
 
 <p>IFrames which are missing a src element can cause security information popups in IE if you are accessing the page
-through SSL. See http://support.microsoft.com/default.aspx?scid=kb;EN-US;Q261188</p>
+through SSL. See https://web.archive.org/web/20070105204120/http://support.microsoft.com/default.aspx?scid=kb;EN-US;Q261188</p>
 
 <p><strong>This rule is defined by the following XPath expression:</strong></p>
 <div class="language-xpath highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">//</span><span class="nt">Element</span><span class="p">[</span><span class="nf">upper-case</span><span class="p">(</span><span class="na">@Name</span><span class="p">)</span><span class="err">=</span><span class="s2">"IFRAME"</span><span class="p">][</span><span class="nf">count</span><span class="p">(</span><span class="nt">Attribute</span><span class="p">[</span><span class="nf">upper-case</span><span class="p">(</span><span class="na">@Name</span><span class="p">)</span><span class="err">=</span><span class="s2">"SRC"</span><span class="w"> </span><span class="p">])</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="m">0</span><span class="p">]</span><span class="w">

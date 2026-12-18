@@ -2255,7 +2255,7 @@ indicative of the bug where the assignment operator ‘=’ was used instead of 
 <p>The else block in a if-else-construct is unnecessary if the <code class="language-plaintext highlighter-rouge">if</code> block contains a return.
 Then the content of the else block can be put outside.</p>
 
-<p>See also: <a href="http://eslint.org/docs/rules/no-else-return">http://eslint.org/docs/rules/no-else-return</a></p>
+<p>See also: <a href="https://eslint.org/docs/latest/rules/no-else-return">https://eslint.org/docs/latest/rules/no-else-return</a></p>
 
 <p><strong>This rule is defined by the following XPath expression:</strong></p>
 <div class="language-xpath highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">//</span><span class="nt">IfStatement</span><span class="p">[</span><span class="na">@Else</span><span class="err">=</span><span class="nf">true</span><span class="p">()][</span><span class="nt">Scope</span><span class="p">[</span><span class="m">1</span><span class="p">]</span><span class="o">/</span><span class="nt">ReturnStatement</span><span class="p">]</span><span class="w">

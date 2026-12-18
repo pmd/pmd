@@ -2817,7 +2817,7 @@ https://keys.openpgp.org/upload/....
 
 <p>Export the key to upload it to <a href="https://keyserver.ubuntu.com/#submitKey">https://keyserver.ubuntu.com/#submitKey</a>:
 <code class="language-plaintext highlighter-rouge">gpg --armor --export 2EFA55D0785C31F956F2F87EA0B5CA1A4E086838 | wl-copy</code>
-Also upload it to <a href="http://pgp.mit.edu/">http://pgp.mit.edu/</a>.</p>
+Also upload it to <a href="https://pgp.mit.edu/">https://pgp.mit.edu/</a>.</p>
 
 <p>Verify the uploaded (public) key (and expiration date):</p>
 
@@ -2825,7 +2825,7 @@ Also upload it to <a href="http://pgp.mit.edu/">http://pgp.mit.edu/</a>.</p>
 gpg --show-keys release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc
 curl 'https://keys.openpgp.org/vks/v1/by-fingerprint/2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 curl 'https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;exact=on&amp;options=mr&amp;op=get' | gpg --show-keys
-curl 'http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
+curl 'https://pgp.mit.edu/pks/lookup?op=get&amp;search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 </code></pre></div></div>
 
 <h3 id="current-key">Current Key</h3>
@@ -2848,7 +2848,7 @@ sub   rsa4096 2025-01-04 [S] [verfällt: 2027-01-04]
 <ul>
   <li><a href="https://keys.openpgp.org/search?q=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838">https://keys.openpgp.org/search?q=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838</a></li>
   <li><a href="https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index">https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index</a></li>
-  <li><a href="http://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index">http://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index</a></li>
+  <li><a href="https://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index">https://pgp.mit.edu/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;op=index</a></li>
   <li><a href="https://github.com/pmd/build-tools/blob/main/release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc">https://github.com/pmd/build-tools/blob/main/release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc</a></li>
 </ul>
 
@@ -2899,7 +2899,7 @@ That way, we don’t need to transfer the master key.</p>
 <p><strong>Note 2:</strong> In order to use the key later on, the passphrase is needed. This is also setup as a secret:
 <code class="language-plaintext highlighter-rouge">PMD_CI_GPG_PASSPHRASE</code>. This secret is then exported as “MAVEN_GPG_PASSPHRASE” where needed
 (<code class="language-plaintext highlighter-rouge">MAVEN_GPG_PASSPHRASE: $</code>) in github actions workflows.
-See also <a href="https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#sign-artifacts-with-gnupg">https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#sign-artifacts-with-gnupg</a>.</p>
+See also <a href="https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#Sign_artifacts_with_GnuPG">https://maven.apache.org/plugins/maven-gpg-plugin/usage.html#Sign_artifacts_with_GnuPG</a>.</p>
 
 <p><strong>Note 3:</strong> The private key is now only secured by the passphrase. It is stored as a GitHub Actions
 secret and available in an environment variable. It is not committed as a file anywhere. Note:
@@ -2932,7 +2932,7 @@ sub   rsa4096 2025-01-04 [S] [expires: 2027-01-04]
 <ul>
   <li><a href="https://keys.openpgp.org/upload">https://keys.openpgp.org/upload</a></li>
   <li><a href="https://keyserver.ubuntu.com/#submitKey">https://keyserver.ubuntu.com/#submitKey</a></li>
-  <li><a href="http://pgp.mit.edu/">http://pgp.mit.edu/</a></li>
+  <li><a href="https://pgp.mit.edu/">https://pgp.mit.edu/</a></li>
 </ul>
 
 <p>Verify the uploaded key expiration date:</p>
@@ -2940,7 +2940,7 @@ sub   rsa4096 2025-01-04 [S] [expires: 2027-01-04]
 <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>gpg --show-keys release-signing-key-2EFA55D0785C31F956F2F87EA0B5CA1A4E086838-public.asc
 curl 'https://keys.openpgp.org/vks/v1/by-fingerprint/2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 curl 'https://keyserver.ubuntu.com/pks/lookup?search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838&amp;fingerprint=on&amp;exact=on&amp;options=mr&amp;op=get' | gpg --show-keys
-curl 'http://pgp.mit.edu/pks/lookup?op=get&amp;search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
+curl 'https://pgp.mit.edu/pks/lookup?op=get&amp;search=0x2EFA55D0785C31F956F2F87EA0B5CA1A4E086838' | gpg --show-keys
 </code></pre></div></div>
 
 <p>Don’t forget to update the secret <code class="language-plaintext highlighter-rouge">PMD_CI_GPG_PRIVATE_KEY</code> with the renewed private signing subkey.</p>

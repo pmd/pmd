@@ -2158,7 +2158,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-minimum-tokens"><code>--minimum-tokens&nbsp;&lt;count&gt;</code></a></td>
+    <td><span id="-minimum-tokens"><code>--minimum-tokens&nbsp;&lt;count&gt;</code></span></td>
     <td><span class="label label-primary">Required</span>  The minimum token length which should be reported as a duplicate.</td>
     <td><code></code></td>
     <td></td>
@@ -2180,7 +2180,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-language"><code>--language&nbsp;&lt;lang&gt;</code><br /><code>-l&nbsp;&lt;lang&gt;</code></a></td>
+    <td><span id="-language"><code>--language&nbsp;&lt;lang&gt;</code><br /><code>-l&nbsp;&lt;lang&gt;</code></span></td>
     <td>The source code language.
                             <p>See also <a href="#supported-languages">Supported Languages</a>.
                             Using <code>--help</code> will display a full list of supported languages.</p></td>
@@ -2204,7 +2204,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-debug"><code>--debug</code><br /><code>--verbose</code><br /><code>-D</code><br /><code>-v</code></a></td>
+    <td><span id="-debug"><code>--debug</code><br /><code>--verbose</code><br /><code>-D</code><br /><code>-v</code></span></td>
     <td>Debug mode. Prints more log output. See also <a href="#logging">Logging</a>.</td>
     <td><code></code></td>
     <td></td>
@@ -2226,7 +2226,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-skip-duplicate-files"><code>--skip-duplicate-files</code></a></td>
+    <td><span id="-skip-duplicate-files"><code>--skip-duplicate-files</code></span></td>
     <td>Ignore multiple copies of files of the same name and length in comparison.</td>
     <td><code></code></td>
     <td></td>
@@ -2248,7 +2248,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-skip-lexical-errors"><code>--skip-lexical-errors</code></a></td>
+    <td><span id="-skip-lexical-errors"><code>--skip-lexical-errors</code></span></td>
     <td><span class="label label-primary">Deprecated (Since 7.3.0)</span> Skip files which can't be tokenized due to invalid characters instead of aborting CPD.
                             By default, CPD analysis is stopped on the first error. This is deprecated. Use <code>--fail-on-error</code> instead.</td>
     <td><code></code></td>
@@ -2271,7 +2271,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-format"><code>--format&nbsp;&lt;format&gt;</code><br /><code>-f&nbsp;&lt;format&gt;</code></a></td>
+    <td><span id="-format"><code>--format&nbsp;&lt;format&gt;</code><br /><code>-f&nbsp;&lt;format&gt;</code></span></td>
     <td>Output format of the analysis report. The available formats
                             are described <a href="#available-report-formats">here</a>.</td>
     <td><code>text</code></td>
@@ -2294,7 +2294,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-report-file"><code>--report-file&nbsp;&lt;path&gt;</code><br /><code>-r&nbsp;&lt;path&gt;</code></a></td>
+    <td><span id="-report-file"><code>--report-file&nbsp;&lt;path&gt;</code><br /><code>-r&nbsp;&lt;path&gt;</code></span></td>
     <td><span class="label label-info">Since 7.14.0</span> Path to a file to which report output is written. The file is created if it does not exist. If this option is not specified, the report is rendered to standard output.</td>
     <td><code></code></td>
     <td></td>
@@ -2316,7 +2316,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-%5Bno-%5Dfail-on-error"><code>--[no-]fail-on-error</code></a></td>
+    <td><span id="-%5Bno-%5Dfail-on-error"><code>--[no-]fail-on-error</code></span></td>
     <td>Specifies whether CPD exits with non-zero status if recoverable errors occurred.
                             By default CPD exits with status 5 if recoverable errors occurred (whether there are duplications or not).
                             Disable this option with <code>--no-fail-on-error</code> to exit with 0 instead. In any case, a report with the found duplications will be written.</td>
@@ -2340,7 +2340,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-%5Bno-%5Dfail-on-violation"><code>--[no-]fail-on-violation</code></a></td>
+    <td><span id="-%5Bno-%5Dfail-on-violation"><code>--[no-]fail-on-violation</code></span></td>
     <td>Specifies whether CPD exits with non-zero status if violations are found.
                             By default CPD exits with status 4 if violations are found.
                             Disable this feature with <code>--no-fail-on-violation</code> to exit with 0 instead and just output the report.</td>
@@ -2364,7 +2364,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-literals"><code>--ignore-literals</code></a></td>
+    <td><span id="-ignore-literals"><code>--ignore-literals</code></span></td>
     <td>Ignore literal values such as numbers and strings when comparing text.
                             By default, literals are not ignored.</td>
     <td><code></code></td>
@@ -2387,7 +2387,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-literal-sequences"><code>--ignore-literal-sequences</code></a></td>
+    <td><span id="-ignore-literal-sequences"><code>--ignore-literal-sequences</code></span></td>
     <td>Ignore sequences of literals such as list initializers.
                             By default, such sequences of literals are not ignored.</td>
     <td><code></code></td>
@@ -2410,7 +2410,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-identifiers"><code>--ignore-identifiers</code></a></td>
+    <td><span id="-ignore-identifiers"><code>--ignore-identifiers</code></span></td>
     <td>Ignore names of classes, methods, variables, constants, etc. when comparing text.
                             By default, identifier names are not ignored.</td>
     <td><code></code></td>
@@ -2433,7 +2433,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-annotations"><code>--ignore-annotations</code></a></td>
+    <td><span id="-ignore-annotations"><code>--ignore-annotations</code></span></td>
     <td>Ignore language annotations (Java) or attributes (C#) when comparing text.
                             By default, annotations are not ignored.</td>
     <td><code></code></td>
@@ -2456,7 +2456,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-sequences"><code>--ignore-sequences</code></a></td>
+    <td><span id="-ignore-sequences"><code>--ignore-sequences</code></span></td>
     <td>Ignore sequences of identifier and literals.
                             By default, such sequences are not ignored.</td>
     <td><code></code></td>
@@ -2479,7 +2479,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-ignore-usings"><code>--ignore-usings</code></a></td>
+    <td><span id="-ignore-usings"><code>--ignore-usings</code></span></td>
     <td>Ignore <code>using</code> directives in C# when comparing text.
                             By default, using directives are not ignored.</td>
     <td><code></code></td>
@@ -2502,7 +2502,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-no-skip-blocks"><code>--no-skip-blocks</code></a></td>
+    <td><span id="-no-skip-blocks"><code>--no-skip-blocks</code></span></td>
     <td>Do not skip code blocks matched by <code>--skip-blocks-pattern</code></td>
     <td><code></code></td>
     <td>C++</td>
@@ -2524,7 +2524,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-skip-blocks-pattern"><code>--skip-blocks-pattern</code></a></td>
+    <td><span id="-skip-blocks-pattern"><code>--skip-blocks-pattern</code></span></td>
     <td>Pattern to find the blocks to skip. It is a string property and contains of two parts,
                             separated by <code>|</code>. The first part is the start pattern, the second part is the ending pattern.</td>
     <td><code>#if&nbsp;0|#endif</code></td>
@@ -2547,7 +2547,7 @@ exactly identical.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="-help"><code>--help</code><br /><code>-h</code></a></td>
+    <td><span id="-help"><code>--help</code><br /><code>-h</code></span></td>
     <td>Print help text</td>
     <td><code></code></td>
     <td></td>
@@ -2872,7 +2872,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="minimumtokencount"><code>minimumtokencount</code></a></td>
+    <td><span id="minimumtokencount"><code>minimumtokencount</code></span></td>
     <td><span class="label label-primary">Required</span>  A positive integer indicating the minimum duplicate size.</td>
     <td><code></code></td>
     <td></td>
@@ -2894,7 +2894,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="encoding"><code>encoding</code></a></td>
+    <td><span id="encoding"><code>encoding</code></span></td>
     <td>The character set encoding (e.g., UTF-8) to use when reading the source code files, but also when
                             producing the report. A piece of warning, even if you set properly the encoding value,
                             let's say to UTF-8, but you are running CPD encoded with CP1252, you may end up with not UTF-8 file.
@@ -2921,7 +2921,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="failOnError"><code>failOnError</code></a></td>
+    <td><span id="failOnError"><code>failOnError</code></span></td>
     <td>Whether to fail the build if any errors occurred while processing the files. Since PMD 7.3.0.</td>
     <td><code>true</code></td>
     <td></td>
@@ -2943,7 +2943,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="format"><code>format</code></a></td>
+    <td><span id="format"><code>format</code></span></td>
     <td>The format of the report (e.g. <code>csv</code>, <code>text</code>, <code>xml</code>).</td>
     <td><code>text</code></td>
     <td></td>
@@ -2965,7 +2965,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="ignoreLiterals"><code>ignoreLiterals</code></a></td>
+    <td><span id="ignoreLiterals"><code>ignoreLiterals</code></span></td>
     <td>if <code>true</code>, CPD ignores literal value differences when evaluating a duplicate
                            block. This means that <code>foo=42;</code> and <code>foo=43;</code> will be seen as equivalent. You may want
                            to run PMD with this option off to start with and then switch it on to see what it turns up.</td>
@@ -2989,7 +2989,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="ignoreIdentifiers"><code>ignoreIdentifiers</code></a></td>
+    <td><span id="ignoreIdentifiers"><code>ignoreIdentifiers</code></span></td>
     <td>Similar to <code>ignoreLiterals</code> but for identifiers; i.e., variable names, methods names, and so forth.</td>
     <td><code>false</code></td>
     <td>Java</td>
@@ -3011,7 +3011,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="ignoreAnnotations"><code>ignoreAnnotations</code></a></td>
+    <td><span id="ignoreAnnotations"><code>ignoreAnnotations</code></span></td>
     <td>Ignore annotations. More and more modern frameworks use annotations on classes and methods,
                             which can be very redundant and trigger CPD matches. With J2EE (CDI, Transaction Handling, etc)
                             and Spring (everything) annotations become very redundant. Often classes or methods have the
@@ -3036,7 +3036,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="ignoreUsings"><code>ignoreUsings</code></a></td>
+    <td><span id="ignoreUsings"><code>ignoreUsings</code></span></td>
     <td>Ignore using directives in C#.</td>
     <td><code>false</code></td>
     <td>C#</td>
@@ -3058,7 +3058,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="skipDuplicateFiles"><code>skipDuplicateFiles</code></a></td>
+    <td><span id="skipDuplicateFiles"><code>skipDuplicateFiles</code></span></td>
     <td>Ignore multiple copies of files of the same name and length in comparison.</td>
     <td><code>false</code></td>
     <td></td>
@@ -3080,7 +3080,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="skipLexicalErrors"><code>skipLexicalErrors</code></a></td>
+    <td><span id="skipLexicalErrors"><code>skipLexicalErrors</code></span></td>
     <td><span class="label label-primary">Deprecated</span> Skip files which can't be tokenized
                             due to invalid characters instead of aborting CPD. This parameter is deprecated and
                             ignored since PMD 7.3.0. It is now by default true. Use <code>failOnError</code> instead to fail the build.</td>
@@ -3104,7 +3104,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="skipBlocks"><code>skipBlocks</code></a></td>
+    <td><span id="skipBlocks"><code>skipBlocks</code></span></td>
     <td>Enables or disabled skipping of blocks like a pre-processor. See also option skipBlocksPattern.</td>
     <td><code>true</code></td>
     <td>C++</td>
@@ -3126,7 +3126,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="skipBlocksPattern"><code>skipBlocksPattern</code></a></td>
+    <td><span id="skipBlocksPattern"><code>skipBlocksPattern</code></span></td>
     <td>Configures the pattern, to find the blocks to skip. It is a string property and contains of two parts,
                             separated by <code>|</code>. The first part is the start pattern, the second part is the ending pattern.</td>
     <td><code>#if&nbsp;0|#endif</code></td>
@@ -3149,7 +3149,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="language"><code>language</code></a></td>
+    <td><span id="language"><code>language</code></span></td>
     <td>Flag to select the appropriate language (e.g. <code>c</code>, <code>cpp</code>, <code>cs</code>, <code>java</code>, <code>jsp</code>, <code>php</code>, <code>ruby</code>, <code>fortran</code>
                             <code>ecmascript</code>, and <code>plsql</code>).</td>
     <td><code>java</code></td>
@@ -3172,7 +3172,7 @@ to be “debug”.</p>
 
 
 <tr>
-    <td><a style="pointer-events: none; cursor: default;" name="outputfile"><code>outputfile</code></a></td>
+    <td><span id="outputfile"><code>outputfile</code></span></td>
     <td>The destination file for the report. If not specified the console will be used instead.</td>
     <td><code></code></td>
     <td></td>
@@ -3282,7 +3282,7 @@ the comment based approach will be extended to those of them that can support it
   </li>
   <li>
     <p>Finally, it was rewritten by Steve Hawkins to use the
-<a href="http://www.nist.gov/dads/HTML/karpRabin.html">Karp-Rabin</a> string matching algorithm.</p>
+<a href="https://xlinux.nist.gov/dads/HTML/karpRabin.html">Karp-Rabin</a> string matching algorithm.</p>
   </li>
 </ul>
 
