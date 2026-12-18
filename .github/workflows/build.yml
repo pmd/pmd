@@ -29,18 +29,26 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+      - name: Cache local Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
           path: .m2/repository
           enableCrossOsArchive: true
-      - name: Fast Build with Maven
+      - name: Cache Maven wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-maven-wrapper-
+          path: ~/.m2/wrapper/dists
+      - name: Fast Build with Maven and seed Maven cache
         run: |
-          ./mvnw --show-version --errors --batch-mode \
+          ./mvnw --show-version --errors --batch-mode --no-transfer-progress \
             -Dmaven.repo.local=.m2/repository \
             verify -PfastSkip -DskipTests -DskipITs -Dcyclonedx.skip=false \
-            deploy:deploy -DaltDeploymentRepository="dogfood::file://$(pwd)/target/staging"
+            deploy:deploy -DaltDeploymentRepository="dogfood::file://$(pwd)/target/staging" \
+            dependency:go-offline dependency:resolve-plugins
       - name: Cleanup local repository
         run: |
           # Cleanup local repository to not poison the shared cache with our SNAPSHOTS of the current build.
@@ -100,12 +108,19 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+      - name: Cache local Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
           path: .m2/repository
           enableCrossOsArchive: true
+      - name: Cache Maven wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-maven-wrapper-
+          path: ~/.m2/wrapper/dists
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
           name: compile-artifact
@@ -155,12 +170,19 @@ jobs:
       # Note: this works under Windows only if pom.xml files use LF, so that hashFiles('**/pom.xml')
       # gives the same result (line endings...).
       # see .gitattributes for pom.xml - it should always be using lf.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+      - name: Use cached local Maven repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
           path: .m2/repository
           enableCrossOsArchive: true
+      - name: Cache Maven wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-maven-wrapper-
+          path: ~/.m2/wrapper/dists
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         # we can only reuse compile-artifacts under linux due to file timestamp issues and
         # platform specific line endings in test resource files.
@@ -200,12 +222,19 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+      - name: Cache local Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
           path: .m2/repository
           enableCrossOsArchive: true
+      - name: Cache Maven wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-maven-wrapper-
+          path: ~/.m2/wrapper/dists
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
           name: compile-artifact
@@ -287,12 +316,19 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+      - name: Cache local Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
           path: .m2/repository
           enableCrossOsArchive: true
+      - name: Cache Maven wrapper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-maven-wrapper-
+          path: ~/.m2/wrapper/dists
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
           name: compile-artifact
@@ -352,10 +388,11 @@ jobs:
         with:
           path: |
             ~/.m2/repository
+            ~/.m2/wrapper/dists
             ~/.gradle/caches
             ~/work/pmd/target/repositories
             .ci/files/vendor/bundle
-          key: regressiontester-${{ hashFiles('.ci/files/project-list.xml', '.ci/files/Gemfile.lock') }}
+          key: regressiontester-${{ hashFiles('.ci/files/project-list.xml', '.ci/files/Gemfile.lock', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: regressiontester-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
