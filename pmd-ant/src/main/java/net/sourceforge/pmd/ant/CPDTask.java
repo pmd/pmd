@@ -81,6 +81,7 @@ public class CPDTask extends Task {
     private boolean ignoreIdentifiers;
     private boolean ignoreAnnotations;
     private boolean ignoreUsings;
+    private boolean ignoreImports;
     /**
      * @deprecated Since 7.3.0.
      */
@@ -121,6 +122,7 @@ public class CPDTask extends Task {
             config.setIgnoreLiterals(ignoreLiterals);
             config.setIgnoreIdentifiers(ignoreIdentifiers);
             config.setIgnoreUsings(ignoreUsings);
+            config.setIgnoreImports(ignoreImports);
             if (skipBlocks) {
                 config.setSkipBlocksPattern(skipBlocksPattern);
             }
@@ -244,6 +246,10 @@ public class CPDTask extends Task {
 
     public void setIgnoreUsings(boolean value) {
         this.ignoreUsings = value;
+    }
+
+    public void setIgnoreImports(boolean value) {
+        this.ignoreImports = value;
     }
 
     /**

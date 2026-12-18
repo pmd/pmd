@@ -6,6 +6,7 @@ package net.sourceforge.pmd.cli.commands.internal;
 
 import static net.sourceforge.pmd.util.CollectionUtil.listOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -52,6 +53,12 @@ class CpdCommandTest extends BaseCommandTest<CpdCommand> {
     @Test
     void testEmptyDirOption() {
         assertError("-d", "-f", "text");
+    }
+
+    @Test
+    void testIgnoreImportsOption() {
+        final CPDConfiguration config = setupAndParse("--ignore-imports").toConfiguration();
+        assertTrue(config.isIgnoreImports());
     }
 
     private void assertMultipleDirs(final CpdCommand result) {
