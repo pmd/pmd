@@ -2,7 +2,7 @@ name: PR Automation
 run-name: PR Automation for "${{ github.event.pull_request.title }}"
 
 # This workflow runs unprivileged in the context of the pull request (no pull_request_target!).
-# It only collects the PR number and verifies "Allow edits by maintainers".
+# It only collects the PR number (and the event action) and verifies "Allow edits by maintainers".
 # All modifications of the PR (comments, assignee, milestone) are done by the
 # privileged workflow "PR Automation Apply" (pr-automation-apply.yml), which
 # is triggered via workflow_run once this workflow is completed.
@@ -13,6 +13,7 @@ on:
       - reopened
       - synchronize
       - closed
+      - edited
 
 permissions: {}
 
@@ -30,19 +31,27 @@ jobs:
       - name: Store PR number
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_ACTION: ${{ github.event.action }}
+          # "true", if the description (body) of the PR has been changed (action "edited"), "false" otherwise
+          BODY_CHANGED: ${{ github.event.changes.body != null }}
         run: |
           mkdir -p pr-automation
           echo "${PR_NUMBER}" > pr-automation/pr-number.txt
+          echo "${EVENT_ACTION}" > pr-automation/event-action.txt
+          echo "${BODY_CHANGED}" > pr-automation/body-changed.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
           name: pr-automation
-          path: pr-automation/pr-number.txt
+          path: pr-automation/
           retention-days: 1
 
   maintainer-can-modify:
     name: Allow edits by maintainers
+    # Note: This job needs to run for "edited" as well (for open PRs). Otherwise, a new skipped
+    # check run would hide a previously failed check run for the same head SHA.
+    # Closed/merged PRs (event "closed" or "edited" after closing) are not checked anymore.
     # only run in the official pmd repo and not on forks
-    if: ${{ github.repository == 'pmd/pmd' && github.event.action != 'closed' }}
+    if: ${{ github.repository == 'pmd/pmd' && github.event.pull_request.state == 'open' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions:
