@@ -885,8 +885,9 @@ public class Foo {
     </test-code>
 
     <test-code>
-        <description>#6901 no escape: a return inside a nested lambda is not attributed to the enclosing method</description>
-        <expected-problems>0</expected-problems>
+        <description>#6901/#4246: a return inside a nested lambda is reported on the lambda, not attributed to the enclosing method</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>7</expected-linenumbers>
         <code><![CDATA[
 import java.util.function.Supplier;
 
@@ -978,6 +979,78 @@ class Identity {
     }
 }
         ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4246 lambda with expression body returns internal array</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+public class Outer {
+    private static final String[] names = {"a", "b"};
+    public static Provider getProvider() {
+        return () -> names;
+    }
+    interface Provider {
+        String[] getNames();
+    }
+}
+        ]]></code>
+        <source-type>java 8</source-type>
+    </test-code>
+
+    <test-code>
+        <description>#4246 lambda with block body returns internal array</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+public class Outer {
+    private static final String[] names = {"a", "b"};
+    public static Provider getProvider() {
+        return () -> {
+            return names;
+        };
+    }
+    interface Provider {
+        String[] getNames();
+    }
+}
+        ]]></code>
+        <source-type>java 8</source-type>
+    </test-code>
+
+    <test-code>
+        <description>#4246 lambda returning a clone of the internal array is ok</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Outer {
+    private static final String[] names = {"a", "b"};
+    public static Provider getProvider() {
+        return () -> names.clone();
+    }
+    interface Provider {
+        String[] getNames();
+    }
+}
+        ]]></code>
+        <source-type>java 8</source-type>
+    </test-code>
+
+    <test-code>
+        <description>#4246 lambda returning a local array is ok</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Outer {
+    public static Provider getProvider() {
+        String[] local = {"a", "b"};
+        return () -> local;
+    }
+    interface Provider {
+        String[] getNames();
+    }
+}
+        ]]></code>
+        <source-type>java 8</source-type>
     </test-code>
 
 </test-data>
