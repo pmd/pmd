@@ -557,6 +557,26 @@ interface KeyProvider<K> { }
         )
     }
 
+    parserTest("#4436 Member type inherited through the superclass whose type arguments refer to it") {
+        // The symbol of FooParent must be set before its type arguments are
+        // disambiguated, as finding Foo.Bar walks the supertypes of Foo.
+        assertNoSemanticErrorsOrWarnings()
+
+        val acu = parser.parse("""
+package p;
+class Foo extends FooParent<Foo.Bar> { }
+class FooParent<T> {
+    static class Bar { }
+}
+        """)
+
+        val (foo, fooParent, bar) = acu.descendants(ASTTypeDeclaration::class.java).toList { it.symbol }
+
+        foo.superclass shouldBe fooParent
+        foo.getSuperclassType(Substitution.EMPTY) shouldBe
+            acu.typeSystem.parameterise(fooParent, listOf(acu.typeSystem.declaration(bar)))
+    }
+
     parserTest("#4436 Inherited member type qualified by the class being declared, in its own header") {
         assertNoSemanticErrorsOrWarnings()
 
@@ -622,7 +642,7 @@ class Foo implements Unresolved {
         // We only check that disambiguation terminates and gives every type a symbol.
         enableProcessing()
 
-        fun assertAllTypesHaveSymbol(code: String) {
+        fun assertAllTypesHaveSymbol(code: String): ASTCompilationUnit {
             val acu = parser.parse(code)
             acu.descendants(ASTClassType::class.java).crossFindBoundaries().forEach {
                 withClue(it.text) {
@@ -630,6 +650,7 @@ class Foo implements Unresolved {
                     it.typeMirror shouldNotBe null
                 }
             }
+            return acu
         }
 
         doTest("Member type declared in the class") {
@@ -660,6 +681,34 @@ class Foo implements Unresolved {
                 class A extends C.B { static class B { } }
                 class C extends A.B { }
             """)
+        }
+
+        // In these, resolving the supertype of A needs the header of Nested, which
+        // looks for Z in the members inherited by A, so walks the supertypes of A.
+        // The cyclic supertype is ignored then.
+
+        doTest("Superclass of the enclosing class, during the walk of the supertypes of the enclosing class") {
+            val acu = assertAllTypesHaveSymbol("""
+                package p;
+                class A extends A.Nested.Y {
+                    static class Nested extends Z { }
+                }
+            """)
+            val (a, nested) = acu.descendants(ASTTypeDeclaration::class.java).crossFindBoundaries().toList()
+            a.typeMirror.superClass shouldBe acu.typeSystem.OBJECT
+            nested.symbol.superclass!!.isUnresolved shouldBe true
+        }
+
+        doTest("Superinterface of the enclosing class, during the walk of the supertypes of the enclosing class") {
+            val acu = assertAllTypesHaveSymbol("""
+                package p;
+                class A implements A.Nested.Y {
+                    static class Nested extends Z { }
+                }
+            """)
+            val (a, nested) = acu.descendants(ASTTypeDeclaration::class.java).crossFindBoundaries().toList()
+            a.typeMirror.superInterfaces.shouldBeEmpty()
+            nested.symbol.superclass!!.isUnresolved shouldBe true
         }
     }
 
