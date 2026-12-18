@@ -41,6 +41,11 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Java rule {% rule java/bestpractices/UseInstanceofPattern %}
     reports casts that can be replaced by a pattern variable from a JEP 394
     instanceof check.
+*   The new Java rule {% rule java/codestyle/UnnecessaryStringConcatenation %}
+    reports empty string literals that can be removed from a concatenation without
+    changing its value, e.g. `"" + s + " suffix"` instead of `s + " suffix"`.
+    It also reports `s += ""` if `s` is a local variable known to hold a non-null string.
+    Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 
 #### Changed Rules
 *   The Apex rule {% rule apex/security/ApexSOQLInjection %} now reports violations on the
@@ -60,6 +65,25 @@ This is a {{ site.pmd.release_type }} release.
     `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
     even when their types or factory methods are otherwise allowed. This can distinguish
     resource-backed streams from ordinary streams without removing the general stream exemption.
+    By default, the property contains the methods from `java.nio.file.Files` that return streams
+    that must be closed.
+*   The Java rule {% rule java/documentation/CommentRequired %} is now easier to configure, and its defaults have changed:
+    *   By default, only public and protected elements are reported. The new property `minimumVisibility`
+        changes this threshold.
+    *   The rule now uses the effective visibility of elements: a public method in a private class is treated as private.
+    *   Records and annotation types are now checked as well. The new property `typeCommentRequirement` covers all types:
+        classes, interfaces, enums, records and annotation types.
+    *   The new property `methodCommentRequirement` covers methods and constructors of any visibility.
+    *   The new property value `whenVisible` requires comments only for elements with at least the `minimumVisibility`.
+        The value `required` applies at any visibility.
+    *   The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+        `protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated. They still work for
+        the elements they name, but the new defaults and the use of effective visibility also apply to existing
+        configurations. They can't be combined with `minimumVisibility` or their replacement property, or be set
+        to `whenVisible`.
+    *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
+        `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
+        `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
 
 ### 🐛️ Fixed Issues
 * core
@@ -68,8 +92,11 @@ This is a {{ site.pmd.release_type }} release.
     * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
 * apex-bestpractices
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
+* apex-design
+    * [#6261](https://github.com/pmd/pmd/issues/6261): \[apex] AvoidBooleanMethodParameters: False positive on getter and setter
 * apex-security
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
+    * [#5633](https://github.com/pmd/pmd/issues/5633): \[apex] ApexCRUDViolation: False positive due to SObject name case sensitive check
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * java
@@ -83,16 +110,22 @@ This is a {{ site.pmd.release_type }} release.
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito's then()
+    * [#5665](https://github.com/pmd/pmd/issues/5665): \[java] Example of GuardLogStatement is not applicable to Slf4j
     * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New rule: UseInstanceofPattern
     * [#7269](https://github.com/pmd/pmd/issues/7269): \[java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
 * java-codestyle
-    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor 
+    * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
+    * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
+    * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
+    * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
+    * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records
+    * [#4570](https://github.com/pmd/pmd/issues/4570): \[java] CommentRequired: Private classes and members should not be flagged by default
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
     * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops 
@@ -108,8 +141,26 @@ This is a {{ site.pmd.release_type }} release.
     * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
 * java-security
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
+* kotlin
+    * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
 
 ### 🚨️ API Changes
+#### Experimental API
+* kotlin
+    * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
+      `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
+      and `{ (a, b) -> ... }`, a `@TypeName` attribute: the type of the destructured value as a whole,
+      e.g. `kotlin.Pair<kotlin.Int, kotlin.String>`. The types of the components stay on their
+      `VariableDeclaration` nodes. The XPath functions `pmd-kotlin:typeIs`, `pmd-kotlin:typeIsExactly`
+      and `pmd-kotlin:isNullable` support `MultiVariableDeclaration` nodes as well.
+    * {% jdoc_old kotlin::lang.kotlin.ast.KtForStatementAttributes %} has been removed, and `ForStatement`
+      nodes no longer have a `@TypeName` attribute. `pmd-kotlin:typeIs`, `pmd-kotlin:typeIsExactly` and
+      `pmd-kotlin:isNullable` no longer match a `ForStatement` by the type of its loop variable, nor a lambda
+      by the type of its parameters. Query the variables instead: `//ForStatement/VariableDeclaration` for a
+      loop variable, `//ForStatement/MultiVariableDeclaration` for a destructured element, e.g.
+      `//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]`, and
+      `//LambdaParameter/VariableDeclaration` for a lambda parameter.
+
 #### Deprecations
 * core
     * {% jdoc !!core::renderers.HTMLRenderer#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report) %} has been deprecated.
@@ -129,6 +180,23 @@ This is a {{ site.pmd.release_type }} release.
       have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
       or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
       {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
+
+#### Other API changes
+* core
+    * The built-in rulesets and categories have moved inside the jar files from `category/<lang>/*.xml`
+      and `rulesets/<lang>/*.xml` to `META-INF/pmd/category/<lang>/*.xml` and `META-INF/pmd/rulesets/<lang>/*.xml`.
+      This prepares PMD for the Java Module System: resources under `META-INF` are not encapsulated
+      by named modules, so the language modules won't need to open their ruleset directories (e.g. `opens category.java;`)
+      once they become named modules.
+
+      Ruleset references don't change: `category/java/bestpractices.xml`, `rulesets/java/quickstart.xml`
+      or `category/java/bestpractices.xml/UnusedPrivateField` still work, both on the command line and in
+      custom rulesets. If a resource isn't found under its given name, PMD also looks under `META-INF/pmd/`.
+
+      You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+      `getResourceAsStream("category/java/categories.properties")`) instead of using
+      {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
+      (`.../src/main/resources/category/...`).
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
