@@ -1148,8 +1148,9 @@ The property `requiredResourceMethodPatterns` specifies methods whose returned r
 even when their types are in `allowedResourceTypes`. For example, `java.util.stream.Stream` is normally
 exempt, but a stream returned by `java.nio.file.Files#lines(_*)` or
 `jakarta.persistence.TypedQuery#getResultStream()` can hold resources that need closing.
-The property uses the same InvocationMatcher syntax as `allowedResourceMethodPatterns` and is empty
-by default, so existing configurations are unaffected.
+The property uses the same InvocationMatcher syntax as `allowedResourceMethodPatterns` and only
+contains the methods from `java.nio.file.Files` by default that return streams that must
+be closed.
 
 A matching required pattern takes precedence over both `allowedResourceTypes` and
 `allowedResourceMethodPatterns`. It applies to a direct method call in a local variable's initializer

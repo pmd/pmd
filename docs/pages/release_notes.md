@@ -65,6 +65,8 @@ This is a {{ site.pmd.release_type }} release.
     `requiredResourceMethodPatterns`, to require closing resources returned by selected methods
     even when their types or factory methods are otherwise allowed. This can distinguish
     resource-backed streams from ordinary streams without removing the general stream exemption.
+    By default, the property contains the methods from `java.nio.file.Files` that return streams
+    that must be closed.
 *   The Java rule {% rule java/documentation/CommentRequired %} is now easier to configure, and its defaults have changed:
     *   By default, only public and protected elements are reported. The new property `minimumVisibility`
         changes this threshold.
