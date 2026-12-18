@@ -89,7 +89,7 @@ public final class ConstructorCallsOverridableMethodRule extends AbstractJavaRul
                 String message = unsafeMethod.equals(overload) ? MESSAGE : MESSAGE_TRANSITIVE;
                 String lastMethod = PrettyPrintingUtil.prettyPrintOverload(unsafetyReason.getLast());
                 String stack = unsafetyReason.stream().map(PrettyPrintingUtil::prettyPrintOverload).collect(Collectors.joining(", "));
-                ctx.addViolationWithMessage(call, message, lastMethod, stack);
+                ctx.at(call).reportWithMessage(message, lastMethod, stack);
             }
         }
         return null;
