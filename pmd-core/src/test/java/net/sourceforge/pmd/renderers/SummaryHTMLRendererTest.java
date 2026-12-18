@@ -179,8 +179,8 @@ class SummaryHTMLRendererTest extends AbstractRendererTest {
 
             FooRule rule = new FooRule();
             rule.setName(RULE_NAME);
-            RuleContext ruleContext = InternalApiBridge.createRuleContext(listener, rule);
-            ruleContext.addViolationWithPosition(root, 1, 1, "suppress test");
+            RuleContext ruleContext = InternalApiBridge.createRuleContext(listener, rule, root);
+            ruleContext.at(root).reportWithMessage("suppress test");
         };
     }
 }

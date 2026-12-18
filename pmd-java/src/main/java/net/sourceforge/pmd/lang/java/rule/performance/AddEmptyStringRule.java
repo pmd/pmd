@@ -49,8 +49,7 @@ public class AddEmptyStringRule extends AbstractJavaRulechainRule {
     private void checkExpr(RuleContext ctx, JavaNode parent, JavaNode emptyStringNode) {
         if (JavaAstUtils.isInfixExprWithOperator(parent, BinaryOp.ADD)
             && parent.ancestors(ASTAnnotation.class).isEmpty()) {
-            ctx.addViolationWithPosition(parent, parent.getAstInfo(),
-                emptyStringNode.getReportLocation(), getMessage());
+            ctx.at(emptyStringNode).report();
         }
     }
 }
