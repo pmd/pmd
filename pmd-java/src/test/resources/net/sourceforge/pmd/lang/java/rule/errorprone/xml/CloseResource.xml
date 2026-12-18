@@ -2923,8 +2923,8 @@ import java.nio.file.Path;
 import java.util.stream.Stream;
 
 class RequiredStreams {
-    void read(Path path) {
-        Stream<String> lines = Streams.of(path);
+    void read(Path... path) {
+        Stream<Path> lines = Stream.of(path);
         lines.count();
     }
 }
