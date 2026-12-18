@@ -183,6 +183,8 @@ This is a {{ site.pmd.release_type }} release.
       have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
       or method reference resolves to, use {% jdoc java::lang.java.ast.InvocationNode#getMethodType() %} or
       {% jdoc java::lang.java.ast.ASTMethodReference#getReferencedMethod() %}. There is no replacement.
+    * As part of [#4787](https://github.com/pmd/pmd/issues/4787), {% jdoc !!java::lang.java.ast.ASTEnumConstant#getImage() %}
+      and the `@Image` XPath attribute of `EnumConstant` have been deprecated. Use `getName()` and `@Name` instead.
 
 #### Other API changes
 * core
