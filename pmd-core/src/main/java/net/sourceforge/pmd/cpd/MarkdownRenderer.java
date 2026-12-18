@@ -25,6 +25,10 @@ public class MarkdownRenderer implements CPDReportRenderer {
     private static final String SEPARATOR = "\n---\n\n";
     private static final String FOUND_DUPLICATION_TEMPLATE = "Found a %d line (%d tokens) duplication in the following files:\n";
     private static final String STARTING_AT_LINE_TEMPLATE = "* Starting at line %d of %s\n";
+    /** Any line break, so that a file name can't end its list item and start a new block. */
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+    /** ASCII punctuation that can start inline Markdown or raw HTML. CommonMark allows escaping any of it with a backslash. */
+    private static final Pattern MARKDOWN_SPECIAL_CHARS = Pattern.compile("[\\\\`*_\\[\\]()<>!&#|~]");
 
     @Override
     public void render(CPDReport report, Writer writer) throws IOException {
@@ -47,7 +51,8 @@ public class MarkdownRenderer implements CPDReportRenderer {
 
         for (Mark mark : match) {
             FileLocation loc = mark.getLocation();
-            writer.append(String.format(STARTING_AT_LINE_TEMPLATE, loc.getStartLine(), report.getDisplayName(loc.getFileId())));
+            String filename = escapeMarkdown(report.getDisplayName(loc.getFileId()));
+            writer.append(String.format(STARTING_AT_LINE_TEMPLATE, loc.getStartLine(), filename));
         }
 
         Mark firstMark = match.getFirstMark();
@@ -56,6 +61,15 @@ public class MarkdownRenderer implements CPDReportRenderer {
         Chars source = report.getSourceCodeSlice(firstMark);
         final MarkdownCodeBlock markdownCodeBlock = new MarkdownCodeBlock(source, highlightLanguage);
         writer.append(markdownCodeBlock.toString());
+    }
+
+    /**
+     * Escapes text, e.g. a file name, so that it renders literally as inline Markdown:
+     * line breaks are replaced by spaces and Markdown/HTML special characters are backslash-escaped.
+     */
+    static String escapeMarkdown(String text) {
+        String singleLine = LINE_BREAK.matcher(text).replaceAll(" ");
+        return MARKDOWN_SPECIAL_CHARS.matcher(singleLine).replaceAll("\\\\$0");
     }
 
     String getMarkdownLanguageTag(CPDReport report, FileId fileId) {
