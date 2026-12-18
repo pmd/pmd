@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -350,13 +351,22 @@ public final class JavaResolvers {
      * and the equals of {@link JMethodSymbol} is not reliable for now (cannot
      * differentiate overloads). But also, usually a subset of methods is used
      * in a subclass, and it's ok performance-wise to process them on-demand.
+     *
+     * <p>The supertypes of the type cannot be built while some of their
+     * type arguments are being disambiguated, as tested by {@code supertypesPending}.
+     * Until then, member types are looked up by symbol, and the walk is not
+     * performed, so that no wrong supertype is cached (#4436).
      */
-    static Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inheritedMembersResolvers(JClassType t) {
+    static Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inheritedMembersResolvers(JClassType t, BooleanSupplier supertypesPending) {
         class LazyWalk {
             Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> result;
 
-            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> get() {
+            /** Returns null if the supertypes cannot be built yet. */
+            @Nullable Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> get() {
                 if (result == null) {
+                    if (supertypesPending.getAsBoolean()) {
+                        return null;
+                    }
                     Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder, ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> builders =
                         hidingWalkResolvers(t, t, t.getSymbol().getPackageName(), true, /* onlyStatic: */false, DIRECT_STRICT_SUPERTYPES);
                     result = Pair.of(builders.getLeft().build(), builders.getRight().build());
@@ -366,8 +376,45 @@ public final class JavaResolvers {
         }
 
         LazyWalk walk = new LazyWalk();
-        return Pair.of(lazyResolver(() -> walk.get().getLeft(), () -> "inherited classes of " + t),
-                       lazyResolver(() -> walk.get().getRight(), () -> "inherited fields of " + t));
+        NameResolver<JTypeMirror> classesBySymbol = inheritedClassesBySymbol(t.getSymbol());
+        Supplier<NameResolver<JTypeMirror>> classes = () -> {
+            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> resolvers = walk.get();
+            return resolvers == null ? classesBySymbol : resolvers.getLeft();
+        };
+        Supplier<NameResolver<JVariableSig>> fields = () -> {
+            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> resolvers = walk.get();
+            // Fields are not needed to disambiguate type headers, which is
+            // the only time the supertypes may be pending.
+            return resolvers == null ? CoreResolvers.emptyResolver() : resolvers.getRight();
+        };
+        return Pair.of(lazyResolver(classes, () -> "inherited classes of " + t),
+                       lazyResolver(fields, () -> "inherited fields of " + t));
+    }
+
+    /**
+     * Member classes inherited by the given class, looked up by walking its
+     * hierarchy by symbol. This is only used while the supertypes of the class
+     * cannot be built as types. The types returned then do not take into account
+     * the parameterization of the supertypes, which only matters for inner
+     * (non-static) classes.
+     */
+    private static NameResolver<JTypeMirror> inheritedClassesBySymbol(JClassSymbol c) {
+        return new NameResolver<JTypeMirror>() {
+            @Override
+            public @NonNull List<JTypeMirror> resolveHere(String simpleName) {
+                // a set, as a class may be inherited through several paths
+                Set<JClassSymbol> found = new LinkedHashSet<>();
+                for (JClassSymbol sup : directSuperclassSymbols(c)) {
+                    found.addAll(getMemberClassResolver(sup, c.getPackageName(), c, simpleName).resolveHere(simpleName));
+                }
+                return CollectionUtil.map(found, JavaResolvers::staticMemberType);
+            }
+
+            @Override
+            public String toString() {
+                return "inherited classes of " + c + " (by symbol)";
+            }
+        };
     }
 
     private static <S> NameResolver<S> lazyResolver(Supplier<NameResolver<S>> resolver, Supplier<String> description) {

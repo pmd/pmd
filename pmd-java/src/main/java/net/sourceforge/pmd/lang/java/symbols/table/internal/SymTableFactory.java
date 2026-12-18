@@ -389,9 +389,10 @@ final class SymTableFactory {
 
     JSymbolTable typeBody(JSymbolTable parent, @NonNull JClassType t) {
 
-        Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inherited = JavaResolvers.inheritedMembersResolvers(t);
-
         JClassSymbol sym = t.getSymbol();
+
+        Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inherited =
+            JavaResolvers.inheritedMembersResolvers(t, () -> InternalApiBridge.isHierarchyBeingDisambiguated(sym));
 
         ShadowChainNode<JTypeMirror, ScopeInfo> types = typeNode(parent);
         if (!sym.isAnonymousClass()) {

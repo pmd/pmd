@@ -488,6 +488,53 @@ class OuterBase {
         nested.superclass shouldBe nestedParent
     }
 
+    parserTest("#4436 Nested class extends a type inherited by its enclosing class, whose superclass type arguments refer to the nested class") {
+        // Resolving Outer.Nested.Y needs the superclass of Nested, which is
+        // inherited by Outer from Base. Base<...> is still being disambiguated
+        // then, so the superclass type of Outer must not be built (and cached) yet.
+        assertNoSemanticErrorsOrWarnings()
+
+        val acu = parser.parse("""
+package p;
+class Outer extends Base<Outer.Nested.Y> {
+    static class Nested extends Z { }
+}
+class Base<T> {
+    static class Z { static class Y { } }
+}
+        """)
+
+        val (outer, nested, base, z, y) =
+            acu.descendants(ASTTypeDeclaration::class.java).crossFindBoundaries().toList { it.symbol }
+
+        nested.superclass shouldBe z
+        outer.superclass shouldBe base
+        acu.typeDeclarations.firstOrThrow().typeMirror.superClass shouldBe
+            acu.typeSystem.parameterise(base, listOf(acu.typeSystem.declaration(y)))
+    }
+
+    parserTest("#4436 Nested class extends a type inherited by its enclosing class, whose superinterface type arguments refer to the nested class") {
+        assertNoSemanticErrorsOrWarnings()
+
+        val acu = parser.parse("""
+package p;
+class Outer implements I<Outer.Nested.Y> {
+    static class Nested extends Z { }
+}
+interface I<T> {
+    class Z { static class Y { } }
+}
+        """)
+
+        val (outer, nested, i, z, y) =
+            acu.descendants(ASTTypeDeclaration::class.java).crossFindBoundaries().toList { it.symbol }
+
+        nested.superclass shouldBe z
+        outer.superInterfaces shouldBe listOf(i)
+        acu.typeDeclarations.firstOrThrow().typeMirror.superInterfaces shouldBe
+            listOf(acu.typeSystem.parameterise(i, listOf(acu.typeSystem.declaration(y))))
+    }
+
     parserTest("#4436 Single static import of inherited member type of class, used in the header of that class") {
         assertNoSemanticErrorsOrWarnings()
 

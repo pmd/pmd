@@ -225,6 +225,10 @@ public final class InternalApiBridge {
         return AstDisambiguationPass.ensureSupertypeDisambiguated(supertype);
     }
 
+    public static boolean isHierarchyBeingDisambiguated(JClassSymbol sym) {
+        return AstDisambiguationPass.isHierarchyBeingDisambiguated(sym);
+    }
+
     public static void setTypedSym(ASTFieldAccess expr, JVariableSig.FieldSig sym) {
         expr.setTypedSym(sym);
     }

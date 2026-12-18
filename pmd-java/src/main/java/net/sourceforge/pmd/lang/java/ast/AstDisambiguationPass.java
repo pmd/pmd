@@ -7,7 +7,9 @@ package net.sourceforge.pmd.lang.java.ast;
 
 import static net.sourceforge.pmd.lang.java.symbols.table.internal.JavaSemanticErrors.CANNOT_RESOLVE_AMBIGUOUS_NAME;
 
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -92,10 +94,57 @@ final class AstDisambiguationPass {
      * if needed, so that its type can be built. Returns false if the
      * supertype is being disambiguated, so that its type cannot be built
      * yet. This happens with cyclic inheritance (a compile-time error).
+     * It also happens while the type arguments of the supertype are being
+     * disambiguated. Symbol tables avoid building supertypes in that state,
+     * see {@link #isHierarchyBeingDisambiguated(JClassSymbol)}.
      */
     static boolean ensureSupertypeDisambiguated(ASTClassType supertype) {
         getOrDisambigSupertypeSym(supertype);
         return !supertype.isBeingDisambiguated();
+    }
+
+    /**
+     * Returns true if the type of some supertype of the given class cannot
+     * be built yet, because the type arguments of that supertype are being
+     * disambiguated. For instance, in {@code class Outer extends Base<Outer.Nested.Y>},
+     * resolving {@code Y} needs the supertypes of {@code Nested}. If its header
+     * refers to a member type inherited by {@code Outer}, finding that member
+     * needs the supertypes of {@code Outer}, whose type arguments are not done
+     * yet. Building the supertypes of {@code Outer} as types then would give
+     * a wrong result, which would be cached in the type of {@code Outer}.
+     *
+     * <p>The hierarchy is walked by symbol, which is possible in that state.
+     * Only classes declared in the current file are inspected: the supertypes
+     * of other classes are not disambiguated by this pass.
+     */
+    static boolean isHierarchyBeingDisambiguated(JClassSymbol sym) {
+        return isHierarchyBeingDisambiguated(sym, new HashSet<>());
+    }
+
+    private static boolean isHierarchyBeingDisambiguated(@Nullable JClassSymbol sym, Set<JClassSymbol> seen) {
+        // the set guards against cyclic inheritance, a compile-time error
+        JavaNode node = sym == null ? null : sym.tryGetNode();
+        if (!(node instanceof ASTTypeDeclaration) || !seen.add(sym)) {
+            return false;
+        }
+        ASTTypeDeclaration decl = (ASTTypeDeclaration) node;
+        ASTClassType superclass = decl.getSuperClassTypeNode();
+        if (superclass != null && hasTypeArgumentsBeingDisambiguated(superclass)
+            || decl.getSuperInterfaceTypeNodes().any(AstDisambiguationPass::hasTypeArgumentsBeingDisambiguated)
+            || isHierarchyBeingDisambiguated(sym.getSuperclass(), seen)) {
+            return true;
+        }
+        for (JClassSymbol itf : sym.getSuperInterfaces()) {
+            if (isHierarchyBeingDisambiguated(itf, seen)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The symbol is set before the type arguments are visited.
+    private static boolean hasTypeArgumentsBeingDisambiguated(ASTClassType supertype) {
+        return supertype.getReferencedSym() != null && supertype.isBeingDisambiguated();
     }
 
     static void retryDisambigWithCtx(NodeStream<? extends ASTAmbiguousName> nodes, ReferenceCtx ctx, JSymbolTable symbolTable) {
