@@ -2106,7 +2106,9 @@ other than @<!-- -->SuppressWarnings.</li>
   <li>The Java rule <a href="pmd_rules_java_errorprone.html#closeresource"><code class="language-plaintext highlighter-rouge">CloseResource</code></a> has a new optional property,
 <code class="language-plaintext highlighter-rouge">requiredResourceMethodPatterns</code>, to require closing resources returned by selected methods
 even when their types or factory methods are otherwise allowed. This can distinguish
-resource-backed streams from ordinary streams without removing the general stream exemption.</li>
+resource-backed streams from ordinary streams without removing the general stream exemption.
+By default, the property contains the methods from <code class="language-plaintext highlighter-rouge">java.nio.file.Files</code> that return streams
+that must be closed.</li>
   <li>The Java rule <a href="pmd_rules_java_documentation.html#commentrequired"><code class="language-plaintext highlighter-rouge">CommentRequired</code></a> is now easier to configure, and its defaults have changed:
     <ul>
       <li>By default, only public and protected elements are reported. The new property <code class="language-plaintext highlighter-rouge">minimumVisibility</code>
@@ -2344,7 +2346,7 @@ custom rulesets. If a resource isn’t found under its given name, PMD also look
         <div class="col-lg-12 footer">
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
-             Site last generated: Dec 17, 2026 <br />
+             Site last generated: Dec 18, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>
