@@ -350,8 +350,14 @@ BigDecimal bd3 = new BigDecimal(10);     // reference BigDecimal.TEN instead
           class="net.sourceforge.pmd.lang.java.rule.performance.ConsecutiveAppendsShouldReuseRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_performance.html#consecutiveappendsshouldreuse">
         <description>
-Consecutive calls to StringBuffer/StringBuilder .append should be chained, reusing the target object. This can improve the performance
-by producing a smaller bytecode, reducing overhead and improving inlining. A complete analysis can be found [here](https://github.com/pmd/pmd/issues/202#issuecomment-274349067)
+<![CDATA[
+This rule suggests chaining consecutive `append` calls on the same `StringBuilder` or `StringBuffer`.
+Chaining can produce smaller bytecode, but it is a micro-optimization and does not guarantee faster execution.
+
+Do not enable this rule by default. Profile your application first to identify its actual bottlenecks.
+If these calls are on a hot path, measure before and after the change on a representative workload and JVM.
+See [the original bytecode analysis](https://github.com/pmd/pmd/issues/202#issuecomment-274349067) for background.
+]]>
         </description>
         <priority>3</priority>
         <example>
