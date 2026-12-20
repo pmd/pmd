@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtMultiVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSecondaryConstructor;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUserType;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinVisitorBase;
@@ -199,7 +200,21 @@ public final class KotlinTypeAnnotationVisitor {
         // kotlin-type-mapper emits them as kind="property" with a type field.
         @Override
         public Void visitClassParameter(KtClassParameter node, Void data) {
-            annotatePropertyType(node);
+            // Only a val/var parameter is a property. For a plain constructor parameter there is no
+            // declaration, so it must not borrow the type of a neighbouring property.
+            if (node.VAL() != null || node.VAR() != null) {
+                annotatePropertyType(node);
+            }
+            return visitChildren(node, data);
+        }
+
+        @Override
+        public Void visitSecondaryConstructor(KtSecondaryConstructor node, Void data) {
+            List<DeclarationAst> decls = ctx.declarationsAt(absPath, node.getBeginLine());
+            DeclarationAst decl = selectDeclaration(decls, node, d -> d.getKind() == DeclarationKind.CONSTRUCTOR);
+            if (decl != null) {
+                FunctionParameterAnnotator.setFunctionParameterTypes(node, decl.getParameters());
+            }
             return visitChildren(node, data);
         }
 

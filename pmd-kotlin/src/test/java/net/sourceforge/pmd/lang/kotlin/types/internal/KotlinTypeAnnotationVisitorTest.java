@@ -273,6 +273,45 @@ class KotlinTypeAnnotationVisitorTest {
         assertEquals("kotlin.collections.List<kotlin.String>", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(param)));
     }
 
+    // --- Primary constructor parameters without val/var and secondary constructors ---
+
+    // kotlin-type-mapper reports no declaration for a primary constructor parameter without val/var,
+    // so there is no type for it. It must not borrow the type of a neighbouring parameter.
+    @Test
+    void primaryConstructorParameterWithoutValDoesNotLeakNeighbourType() {
+        KtKotlinFile root = PARSER.parse("class Foo(name: String, val id: Int)");
+        List<KtClassParameter> params = root.descendants(KtClassParameter.class).toList();
+        assertEquals(2, params.size());
+        assertNull(KotlinNodeTypeData.getType(params.get(0)));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void secondaryConstructorParametersHaveTypes() {
+        KtKotlinFile root = PARSER.parse(
+                "class Foo {\n  constructor(name: String, count: Int)\n}");
+        List<KtFunctionValueParameter> params = root.descendants(KtFunctionValueParameter.class).toList();
+        assertEquals(2, params.size());
+        assertEquals("kotlin.String", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(0))));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void severalSecondaryConstructorsGetTheirOwnParameterTypes() {
+        KtKotlinFile root = PARSER.parse(
+                "class Foo {\n  constructor(a: String)\n  constructor(b: Int)\n}");
+        List<KtFunctionValueParameter> params = root.descendants(KtFunctionValueParameter.class).toList();
+        assertEquals(2, params.size());
+        assertEquals("kotlin.String", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(0))));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void parametersOfAClassWithoutExplicitConstructorAreNotTouched() {
+        KtKotlinFile root = PARSER.parse("class Foo");
+        assertEquals(0, root.descendants(KtClassParameter.class).count());
+    }
+
     // --- ClassParameter (primary constructor val/var) ---
 
     @Test
