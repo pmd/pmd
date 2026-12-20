@@ -9,6 +9,7 @@ import java.util.List;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTRunAsBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Apex unit tests should have System.runAs methods in them
@@ -19,19 +20,21 @@ public class ApexUnitTestClassShouldHaveRunAsRule extends AbstractApexUnitTestRu
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
-        return checkForRunAsStatements(node, data);
+        checkForRunAsStatements(node, ctx);
+        return null;
     }
 
-    private Object checkForRunAsStatements(ApexNode<?> node, Object data) {
+    private void checkForRunAsStatements(ApexNode<?> node, RuleContext ctx) {
         final List<ASTRunAsBlockStatement> runAsStatements = node.descendants(ASTRunAsBlockStatement.class).toList();
 
         if (runAsStatements.isEmpty()) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
-        return data;
     }
 }
