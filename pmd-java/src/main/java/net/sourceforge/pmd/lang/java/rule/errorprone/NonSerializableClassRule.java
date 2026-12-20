@@ -10,8 +10,10 @@ import java.io.Externalizable;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,6 +39,7 @@ import net.sourceforge.pmd.lang.java.ast.ModifierOwner;
 import net.sourceforge.pmd.lang.java.ast.TypeNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.symbols.JClassSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JTypeDeclSymbol;
 import net.sourceforge.pmd.lang.java.types.JClassType;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
@@ -74,8 +77,62 @@ public class NonSerializableClassRule extends AbstractJavaRulechainRule {
     @Override
     public Object visit(ASTClassDeclaration node, Object data) {
         RuleContext ctx = (RuleContext) data;
+        checkDeserializationConstructor(node, ctx);
         checkSerialPersistentFieldsField(node, ctx);
         return null;
+    }
+
+    private static void checkDeserializationConstructor(ASTClassDeclaration node, RuleContext ctx) {
+        if (node.isAbstract() || !TypeTestUtil.isA(Serializable.class, node)) {
+            return;
+        }
+
+        boolean externalizable = TypeTestUtil.isA(Externalizable.class, node);
+        JClassType owner = node.getTypeMirror();
+        if (!externalizable) {
+            // Deserialization skips the constructors of all serializable classes.
+            Set<JClassSymbol> seen = new HashSet<>();
+            do {
+                owner = owner.getSuperClass();
+                if (owner == null || TypeTestUtil.isExactlyA(Object.class, owner)
+                        || owner.getSymbol().isUnresolved() || !seen.add(owner.getSymbol())) {
+                    return;
+                }
+            } while (TypeTestUtil.isA(Serializable.class, owner));
+        }
+
+        // Local classes may capture variables that are not reflected in the source signature.
+        if (owner.getSymbol().isLocalClass()) {
+            return;
+        }
+        boolean hasConstructor = owner.getSymbol().getConstructors().stream()
+            .anyMatch(ctor -> ctor.getArity() == 0 && !ctor.hasReceiver()
+                && (externalizable ? Modifier.isPublic(ctor.getModifiers()) : isAccessible(ctor, node.getSymbol())));
+        if (hasConstructor || hasWriteReplace(node)) {
+            return;
+        }
+
+        if (externalizable) {
+            ctx.addViolationWithMessage(node, "Externalizable class ''{0}'' needs a public no-arg constructor.",
+                                        node.getSimpleName());
+        } else {
+            ctx.addViolationWithMessage(node, "Non-serializable superclass ''{0}'' needs a no-arg constructor accessible to ''{1}''.",
+                                        owner.getSymbol().getSimpleName(), node.getSimpleName());
+        }
+    }
+
+    private static boolean isAccessible(JExecutableSymbol member, JClassSymbol from) {
+        int modifiers = member.getModifiers();
+        return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers)
+            || !Modifier.isPrivate(modifiers) && member.getPackageName().equals(from.getPackageName());
+    }
+
+    // A serialization proxy can replace the instance before it is written to the stream.
+    private static boolean hasWriteReplace(ASTClassDeclaration node) {
+        return node.getTypeMirror().streamMethods(m -> "writeReplace".equals(m.getSimpleName())
+            && m.getArity() == 0 && !m.isStatic()
+            && (m.getEnclosingClass().equals(node.getSymbol()) || isAccessible(m, node.getSymbol())))
+            .anyMatch(m -> TypeTestUtil.isExactlyA(Object.class, m.getReturnType()));
     }
 
     @Override

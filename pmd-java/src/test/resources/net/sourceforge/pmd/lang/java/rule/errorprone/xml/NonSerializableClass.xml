@@ -120,7 +120,7 @@ class F<X, Y> {}
     </test-code>
 
     <test-code>
-        <description>Ignore Externalizable</description>
+        <description>Ignore fields of Externalizable classes</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import java.io.Externalizable;
@@ -129,9 +129,10 @@ import java.io.IOException;
 import java.io.ObjectOutput;
 import java.io.ObjectInput;
 class Foo implements Externalizable {
+    public Foo() {}
     private FileInputStream foo;
-    void writeExternal(ObjectOutput out) throws IOException {}
-    void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
+    public void writeExternal(ObjectOutput out) throws IOException {}
+    public void readExternal(ObjectInput in) throws IOException, ClassNotFoundException {}
 }
 ]]></code>
     </test-code>
@@ -435,6 +436,126 @@ class Foo implements Serializable {
     private Iterable<NotSerializable> generator;
 }
 class NotSerializable {}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 The first non-serializable superclass needs an accessible no-arg constructor</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,11</expected-linenumbers>
+        <expected-messages>
+            <message>Non-serializable superclass 'Fruit' needs a no-arg constructor accessible to 'Raspberry'.</message>
+            <message>Non-serializable superclass 'Fruit' needs a no-arg constructor accessible to 'Berry'.</message>
+        </expected-messages>
+        <code><![CDATA[
+import java.io.Serializable;
+class Fruit {
+    Fruit(int season) {}
+}
+class Raspberry extends Fruit implements Serializable {
+    Raspberry() { super(1); }
+}
+abstract class Base extends Fruit implements Serializable {
+    Base() { super(2); }
+}
+class Berry extends Base {}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 A private no-arg constructor is unusable even in the same package</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+class Parent {
+    private Parent() {}
+    protected Parent(int n) {}
+}
+class Child extends Parent implements java.io.Serializable {
+    Child() { super(1); }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 Serializable classes need no constructor of their own</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.Serializable;
+class Parent {
+    Parent() {}
+}
+class Child extends Parent implements Serializable {
+    Child(int n) {}
+}
+class Grandchild extends Child {
+    Grandchild() { super(1); }
+}
+class Implicit {}
+class WithImplicit extends Implicit implements Serializable {}
+class WithProtected extends java.util.AbstractList<String> implements Serializable {
+    public String get(int index) { return ""; }
+    public int size() { return 0; }
+}
+class Unknown extends Missing implements Serializable {}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 Concrete Externalizable classes need their own public no-arg constructor</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>6,9,12</expected-linenumbers>
+        <code><![CDATA[
+import java.io.*;
+abstract class Base implements Externalizable {
+    public void readExternal(ObjectInput in) {}
+    public void writeExternal(ObjectOutput out) {}
+}
+class Tomato extends Base {
+    public Tomato(String color) {}
+}
+class Protected extends Base {
+    protected Protected() {}
+}
+class Implicit extends Base {}
+class Valid extends Base {
+    public Valid() {}
+}
+]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>#2993 Only a replacement object can bypass the constructor requirement</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.io.*;
+class Parent {
+    Parent(int n) {}
+}
+class Manual extends Parent implements Serializable {
+    Manual() { super(1); }
+    private void writeObject(ObjectOutputStream out) {}
+    private void readObject(ObjectInputStream in) {}
+}
+class Proxy extends Manual {
+    private Object writeReplace() { return "replacement"; }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 A non-static member class constructor takes an enclosing instance</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+class Outer {
+    class Inner {}
+    static class Nested {}
+    class First extends Inner implements java.io.Serializable {}
+    class Second extends Nested implements java.io.Serializable {}
+}
 ]]></code>
     </test-code>
 </test-data>
