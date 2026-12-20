@@ -7,7 +7,9 @@ package net.sourceforge.pmd.lang.java.ast;
 
 import static net.sourceforge.pmd.lang.java.symbols.table.internal.JavaSemanticErrors.CANNOT_RESOLVE_AMBIGUOUS_NAME;
 
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -56,6 +58,93 @@ final class AstDisambiguationPass {
     public static void disambigWithCtx(NodeStream<? extends JavaNode> nodes, ReferenceCtx ctx) {
         assert ctx != null : "Null context";
         nodes.forEach(it -> it.acceptVisitor(DisambigVisitor.INSTANCE, ctx));
+    }
+
+    /**
+     * Returns the symbol of a supertype in the header of a type declaration,
+     * disambiguating it now if needed. This is used to walk the hierarchy of
+     * a type while type headers are being disambiguated, which may happen in
+     * any order (#4436). Returns null if the supertype is itself being
+     * disambiguated, which happens with cyclic inheritance (a compile-time
+     * error). If the header has no symbol table yet, this falls back to
+     * full type resolution.
+     */
+    static @Nullable JTypeDeclSymbol getOrDisambigSupertypeSym(ASTClassType supertype) {
+        if (supertype.getReferencedSym() != null) {
+            return supertype.getReferencedSym();
+        } else if (supertype.isBeingDisambiguated()) {
+            return null;
+        }
+
+        AbstractJavaNode clause = (AbstractJavaNode) supertype.getParent();
+        if (clause.symbolTable == null) {
+            // The header has not been processed by the symbol table resolver yet.
+            // The symbol table we would inherit from the parent is not the right one.
+            return supertype.getTypeMirror().getSymbol();
+        }
+
+        ASTTypeDeclaration decl = clause.ancestors(ASTTypeDeclaration.class).firstOrThrow();
+        ReferenceCtx ctx = ReferenceCtx.ofTypeHeader(InternalApiBridge.getProcessor(supertype), decl);
+        supertype.acceptVisitor(DisambigVisitor.INSTANCE, ctx);
+        return supertype.getReferencedSym();
+    }
+
+    /**
+     * Disambiguates a supertype in the header of a type declaration now
+     * if needed, so that its type can be built. Returns false if the
+     * supertype is being disambiguated, so that its type cannot be built
+     * yet. This happens with cyclic inheritance (a compile-time error).
+     * It also happens while the type arguments of the supertype are being
+     * disambiguated. Symbol tables avoid building supertypes in that state,
+     * see {@link #isHierarchyBeingDisambiguated(JClassSymbol)}.
+     */
+    static boolean ensureSupertypeDisambiguated(ASTClassType supertype) {
+        getOrDisambigSupertypeSym(supertype);
+        return !supertype.isBeingDisambiguated();
+    }
+
+    /**
+     * Returns true if the type of some supertype of the given class cannot
+     * be built yet, because the type arguments of that supertype are being
+     * disambiguated. For instance, in {@code class Outer extends Base<Outer.Nested.Y>},
+     * resolving {@code Y} needs the supertypes of {@code Nested}. If its header
+     * refers to a member type inherited by {@code Outer}, finding that member
+     * needs the supertypes of {@code Outer}, whose type arguments are not done
+     * yet. Building the supertypes of {@code Outer} as types then would give
+     * a wrong result, which would be cached in the type of {@code Outer}.
+     *
+     * <p>The hierarchy is walked by symbol, which is possible in that state.
+     * Only classes declared in the current file are inspected: the supertypes
+     * of other classes are not disambiguated by this pass.
+     */
+    static boolean isHierarchyBeingDisambiguated(JClassSymbol sym) {
+        return isHierarchyBeingDisambiguated(sym, new HashSet<>());
+    }
+
+    private static boolean isHierarchyBeingDisambiguated(@Nullable JClassSymbol sym, Set<JClassSymbol> seen) {
+        // the set guards against cyclic inheritance, a compile-time error
+        JavaNode node = sym == null ? null : sym.tryGetNode();
+        if (!(node instanceof ASTTypeDeclaration) || !seen.add(sym)) {
+            return false;
+        }
+        ASTTypeDeclaration decl = (ASTTypeDeclaration) node;
+        ASTClassType superclass = decl.getSuperClassTypeNode();
+        if (superclass != null && hasTypeArgumentsBeingDisambiguated(superclass)
+            || decl.getSuperInterfaceTypeNodes().any(AstDisambiguationPass::hasTypeArgumentsBeingDisambiguated)
+            || isHierarchyBeingDisambiguated(sym.getSuperclass(), seen)) {
+            return true;
+        }
+        for (JClassSymbol itf : sym.getSuperInterfaces()) {
+            if (isHierarchyBeingDisambiguated(itf, seen)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The symbol is set before the type arguments are visited.
+    private static boolean hasTypeArgumentsBeingDisambiguated(ASTClassType supertype) {
+        return supertype.getReferencedSym() != null && supertype.isBeingDisambiguated();
     }
 
     static void retryDisambigWithCtx(NodeStream<? extends ASTAmbiguousName> nodes, ReferenceCtx ctx, JSymbolTable symbolTable) {
@@ -158,22 +247,54 @@ final class AstDisambiguationPass {
         @Override
         public Void visit(ASTClassType type, ReferenceCtx ctx) {
 
-            if (type.getReferencedSym() != null) {
+            if (type.getReferencedSym() != null || type.isBeingDisambiguated()) {
                 return null;
             }
 
+            type.setBeingDisambiguated(true);
+            try {
+                disambigClassType(type, ctx);
+            } finally {
+                type.setBeingDisambiguated(false);
+            }
+            return null;
+        }
+
+        private void disambigClassType(ASTClassType type, ReferenceCtx ctx) {
             if (type.getFirstChild() instanceof ASTAmbiguousName) {
                 type.getFirstChild().acceptVisitor(this, ctx);
             }
 
-            // revisit children, which may have changed
-            visitChildren(type, ctx);
+            // The type arguments are visited after the symbol of this type
+            // is set. They may refer to member types of the class whose
+            // header contains this type, eg `class Foo extends Sup implements I<Foo.Inner>`.
+            // Looking up those members walks the supertypes of that class
+            // by symbol, so this type must already have its symbol (#4436).
+            ASTTypeArguments typeArgs = type.getTypeArguments();
 
-            if (type.getReferencedSym() != null) {
-                postProcess(type, ctx);
-                return null;
+            // revisit children, which may have changed
+            for (int i = 0; i < type.getNumChildren(); i++) {
+                JavaNode child = type.getChild(i);
+                if (child != typeArgs) {
+                    child.acceptVisitor(this, ctx);
+                }
             }
 
+            if (type.getReferencedSym() == null) {
+                setClassSymbol(type, ctx);
+            }
+
+            if (typeArgs != null) {
+                typeArgs.acceptVisitor(this, ctx);
+            }
+
+            if (type.getReferencedSym() != null) {
+                // the symbol is null for qualified ctor calls
+                postProcess(type, ctx);
+            }
+        }
+
+        private static void setClassSymbol(ASTClassType type, ReferenceCtx ctx) {
             ASTClassType lhsType = type.getQualifier();
             if (lhsType != null) {
                 JTypeDeclSymbol lhsSym = lhsType.getReferencedSym();
@@ -185,18 +306,13 @@ final class AstDisambiguationPass {
                     // Leave the reference null, this is handled lazily,
                     // because the interaction it depends on the type of
                     // the qualifier
-                    return null;
+                    return;
                 }
 
-                if (type.getReferencedSym() == null) {
-                    setClassSymbolIfNoQualifier(type, ctx);
-                }
+                setClassSymbolIfNoQualifier(type, ctx);
             }
 
             assert type.getReferencedSym() != null : "Null symbol for " + type;
-
-            postProcess(type, ctx);
-            return null;
         }
 
         private static void setClassSymbolIfNoQualifier(ASTClassType type, ReferenceCtx ctx) {

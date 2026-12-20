@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTParameter;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Scans classes which implement the `Queueable` interface. If the `public void
@@ -43,16 +44,18 @@ public class QueueableWithoutFinalizerRule extends AbstractApexRule {
      */
     @Override
     public Object visit(ASTUserClass theClass, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!implementsTheQueueableInterface(theClass)) {
-            return data;
+            return null;
         }
         for (ASTMethod theMethod : theClass.descendants(ASTMethod.class).toList()) {
             if (isTheExecuteMethodOfTheQueueableInterface(theMethod)
                     && !callsTheSystemAttachFinalizerMethod(theMethod)) {
-                asCtx(data).addViolation(theMethod);
+                ctx.addViolation(theMethod);
             }
         }
-        return data;
+        return null;
     }
 
     /** Determines if the class implements the Queueable interface. */

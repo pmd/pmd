@@ -207,6 +207,7 @@ public class MyTestCase {
 }
         ]]></code>
     </test-code>
+
     <test-code>
         <description>Should not count unrelated asserts</description>
         <expected-problems>0</expected-problems>
@@ -225,6 +226,7 @@ public class MyTestCase {
 }
         ]]></code>
     </test-code>
+
     <test-code>
         <description>#1212 [java] Don't raise JUnitTestContainsTooManyAsserts on JUnit 5's assertAll</description>
         <expected-problems>0</expected-problems>
@@ -247,8 +249,9 @@ public class MyTestCase {
                               () -> assertEquals(3, mutableInteger.getValue()));
                 }
             }
-            ]]></code>
+        ]]></code>
     </test-code>
+
     <test-code>
         <description>#2374 [java] False positive JUnitTestContainsTooManyAsserts for JUnit 5 assertAll()</description>
         <expected-problems>0</expected-problems>
@@ -270,7 +273,30 @@ public class MyTestCase {
                     );
                 }
             }
-            ]]></code>
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4781 BDDMockito Test contains more than one assertion</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>11</expected-linenumbers>
+        <code><![CDATA[
+            import static org.mockito.BDDMockito.then;
+
+            import java.util.List;
+
+            import org.junit.jupiter.api.Test;
+
+            public class MyTestCase {
+                private List<String> listMock;
+
+                @Test
+                public void testRegular() {
+                    then(listMock).should().clear();
+                    then(listMock).shouldHaveNoMoreInteractions();
+                }
+            }
+        ]]></code>
     </test-code>
 
     <test-code>
@@ -287,7 +313,7 @@ public class MyTestCase {
                     customAssertion("aueoau");
                 }
             }
-            ]]></code>
+        ]]></code>
     </test-code>
 
 

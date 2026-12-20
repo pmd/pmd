@@ -137,6 +137,7 @@ public class AsmSymbolResolver implements SymbolResolver {
             if (prev != failed && prev != null) {
                 return prev;
             }
+            @SuppressWarnings("PMD.CloseResource") // closed by StreamLoader/ClassStub, see #2456
             @Nullable InputStream inputStream = getStreamOfInternalName(iname);
             Loader loader = inputStream == null ? FailedLoader.INSTANCE : new StreamLoader(internalName, inputStream);
             return new ClassStub(this, iname, loader, observedArity);
