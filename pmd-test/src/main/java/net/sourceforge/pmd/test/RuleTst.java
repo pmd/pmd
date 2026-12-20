@@ -10,7 +10,6 @@ import static net.sourceforge.pmd.util.internal.AuxClasspathUtil.toRawClasspath;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
@@ -290,10 +289,8 @@ public abstract class RuleTst {
             Report report = pmd.performAnalysisAndCollectReport();
             // A rule that cannot be initialized (e.g. an invalid XPath expression) is only logged and then not run.
             // Without this check, a test that expects no violations would pass although the rule never ran.
-            if (reporter.numErrors() > 0) {
-                fail("Rule " + rule.getName() + " could not be run: " + reporter.numErrors()
-                        + " error(s) were reported, see the log for the details");
-            }
+            assertEquals(0, reporter.numErrors(),
+                    "Rule " + rule.getName() + " could not be run: " + reporter.numErrors() + " error(s) were reported, see the log for the details");
             return report;
         }
     }
