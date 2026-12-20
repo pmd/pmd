@@ -480,4 +480,4 @@ CPD has been through three major incarnations:
     [Burrows-Wheeler transform](https://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform).
 
 *   Finally, it was rewritten by Steve Hawkins to use the
-    [Karp-Rabin](http://www.nist.gov/dads/HTML/karpRabin.html) string matching algorithm.
+    [Karp-Rabin](https://xlinux.nist.gov/dads/HTML/karpRabin.html) string matching algorithm.
