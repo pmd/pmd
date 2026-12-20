@@ -807,6 +807,34 @@ class Overlapping {
     </test-code>
 
     <test-code>
+        <description>A member class of a local class captures an array parameter from the enclosing method</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <expected-messages>
+            <message>The user-supplied array 'input' is stored directly.</message>
+        </expected-messages>
+        <code><![CDATA[
+class Capture {
+    void store(int[] input, boolean copy) {
+        class Local {
+            class Member {
+                int[] data;
+                void set() {
+                    if (copy) {
+                        data = input.clone();
+                    } else {
+                        data = input;
+                    }
+                }
+            }
+        }
+        new Local().new Member().set();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>Shared container paths retain the original arrays when branches merge</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>22</expected-linenumbers>
