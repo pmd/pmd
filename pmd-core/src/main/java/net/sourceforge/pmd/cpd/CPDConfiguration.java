@@ -63,6 +63,8 @@ public class CPDConfiguration extends AbstractConfiguration {
 
     private boolean ignoreUsings;
 
+    private boolean ignoreImports;
+
     private boolean ignoreLiteralSequences = false;
 
     private boolean ignoreIdentifierAndLiteralSequences = false;
@@ -215,6 +217,14 @@ public class CPDConfiguration extends AbstractConfiguration {
 
     public void setIgnoreUsings(boolean ignoreUsings) {
         this.ignoreUsings = ignoreUsings;
+    }
+
+    public boolean isIgnoreImports() {
+        return ignoreImports;
+    }
+
+    public void setIgnoreImports(boolean ignoreImports) {
+        this.ignoreImports = ignoreImports;
     }
 
     public boolean isIgnoreLiteralSequences() {

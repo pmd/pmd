@@ -65,7 +65,7 @@ identify structurally identical code that only differs in naming (different clas
 different parameter names).
 
 There are other similar options: `--ignore-annotations`, `--ignore-literals`, `--ignore-literal-sequences`,
-`--ignore-sequences`, `--ignore-usings`.
+`--ignore-sequences`, `--ignore-usings`, `--ignore-imports`.
 
 Note that these options are *disabled* by default (e.g. identifiers are *not* replaced with the same placeholder
 value). By default, CPD finds identical duplicates. Using these options, the found duplicates are not anymore
@@ -157,6 +157,11 @@ exactly identical.
                description="Ignore `using` directives in C# when comparing text.
                             By default, using directives are not ignored."
                languages="C#"
+    %}
+    {% include custom/cli_option_row.html options="--ignore-imports"
+               description="Ignore `import` and `from ... import` statements in Python and `using` directives in C# when comparing text.
+                            By default, imports are not ignored."
+               languages="C#, Python"
     %}
     {% include custom/cli_option_row.html options="--no-skip-blocks"
                description="Do not skip code blocks matched by `--skip-blocks-pattern`"
@@ -361,9 +366,14 @@ Andy Glover wrote an Ant task for CPD; here's how to use it:
                languages="Java"
     %}
     {% include custom/cli_option_row.html options="ignoreUsings"
-               description="Ignore using directives in C#."
+               description="Ignore using directives in C#. This Ant option applies to C# only; use `ignoreImports` for Python."
                default="false"
                languages="C#"
+    %}
+    {% include custom/cli_option_row.html options="ignoreImports"
+               description="Ignore import statements in Python and using directives in C#."
+               default="false"
+               languages="C#, Python"
     %}
     {% include custom/cli_option_row.html options="skipDuplicateFiles"
                description="Ignore multiple copies of files of the same name and length in comparison."
