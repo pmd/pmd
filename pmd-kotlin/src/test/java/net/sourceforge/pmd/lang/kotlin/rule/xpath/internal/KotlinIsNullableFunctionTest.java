@@ -79,4 +79,34 @@ class KotlinIsNullableFunctionTest extends BaseKotlinXPathFunctionTest {
         assertViolationAt(report, 24, 36,
                 "Expected violation for nullableSecond (String?) sharing a line with a non-nullable declaration");
     }
+
+    @Test
+    void isNullableDoesNotLeakDestructuredComponentOntoWholeDeclaration() {
+        Report report = runXPath("//PropertyDeclaration[pmd-kotlin:isNullable()]",
+                "fun f(p: Pair<String?, Int>) { val (a, b) = p }");
+        assertNoErrors(report);
+        assertNoViolationAtLine(report, 1,
+                "Whole destructuring PropertyDeclaration must not inherit nullability of component 'a'");
+    }
+
+    @Test
+    void isNullableMatchesNullableDestructuredComponent() {
+        Report report = runXPath("//VariableDeclaration[pmd-kotlin:isNullable()]",
+                "fun f(p: Pair<String?, Int>) { val (a, b) = p }");
+        assertNoErrors(report);
+        assertViolationAtLine(report, 1, "Expected violation on VariableDeclaration 'a' (String?)");
+    }
+
+    @Test
+    void isNullableDoesNotLeakLoopVariableOntoForStatement() {
+        String code = "fun f(items: List<String?>) {\n  for (s in items) { }\n}";
+        Report forStatement = runXPath("//ForStatement[pmd-kotlin:isNullable()]", code);
+        assertNoErrors(forStatement);
+        assertNoViolationAtLine(forStatement, 2,
+                "ForStatement must not inherit nullability of loop variable 's' (String?)");
+
+        Report variable = runXPath("//ForStatement/VariableDeclaration[pmd-kotlin:isNullable()]", code);
+        assertNoErrors(variable);
+        assertViolationAtLine(variable, 2, "Expected violation on loop variable 's' (String?)");
+    }
 }

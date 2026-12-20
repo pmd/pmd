@@ -82,6 +82,8 @@ Stach="Stach"
 Loder="Loder"
 Hendler="Hendler"
 Ure="Ure"
+YukiAoto="YukiAoto"
+Lyin="Lyin"
 
 [default]
 extend-ignore-re = [ "thr\\(ough", "org.testng" ]

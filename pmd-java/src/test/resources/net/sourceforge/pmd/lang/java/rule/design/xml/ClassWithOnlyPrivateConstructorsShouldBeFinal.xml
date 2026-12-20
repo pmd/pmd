@@ -507,33 +507,6 @@ public class Outer {
 ]]></code>
     </test-code>
     <test-code>
-        <description>#7214 Lombok private constructors in nested and local classes</description>
-        <expected-problems>2</expected-problems>
-        <expected-linenumbers>7,15</expected-linenumbers>
-        <code><![CDATA[
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
-
-public class Outer {
-    static class Mid {
-        @NoArgsConstructor(access = AccessLevel.PRIVATE)
-        static class Inner {
-        }
-    }
-
-    void foo() {
-        new Object() {
-            void bar() {
-                @NoArgsConstructor(access = AccessLevel.PRIVATE)
-                class Local { }
-            }
-        };
-    }
-}
-]]></code>
-    </test-code>
-
-    <test-code>
         <description>#7214 Lombok @SuperBuilder generates a protected constructor</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[

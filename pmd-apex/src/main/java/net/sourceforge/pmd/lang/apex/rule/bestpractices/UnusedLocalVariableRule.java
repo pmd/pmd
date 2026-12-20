@@ -29,6 +29,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class UnusedLocalVariableRule extends AbstractApexRule {
     private static final Set<String> DATABASE_QUERY_METHODS = new HashSet<>(Arrays.asList(
@@ -46,12 +47,14 @@ public class UnusedLocalVariableRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTVariableDeclaration node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         String variableName = node.getImage();
 
         ASTBlockStatement variableContext = node.ancestors(ASTBlockStatement.class).first();
         if (variableContext == null) {
             // if there is no parent BlockStatement, e.g. in triggers
-            return data;
+            return null;
         }
 
         List<ApexNode<?>> potentialUsages = new ArrayList<>();
@@ -67,18 +70,18 @@ public class UnusedLocalVariableRule extends AbstractApexRule {
             }
 
             if (StringUtils.equalsIgnoreCase(variableName, usage.getImage())) {
-                return data;
+                return null;
             }
         }
 
         List<String> bindingVariables = new ArrayList<>(findBindingsInSOQLStringLiterals(variableContext));
         bindingVariables.addAll(findBindingsInSOSLQueries(variableContext));
         if (bindingVariables.contains(variableName.toLowerCase(Locale.ROOT))) {
-            return data;
+            return null;
         }
 
-        asCtx(data).addViolation(node, variableName);
-        return data;
+        ctx.addViolation(node, variableName);
+        return null;
     }
 
     /**

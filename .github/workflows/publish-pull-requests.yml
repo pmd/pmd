@@ -21,7 +21,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 #v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc #v3.4.0
         id: pmd-actions-helper-app-token
         with:
           client-id: ${{ secrets.PMD_ACTIONS_HELPER_CLIENT_ID }}
@@ -207,7 +207,7 @@ jobs:
           
           echo "### Result" >> "${GITHUB_STEP_SUMMARY}"
           echo "${comment}" >> "${GITHUB_STEP_SUMMARY}"
-      - uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 #v3.0.5
+      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c #v4.0.0
         with:
           GITHUB_TOKEN: ${{ steps.pmd-actions-helper-app-token.outputs.token }}
           header: pmd-publish-pull-requests

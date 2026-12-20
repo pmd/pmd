@@ -11,19 +11,20 @@ sidebar: pmd_sidebar
 
 ### Requirements
 
-*   Java {{ site.pmd.java_run_version }} or above: [Java JRE](http://www.oracle.com/technetwork/java/javase/downloads/index.html),
+*   Java {{ site.pmd.java_run_version }} or above: [Java JRE](https://www.oracle.com/java/technologies/downloads/),
     OpenJDK from [Azul](https://www.azul.com/downloads/zulu-community/)
     or [Adoptium](https://adoptium.net).
 
 *   A zip archiver, e.g.:
     
-    * For Windows: [Winzip](http://winzip.com) or the free [7-zip](http://www.7-zip.org/)
-    * For Linux / Unix: [InfoZip](http://infozip.sourceforge.net/)
+    * For Windows: [Winzip](https://winzip.com) or the free [7-zip](https://www.7-zip.org/)
+    * For Linux / Unix: [InfoZip](https://infozip.sourceforge.net/)
 
 > [!NOTE]
 > For executing the Designer (`pmd designer`) using [OpenJDK](https://jdk.java.net) or Java 11+, you need 
 > additionally [JavaFX](https://gluonhq.com/products/javafx/). Download it, extract it and set the environment 
 > variable `JAVAFX_HOME` pointing at that directory.
+> Java 9 and 10 are not supported. See [The rule designer](pmd_userdocs_extending_designer_reference.html).
 
 
 ### Installation

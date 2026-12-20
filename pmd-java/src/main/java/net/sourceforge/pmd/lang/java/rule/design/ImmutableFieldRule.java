@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
@@ -25,6 +26,7 @@ import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass;
 import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass.AssignmentEntry;
 import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass.DataflowResult;
+import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.CollectionUtil;
 
 public class ImmutableFieldRule extends AbstractJavaRulechainRule {
@@ -47,7 +49,8 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
     private static final Function<Object, JavaNode> INTERESTING_ANCESTOR =
         NodeStream.asInstanceOf(ASTLambdaExpression.class,
                                 ASTTypeDeclaration.class,
-                                ASTConstructorDeclaration.class);
+                                ASTConstructorDeclaration.class,
+                                ASTInitializer.class);
 
     public ImmutableFieldRule() {
         super(ASTFieldDeclaration.class);
@@ -56,6 +59,7 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
 
     @Override
     public Object visit(ASTFieldDeclaration field, Object data) {
+        RuleContext ctx = (RuleContext) data;
         ASTTypeDeclaration enclosingType = field.getEnclosingType();
         if (field.getEffectiveVisibility().isAtMost(Visibility.V_PRIVATE)
             && !field.getModifiers().hasAny(JModifier.VOLATILE, JModifier.STATIC, JModifier.FINAL)
@@ -73,7 +77,7 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                         hasWrite = true;
 
                         JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
-                        if (!(enclosing instanceof ASTConstructorDeclaration)
+                        if (!isConstructorOrInstanceInitializer(enclosing)
                             || enclosing.getEnclosingType() != enclosingType) {
                             continue outer; // written-to outside ctor
                         }
@@ -87,14 +91,19 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
 
                 if (!hasWrite && !isBlank) {
                     //todo this case may also handle static fields easily.
-                    asCtx(data).addViolation(varId, varId.getName());
+                    ctx.addViolation(varId, varId.getName());
                 } else if (hasWrite && defaultValueDoesNotReachEndOfCtor(dataflow, varId)) {
-                    asCtx(data).addViolation(varId, varId.getName());
+                    ctx.addViolation(varId, varId.getName());
                 }
             }
 
         }
         return null;
+    }
+
+    private static boolean isConstructorOrInstanceInitializer(JavaNode node) {
+        return node instanceof ASTConstructorDeclaration
+            || node instanceof ASTInitializer && !((ASTInitializer) node).isStatic();
     }
 
     private boolean defaultValueDoesNotReachEndOfCtor(DataflowResult dataflow, ASTVariableId varId) {

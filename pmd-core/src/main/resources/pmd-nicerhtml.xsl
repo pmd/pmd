@@ -80,8 +80,7 @@
 		</style>
 		</head>
 		<body>
-			<a name="top"></a>
-      <table border="0" cellpadding="0" cellspacing="0" width="100%">
+      <table id="top" border="0" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td class="bannercell" rowspan="2">
         </td>
@@ -197,8 +196,7 @@
 	<xsl:template match="pmd:file">
 		<!--** Process node 'file' : violations details -->
 		<xsl:variable name="anchor" select="translate(@name, '\/', '__')"></xsl:variable>
-		<a name="f-{$anchor}"></a>
-		<h3>File <xsl:value-of select="@name" /></h3>
+		<h3 id="f-{$anchor}">File <xsl:value-of select="@name" /></h3>
 
 		<table class="log" border="0" cellpadding="5" cellspacing="2"
 			width="100%">
@@ -217,12 +215,10 @@
 					<td>
 						[<xsl:value-of select="@ruleset" />.<xsl:value-of select="@rule" />]
 						 -
-						 <xsl:choose>
-						 <xsl:when test="@externalInfoUrl">
-						 <a href="{@externalInfoUrl}"><xsl:value-of select="text()" disable-output-escaping="yes" /></a>
-						 </xsl:when>
-						 <xsl:otherwise><xsl:value-of select="text()" disable-output-escaping="yes" /></xsl:otherwise>
-						 </xsl:choose>
+						<xsl:call-template name="info-link">
+							<xsl:with-param name="url" select="@externalInfoUrl"/>
+							<xsl:with-param name="label" select="text()"/>
+						</xsl:call-template>
 					</td>
 					<td>
 						<xsl:value-of select="@beginline" /> - <xsl:value-of select="@endline"/>
@@ -267,5 +263,24 @@
 			<xsl:if test="position() mod 2 = 1">a</xsl:if>
 			<xsl:if test="position() mod 2 = 0">b</xsl:if>
 		</xsl:attribute>
+	</xsl:template>
+
+	<xsl:template name="info-link">
+		<xsl:param name="url"/>
+		<xsl:param name="label"/>
+		<xsl:variable name="head"
+						select="translate(substring($url, 1, 8),
+						'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+						'abcdefghijklmnopqrstuvwxyz')"/>
+		<xsl:choose>
+			<xsl:when test="starts-with($head, 'https://') or starts-with($head, 'http://')">
+				<a href="{$url}" rel="noopener noreferrer">
+					<xsl:value-of select="$label"/>
+				</a>
+			</xsl:when>
+			<xsl:otherwise>
+				<xsl:value-of select="$label"/>
+			</xsl:otherwise>
+		</xsl:choose>
 	</xsl:template>
 </xsl:stylesheet>

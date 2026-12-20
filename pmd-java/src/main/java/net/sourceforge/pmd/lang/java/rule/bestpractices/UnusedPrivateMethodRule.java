@@ -68,7 +68,8 @@ public class UnusedPrivateMethodRule extends AbstractIgnoredAnnotationRule {
                 OverloadSelectionResult selectionInfo = ref.getOverloadSelectionInfo();
                 JExecutableSymbol calledMethod = selectionInfo.getMethodType().getSymbol();
                 if (calledMethod.isUnresolved() || selectionInfo.isFailed()) {
-                    // When overload resolution failed, the selected symbol is an
+                    // Incomplete auxclasspath: when the called method is unresolved or
+                    // overload resolution failed, the selected symbol is an
                     // arbitrary fallback and we cannot trust which overload was
                     // actually called. Treat it like an unresolved call to avoid
                     // false positives on the other overloads.
@@ -118,7 +119,7 @@ public class UnusedPrivateMethodRule extends AbstractIgnoredAnnotationRule {
                        it -> it.getVisibility() == Visibility.V_PRIVATE
                            && !hasIgnoredAnnotation(it)
                            && !hasExcludedName(it)
-                           && !(it.getArity() == 0 && methodsUsedByAnnotations.contains(it.getName())))
+                           && !isReferencedByAnnotation(it, methodsUsedByAnnotations))
                    .collect(Collectors.toMap(
                        ASTMethodDeclaration::getSymbol,
                        m -> m
@@ -126,8 +127,16 @@ public class UnusedPrivateMethodRule extends AbstractIgnoredAnnotationRule {
     }
 
 
-
-
+    private static boolean isReferencedByAnnotation(ASTMethodDeclaration method, Set<String> references) {
+        if (method.getArity() != 0) {
+            return false;
+        }
+        String name = method.getName();
+        // JUnit MethodSource uses binary class names, including '$' for nested classes.
+        String qualifiedName = method.getEnclosingType().getBinaryName() + "#" + name;
+        return references.contains(name) || references.contains(name + "()")
+            || references.contains(qualifiedName) || references.contains(qualifiedName + "()");
+    }
 
     private boolean hasExcludedName(ASTMethodDeclaration node) {
         return SERIALIZATION_METHODS.contains(node.getName());

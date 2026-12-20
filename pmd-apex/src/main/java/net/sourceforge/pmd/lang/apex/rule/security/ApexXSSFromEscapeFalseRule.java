@@ -13,6 +13,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Finds all .addError method calls that are not HTML escaped on purpose
@@ -30,19 +31,21 @@ public class ApexXSSFromEscapeFalseRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
         for (ASTMethodCallExpression methodCall : node.descendants(ASTMethodCallExpression.class)) {
             if (Helper.isMethodName(methodCall, ADD_ERROR)) {
-                validateBooleanParameter(methodCall, data);
+                validateBooleanParameter(methodCall, ctx);
             }
         }
-        return data;
+        return null;
     }
 
-    private void validateBooleanParameter(ASTMethodCallExpression methodCall, Object data) {
+    private void validateBooleanParameter(ASTMethodCallExpression methodCall, RuleContext ctx) {
         int numberOfChildren = methodCall.getNumChildren();
         if (numberOfChildren == 3) { // addError('',false)
             Object potentialLiteral = methodCall.getChild(2);
@@ -51,16 +54,16 @@ public class ApexXSSFromEscapeFalseRule extends AbstractApexRule {
                 if (parameter.isBoolean()) {
                     boolean paramValue = Boolean.parseBoolean(parameter.getImage());
                     if (!paramValue) {
-                        validateLiteralPresence(methodCall, data);
+                        validateLiteralPresence(methodCall, ctx);
                     }
                 }
             }
         }
     }
 
-    private void validateLiteralPresence(ASTMethodCallExpression methodCall, Object data) {
+    private void validateLiteralPresence(ASTMethodCallExpression methodCall, RuleContext ctx) {
         for (ASTVariableExpression v : methodCall.descendants(ASTVariableExpression.class)) {
-            asCtx(data).addViolation(v);
+            ctx.addViolation(v);
         }
     }
 

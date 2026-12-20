@@ -32,6 +32,7 @@ import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulechainRule {
 
@@ -47,6 +48,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
 
     @Override
     public Object visit(ASTConstructorCall node, Object data) {
+        RuleContext ctx = (RuleContext) data;
         // skip anonymous classes with body - they might transform their byte[] constructor argument - we don't analyze this
         ASTAnonymousClassDeclaration anonClass = node.getAnonymousClassDeclaration();
         if (anonClass != null && !anonClass.getBody().isEmpty()) {
@@ -56,10 +58,10 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
         if (TypeTestUtil.isExactlyA(type, node)) {
             ASTArgumentList arguments = node.getArguments();
             if (arguments.size() > 0) {
-                validateProperKeyArgument(data, arguments.get(0));
+                validateProperKeyArgument(ctx, arguments.get(0));
             }
         }
-        return data;
+        return null;
     }
 
     /**
@@ -68,21 +70,21 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
      *
      * <p>Then checks the expression for being a string literal or array
      */
-    private void validateProperKeyArgument(Object data, ASTExpression firstArgumentExpression) {
+    private void validateProperKeyArgument(RuleContext ctx, ASTExpression firstArgumentExpression) {
         if (firstArgumentExpression == null) {
             return;
         }
 
-        ASTVariableAccess varAccess = null;
+        ASTNamedReferenceExpr varAccess = null;
         if (firstArgumentExpression instanceof ASTMethodCall) {
             // check for method call on a named variable
             ASTExpression expr = ((ASTMethodCall) firstArgumentExpression).getQualifier();
-            if (expr instanceof ASTVariableAccess) {
-                varAccess = (ASTVariableAccess) expr;
+            if (isNamedVariable(expr)) {
+                varAccess = (ASTNamedReferenceExpr) expr;
             }
-        } else if (firstArgumentExpression instanceof ASTVariableAccess) {
+        } else if (isNamedVariable(firstArgumentExpression)) {
             // check for named variable
-            varAccess = (ASTVariableAccess) firstArgumentExpression;
+            varAccess = (ASTNamedReferenceExpr) firstArgumentExpression;
         }
 
         if (varAccess != null && varAccess.getSignature() != null && varAccess.getSignature().getSymbol() != null) {
@@ -93,11 +95,11 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
                     return;
                 }
 
-                validateProperKeyArgument(data, varDecl.getInitializer());
-                validateVarUsages(data, varAccess, varDecl);
+                validateProperKeyArgument(ctx, varDecl.getInitializer());
+                validateVarUsages(ctx, varAccess, varDecl);
             } else if (varAccess.isCompileTimeConstant()
                     && varAccess.getConstValue() instanceof String) {
-                asCtx(data).addViolation(varAccess);
+                ctx.addViolation(varAccess);
             }
         } else if (firstArgumentExpression instanceof ASTConstructorCall) {
             ASTConstructorCall constructorCall = (ASTConstructorCall) firstArgumentExpression;
@@ -105,30 +107,37 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
             if (arguments.size() == 1
                     && TypeTestUtil.isExactlyA(String.class, constructorCall.getTypeNode())
                     && TypeTestUtil.isExactlyA(char[].class, arguments.get(0))) {
-                validateHardCodedCharArray(data, arguments.get(0));
+                validateHardCodedCharArray(ctx, arguments.get(0));
             } else {
-                addViolationForStringLiteral(data, firstArgumentExpression);
+                addViolationForStringLiteral(ctx, firstArgumentExpression);
             }
         } else if (firstArgumentExpression instanceof ASTArrayAllocation) {
             // hard-coded array (default initialized or with constant values)
             ASTArrayInitializer arrayInit = ((ASTArrayAllocation) firstArgumentExpression).getArrayInitializer();
             if (arrayInit != null) {
-                asCtx(data).addViolation(arrayInit);
+                ctx.addViolation(arrayInit);
             } else {
                 // default-initialized array with length > 0
                 Optional<Number> length = determineArrayLength((ASTArrayAllocation) firstArgumentExpression);
                 // when length is null, then the expression is not a constant (e.g. method call)
                 if (!length.isPresent() || length.get().intValue() > 0) {
-                    asCtx(data).addViolation(firstArgumentExpression);
+                    ctx.addViolation(firstArgumentExpression);
                 }
             }
         } else if (firstArgumentExpression instanceof ASTArrayInitializer) {
             // hard coded array
-            asCtx(data).addViolation(firstArgumentExpression);
+            ctx.addViolation(firstArgumentExpression);
         } else {
             // string literal
-            addViolationForStringLiteral(data, firstArgumentExpression);
+            addViolationForStringLiteral(ctx, firstArgumentExpression);
         }
+    }
+
+    /**
+     * Whether the expression is a named variable, or a field of this object accessed as {@code this.field}.
+     */
+    private static boolean isNamedVariable(ASTExpression expression) {
+        return expression instanceof ASTVariableAccess || JavaAstUtils.isSyntacticThisFieldAccess(expression);
     }
 
     private Optional<Number> determineArrayLength(ASTArrayAllocation arrayAllocation) {
@@ -162,7 +171,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
      * @param varAccess
      * @return
      */
-    private boolean isArrayModifiedOrLeaked(ASTVariableId varDecl, ASTVariableAccess varAccess) {
+    private boolean isArrayModifiedOrLeaked(ASTVariableId varDecl, ASTNamedReferenceExpr varAccess) {
         boolean isArray = TypeTestUtil.isExactlyA(byte[].class, varDecl.getTypeMirror());
         if (!isArray) {
             return false;
@@ -186,7 +195,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
      * @param localUsages
      * @return
      */
-    private boolean arrayIsModifiedLocally(ASTVariableAccess varAccess, List<ASTNamedReferenceExpr> localUsages) {
+    private boolean arrayIsModifiedLocally(ASTNamedReferenceExpr varAccess, List<ASTNamedReferenceExpr> localUsages) {
         // if there are any writes to array elements which calculate values (e.g. return values of method calls)
         boolean anyWritesToArrayElements = localUsages.stream()
                 .filter(ref -> ref.getParent() instanceof ASTArrayAccess)
@@ -220,7 +229,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
      * @param varAccess
      * @param localUsages
      */
-    private boolean arrayIsLeaking(ASTVariableAccess varAccess, List<ASTNamedReferenceExpr> localUsages) {
+    private boolean arrayIsLeaking(ASTNamedReferenceExpr varAccess, List<ASTNamedReferenceExpr> localUsages) {
         // the variable is used in a method call - the method might change the array
         boolean leakIntoMethodCalls = localUsages.stream()
                 .anyMatch(ref -> ref.getParent() instanceof ASTArgumentList);
@@ -239,19 +248,19 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
         return leakIntoMethodCalls || leakIntoFields;
     }
 
-    private void validateHardCodedCharArray(Object data, ASTExpression expression) {
+    private void validateHardCodedCharArray(RuleContext ctx, ASTExpression expression) {
         if (expression instanceof ASTVariableAccess) {
             ASTVariableId varDecl = ((ASTVariableAccess) expression).getReferencedSym().tryGetNode();
             if (varDecl != null) {
-                validateHardCodedCharArray(data, varDecl.getInitializer());
+                validateHardCodedCharArray(ctx, varDecl.getInitializer());
             }
         } else if (expression instanceof ASTArrayAllocation) {
             ASTArrayInitializer arrayInit = ((ASTArrayAllocation) expression).getArrayInitializer();
             if (isConstantCharArray(arrayInit)) {
-                asCtx(data).addViolation(arrayInit);
+                ctx.addViolation(arrayInit);
             }
         } else if (expression instanceof ASTArrayInitializer && isConstantCharArray((ASTArrayInitializer) expression)) {
-            asCtx(data).addViolation(expression);
+            ctx.addViolation(expression);
         }
     }
 
@@ -267,13 +276,13 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
         return true;
     }
 
-    private void addViolationForStringLiteral(Object data, ASTExpression expression) {
+    private void addViolationForStringLiteral(RuleContext ctx, ASTExpression expression) {
         ASTStringLiteral literal = expression.descendantsOrSelf()
                 .filterIs(ASTStringLiteral.class)
                 .filterNot(AbstractHardCodedConstructorArgsVisitor::isPropertyName)
                 .first();
         if (literal != null) {
-            asCtx(data).addViolation(literal);
+            ctx.addViolation(literal);
         }
     }
 
@@ -289,7 +298,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
         return !arguments.isEmpty() && arguments.get(0).descendantsOrSelf().any(node -> node == literal);
     }
 
-    private void validateVarUsages(Object data, ASTVariableAccess varAccess, ASTVariableId varDecl) {
+    private void validateVarUsages(RuleContext ctx, ASTNamedReferenceExpr varAccess, ASTVariableId varDecl) {
         List<ASTNamedReferenceExpr> localUsages = new ArrayList<>(varDecl.getLocalUsages());
         localUsages.sort(Node.COORDS_COMPARATOR);
         // remove accesses after the current usage (e.g. ctor call)
@@ -301,7 +310,7 @@ abstract class AbstractHardCodedConstructorArgsVisitor extends AbstractJavaRulec
             .filter(u -> u.getParent() instanceof ASTAssignmentExpression)
             .forEach(usage -> {
                 ASTAssignmentExpression assignment = (ASTAssignmentExpression) usage.getParent();
-                validateProperKeyArgument(data, assignment.getRightOperand());
+                validateProperKeyArgument(ctx, assignment.getRightOperand());
             });
     }
 }

@@ -12,9 +12,11 @@ import static net.sourceforge.pmd.util.AssertionUtil.isValidJavaPackageName;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -150,47 +152,29 @@ final class SymTableFactory {
             return parent;
         }
 
-        ShadowChainBuilder<JTypeMirror, ScopeInfo>.ResolverBuilder importedTypes = TYPES.new ResolverBuilder();
-        ShadowChainBuilder<JVariableSig, ScopeInfo>.ResolverBuilder importedFields = VARS.new ResolverBuilder();
-        List<JClassType> importedMethodContainers = new ArrayList<>();
-
+        List<JClassType> staticImportContainers = new ArrayList<>();
         Set<String> lazyImportedPackagesAndTypes = new LinkedHashSet<>();
 
-        fillImportOnDemands(importsOnDemand, importedTypes, importedFields, importedMethodContainers, lazyImportedPackagesAndTypes);
+        fillImportOnDemands(importsOnDemand, staticImportContainers, lazyImportedPackagesAndTypes);
 
-        NameResolver<JMethodSig> methodResolver =
-            NameResolver.composite(CollectionUtil.map(importedMethodContainers, c -> JavaResolvers.staticImportOnDemandMethodResolver(c, thisPackage)));
-
-        ShadowChainNode<JVariableSig, ScopeInfo> vars = VARS.shadow(varNode(parent), ScopeInfo.IMPORT_ON_DEMAND, importedFields);
-        ShadowChainNode<JMethodSig, ScopeInfo> methods = METHODS.shadow(methodNode(parent), ScopeInfo.IMPORT_ON_DEMAND, methodResolver);
-        ShadowChainNode<JTypeMirror, ScopeInfo> types;
-        if (lazyImportedPackagesAndTypes.isEmpty()) {
-            // then we don't need to use the lazy impl
-            types = TYPES.shadow(typeNode(parent), ScopeInfo.IMPORT_ON_DEMAND, importedTypes);
-        } else {
-            types = TYPES.shadowWithCache(
-                typeNode(parent),
-                ScopeInfo.IMPORT_ON_DEMAND,
-                importedTypes.getMutableMap(),
-                JavaResolvers.importedOnDemand(lazyImportedPackagesAndTypes, processor.getSymResolver(), thisPackage)
-            );
+        NameResolver<JTypeMirror> typeResolver = staticImportOnDemandTypes(staticImportContainers);
+        if (!lazyImportedPackagesAndTypes.isEmpty()) {
+            NameResolver<JTypeMirror> importedOnDemand = JavaResolvers.importedOnDemand(lazyImportedPackagesAndTypes, processor.getSymResolver(), thisPackage);
+            typeResolver = firstNonEmpty(typeResolver, importedOnDemand);
         }
 
-        return buildTable(parent, vars, methods, types);
+        return staticImportOnDemandTable(parent, ScopeInfo.IMPORT_ON_DEMAND, staticImportContainers, typeResolver);
     }
 
     private void fillImportOnDemands(Iterable<ASTImportDeclaration> importsOnDemand,
-                                     ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder importedTypes,
-                                     ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder importedFields,
-                                     List<JClassType> importedMethodContainers,
+                                     List<JClassType> staticImportContainers,
                                      Set<String> importedPackagesAndTypes) {
 
         for (ASTImportDeclaration anImport : importsOnDemand) {
             assert anImport.isImportOnDemand() : "Expected import on demand: " + anImport;
 
             if (anImport.isStatic()) {
-                fillStaticImportOnDemand(Optional.of(anImport), anImport.getImportedName(),
-                        importedTypes, importedFields, importedMethodContainers);
+                fillStaticImportOnDemand(Optional.of(anImport), anImport.getImportedName(), staticImportContainers);
             } else {
                 // Type-Import-on-Demand Declaration
                 // This is of the kind <packageName>.*;
@@ -200,9 +184,7 @@ final class SymTableFactory {
     }
 
     private void fillStaticImportOnDemand(Optional<JavaNode> reportLocation, String importedName,
-                                          ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder importedTypes,
-                                          ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder importedFields,
-                                          List<JClassType> importedMethodContainers) {
+                                          List<JClassType> staticImportContainers) {
         // Static-Import-on-Demand Declaration
         // A static-import-on-demand declaration allows all accessible static members of a named type to be imported as needed.
         // includes types members, methods & fields
@@ -214,20 +196,50 @@ final class SymTableFactory {
             containerClass = loadClassOrFail(importedName);
         }
         if (containerClass != null) {
-            // populate the inherited state
-
-            JClassType containerType = (JClassType) containerClass.getTypeSystem().typeOf(containerClass, false);
-
-            Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder, ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> pair =
-                    JavaResolvers.importOnDemandMembersResolvers(containerType, thisPackage);
-
-            importedTypes.absorb(pair.getLeft());
-            importedFields.absorb(pair.getRight());
-
-            importedMethodContainers.add(containerType);
+            // Members are resolved lazily, because the container
+            // may be declared in this file, and its supertypes may
+            // not have been disambiguated yet (#4436)
+            staticImportContainers.add((JClassType) containerClass.getTypeSystem().typeOf(containerClass, false));
         }
 
         // can't be resolved sorry
+    }
+
+    private NameResolver<JTypeMirror> staticImportOnDemandTypes(List<JClassType> containers) {
+        return NameResolver.composite(CollectionUtil.map(containers, c -> JavaResolvers.staticImportOnDemandClassResolver(c.getSymbol(), thisPackage)));
+    }
+
+    private JSymbolTable staticImportOnDemandTable(JSymbolTable parent, ScopeInfo scopeTag, List<JClassType> containers, NameResolver<JTypeMirror> typeResolver) {
+        NameResolver<JVariableSig> fieldResolver =
+            NameResolver.composite(CollectionUtil.map(containers, c -> JavaResolvers.staticImportOnDemandFieldResolver(c, thisPackage)));
+        NameResolver<JMethodSig> methodResolver =
+            NameResolver.composite(CollectionUtil.map(containers, c -> JavaResolvers.staticImportOnDemandMethodResolver(c, thisPackage)));
+
+        ShadowChainNode<JVariableSig, ScopeInfo> vars = fieldResolver.isDefinitelyEmpty()
+                                                        ? varNode(parent)
+                                                        : VARS.shadowWithCache(varNode(parent), scopeTag, new HashMap<>(), fieldResolver);
+        ShadowChainNode<JMethodSig, ScopeInfo> methods = METHODS.shadow(methodNode(parent), scopeTag, methodResolver);
+        ShadowChainNode<JTypeMirror, ScopeInfo> types = typeResolver.isDefinitelyEmpty()
+                                                        ? typeNode(parent)
+                                                        : TYPES.shadowWithCache(typeNode(parent), scopeTag, new HashMap<>(), typeResolver);
+
+        return buildTable(parent, vars, methods, types);
+    }
+
+    /** Returns the results of the first resolver if they're not empty, otherwise those of the second. */
+    private static <S> NameResolver<S> firstNonEmpty(NameResolver<S> first, NameResolver<S> second) {
+        return new NameResolver<S>() {
+            @Override
+            public @NonNull List<S> resolveHere(String simpleName) {
+                List<S> result = first.resolveHere(simpleName);
+                return result.isEmpty() ? second.resolveHere(simpleName) : result;
+            }
+
+            @Override
+            public String toString() {
+                return first + ", then " + second;
+            }
+        };
     }
 
     JSymbolTable moduleImports(JSymbolTable parent, Collection<ASTImportDeclaration> moduleImports) {
@@ -324,7 +336,7 @@ final class SymTableFactory {
                 JClassSymbol containerClass = loadClassReportFailure(anImport, className);
 
                 if (containerClass == null) {
-                    // the auxclasspath is wrong
+                    // Incomplete auxclasspath: the container class of the static import is missing,
                     // bc static imports can't import toplevel types
                     // already reported
                     continue;
@@ -357,21 +369,9 @@ final class SymTableFactory {
     }
 
     JSymbolTable importsOnDemandJavaIo(JSymbolTable parent) {
-        ShadowChainBuilder<JTypeMirror, ScopeInfo>.ResolverBuilder importedTypes = TYPES.new ResolverBuilder();
-        ShadowChainBuilder<JVariableSig, ScopeInfo>.ResolverBuilder importedFields = VARS.new ResolverBuilder();
-        List<JClassType> importedMethodContainers = new ArrayList<>();
-
-        fillStaticImportOnDemand(Optional.empty(), "java.io.IO", importedTypes, importedFields, importedMethodContainers);
-
-        NameResolver<JMethodSig> methodResolver =
-                NameResolver.composite(CollectionUtil.map(importedMethodContainers, c -> JavaResolvers.staticImportOnDemandMethodResolver(c, thisPackage)));
-
-        ShadowChainNode<JVariableSig, ScopeInfo> vars = VARS.shadow(varNode(parent), ScopeInfo.SIMPLE_COMPILATION_UNIT, importedFields);
-        ShadowChainNode<JMethodSig, ScopeInfo> methods = METHODS.shadow(methodNode(parent), ScopeInfo.SIMPLE_COMPILATION_UNIT, methodResolver);
-        // then we don't need to use the lazy impl
-        ShadowChainNode<JTypeMirror, ScopeInfo> types = TYPES.shadow(typeNode(parent), ScopeInfo.SIMPLE_COMPILATION_UNIT, importedTypes);
-
-        return buildTable(parent, vars, methods, types);
+        List<JClassType> staticImportContainers = new ArrayList<>();
+        fillStaticImportOnDemand(Optional.empty(), "java.io.IO", staticImportContainers);
+        return staticImportOnDemandTable(parent, ScopeInfo.SIMPLE_COMPILATION_UNIT, staticImportContainers, staticImportOnDemandTypes(staticImportContainers));
     }
 
     JSymbolTable samePackageSymTable(JSymbolTable parent) {
@@ -389,16 +389,18 @@ final class SymTableFactory {
 
     JSymbolTable typeBody(JSymbolTable parent, @NonNull JClassType t) {
 
-        Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inherited = JavaResolvers.inheritedMembersResolvers(t);
-
         JClassSymbol sym = t.getSymbol();
+
+        Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inherited =
+            JavaResolvers.inheritedMembersResolvers(t, () -> InternalApiBridge.isHierarchyBeingDisambiguated(sym));
 
         ShadowChainNode<JTypeMirror, ScopeInfo> types = typeNode(parent);
         if (!sym.isAnonymousClass()) {
             types = TYPES.shadow(types, ScopeInfo.ENCLOSING_TYPE, t);                                                        // self name
         }
         types = TYPES.shadow(types, ScopeInfo.INHERITED, inherited.getLeft());                                           // inherited classes (note they shadow the enclosing type)
-        types = TYPES.shadow(types, ScopeInfo.ENCLOSING_TYPE_MEMBER, TYPES.groupByName(t.getDeclaredClasses()));       // inner classes declared here
+        // Live lookup: Lombok may add a generated member class after this table is built.
+        types = TYPES.shadow(types, ScopeInfo.ENCLOSING_TYPE_MEMBER, declaredClassesResolver(t));
         types = TYPES.shadow(types, ScopeInfo.TYPE_PARAM, TYPES.groupByName(sym.getTypeParameters()));                   // type parameters
 
         ShadowChainNode<JVariableSig, ScopeInfo> fields = varNode(parent);
@@ -415,6 +417,48 @@ final class SymTableFactory {
 
     JSymbolTable typesInFile(JSymbolTable parent, NodeStream<ASTTypeDeclaration> decls) {
         return SymbolTableImpl.withTypes(parent, TYPES.shadow(typeNode(parent), SAME_FILE, TYPES.groupByName(decls, ASTTypeDeclaration::getTypeMirror)));
+    }
+
+    /**
+     * Puts one member type in scope. Used for class-level annotations, which
+     * are resolved outside the type body.
+     */
+    JSymbolTable withMemberType(JSymbolTable parent, JClassType member) {
+        return SymbolTableImpl.withTypes(
+            parent,
+            TYPES.shadow(typeNode(parent), ScopeInfo.ENCLOSING_TYPE_MEMBER, TYPES.groupByName(member))
+        );
+    }
+
+    /**
+     * Member types are read from the class symbol on each lookup so classes
+     * added later (Lombok {@code @Builder}) stay visible. Instances are cached
+     * until the number of declared classes changes.
+     */
+    private static NameResolver<JTypeMirror> declaredClassesResolver(final JClassType type) {
+        return new NameResolver.SingleNameResolver<JTypeMirror>() {
+            private int cachedCount = -1;
+            private Map<String, JTypeMirror> byName = Collections.emptyMap();
+
+            @Override
+            public @Nullable JTypeMirror resolveFirst(String simpleName) {
+                List<JClassSymbol> declared = type.getSymbol().getDeclaredClasses();
+                if (declared.size() != cachedCount) {
+                    Map<String, JTypeMirror> next = new HashMap<>();
+                    for (JClassType member : type.getDeclaredClasses()) {
+                        next.putIfAbsent(member.getSymbol().getSimpleName(), member);
+                    }
+                    byName = next;
+                    cachedCount = declared.size();
+                }
+                return byName.get(simpleName);
+            }
+
+            @Override
+            public String toString() {
+                return "DeclaredClasses(" + type.getSymbol().getSimpleName() + ")";
+            }
+        };
     }
 
     JSymbolTable selfType(JSymbolTable parent, JClassType sym) {

@@ -6,21 +6,12 @@ package net.sourceforge.pmd.renderers;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.Writer;
-import java.net.URI;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Optional;
 
-import org.apache.commons.lang3.StringEscapeUtils;
-import org.apache.commons.lang3.StringUtils;
-
-import net.sourceforge.pmd.lang.document.FileId;
-import net.sourceforge.pmd.lang.rule.Rule;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.Report;
-import net.sourceforge.pmd.reporting.Report.ConfigurationError;
 import net.sourceforge.pmd.reporting.RuleViolation;
 
 /**
@@ -50,11 +41,7 @@ public class HTMLRenderer extends AbstractIncrementingRenderer {
                        .defaultValue(false)
                        .build();
 
-    private String linkPrefix;
-    private String linePrefix;
-    private boolean replaceHtmlExtension;
-
-    boolean colorize = true;
+    private HTMLBodyWriter body;
 
     public HTMLRenderer() {
         super(NAME, "HTML format");
@@ -69,218 +56,49 @@ public class HTMLRenderer extends AbstractIncrementingRenderer {
         return "html";
     }
 
-    private static String escape(String s) {
-        return StringEscapeUtils.escapeHtml4(s);
-    }
-
-    /**
-     * Write the body of the main body of the HTML content.
-     */
-    public void renderBody(PrintWriter writer, Report report) throws IOException {
-        linkPrefix = getProperty(LINK_PREFIX);
-        linePrefix = getProperty(LINE_PREFIX).orElse(null);
-        replaceHtmlExtension = getProperty(HTML_EXTENSION);
-
-        writer.write("<center><h3>PMD report</h3></center>");
-        writer.write("<center><h3>Problems found</h3></center>");
-        writer.println("<table align=\"center\" cellspacing=\"0\" cellpadding=\"3\"><tr>");
-        writer.println("<th>#</th><th>File</th><th>Line</th><th>Problem</th></tr>");
-        setWriter(writer);
-        renderFileReport(report);
-        writer.write("</table>");
-        glomProcessingErrors(writer, errors);
-        if (showSuppressedViolations) {
-            glomSuppressions(writer, suppressed);
-        }
-        glomConfigurationErrors(writer, configErrors);
-    }
-
     @Override
     public void start() throws IOException {
-        linkPrefix = getProperty(LINK_PREFIX);
-        linePrefix = getProperty(LINE_PREFIX).orElse(null);
-        replaceHtmlExtension = getProperty(HTML_EXTENSION);
-
+        body = new HTMLBodyWriter(
+                writer,
+                getProperty(LINK_PREFIX),
+                getProperty(LINE_PREFIX).orElse(null),
+                getProperty(HTML_EXTENSION),
+                this::determineFileName
+        );
         writer.println("<html><head><title>PMD</title></head><body>");
-        writer.write("<center><h3>PMD report</h3></center>");
-        writer.write("<center><h3>Problems found</h3></center>");
-        writer.println("<table align=\"center\" cellspacing=\"0\" cellpadding=\"3\"><tr>");
-        writer.println("<th>#</th><th>File</th><th>Line</th><th>Problem</th></tr>");
+        body.renderHeader();
     }
 
     @Override
     public void renderFileViolations(Iterator<RuleViolation> violations) throws IOException {
-        glomRuleViolations(writer, violations);
+        body.renderViolations(violations);
     }
 
     @Override
     public void end() throws IOException {
-        writer.write("</table>");
-        glomProcessingErrors(writer, errors);
-        if (showSuppressedViolations) {
-            glomSuppressions(writer, suppressed);
-        }
-        glomConfigurationErrors(writer, configErrors);
+        body.renderFooter(errors, configErrors, suppressed, showSuppressedViolations);
         writer.println("</body></html>");
     }
 
-    private void glomRuleViolations(Writer writer, Iterator<RuleViolation> violations) throws IOException {
-        int violationCount = 1;
-
-        StringBuilder buf = new StringBuilder(500);
-
-        while (violations.hasNext()) {
-            RuleViolation rv = violations.next();
-            buf.setLength(0);
-            buf.append("<tr");
-            if (colorize) {
-                buf.append(" bgcolor=\"lightgrey\"");
-            }
-            colorize = !colorize;
-            buf.append("> ").append(System.lineSeparator());
-            buf.append("<td align=\"center\">").append(violationCount).append("</td>").append(System.lineSeparator());
-            buf.append("<td width=\"*%\">")
-               .append(renderFileNameEscaped(rv.getFileId(), rv.getBeginLine()))
-               .append("</td>")
-                .append(System.lineSeparator());
-            buf.append("<td align=\"center\" width=\"5%\">").append(rv.getBeginLine()).append("</td>").append(System.lineSeparator());
-
-            String d = escape(rv.getDescription());
-
-            String infoUrl = rv.getRule().getExternalInfoUrl();
-            if (StringUtils.isNotBlank(infoUrl)) {
-                URI uri = URI.create(infoUrl);
-                d = "<a href=\"" + uri + "\">" + d + "</a>";
-            }
-            buf.append("<td width=\"*\">")
-               .append(d)
-               .append("</td>")
-               .append(System.lineSeparator())
-               .append("</tr>")
-                .append(System.lineSeparator());
-            writer.write(buf.toString());
-            violationCount++;
-        }
-    }
-
-    private String renderFileNameEscaped(FileId fileId, int beginLine) {
-        return maybeWrap(escape(determineFileName(fileId)),
-                linePrefix == null || beginLine < 0 ? "" : linePrefix + beginLine);
-    }
-
-    private String renderRuleNameEscaped(Rule rule) {
-        String name = escape(rule.getName());
-        String infoUrl = rule.getExternalInfoUrl();
-        if (StringUtils.isNotBlank(infoUrl)) {
-            return "<a href=\"" + infoUrl + "\">" + name + "</a>";
-        }
-        return name;
-    }
-
-    private void glomProcessingErrors(PrintWriter writer, List<Report.ProcessingError> errors) throws IOException {
-
-        if (errors.isEmpty()) {
-            return;
-        }
-
-        writer.write("<hr/>");
-        writer.write("<center><h3>Processing errors</h3></center>");
-        writer.println("<table align=\"center\" cellspacing=\"0\" cellpadding=\"3\"><tr>");
-        writer.println("<th>File</th><th>Problem</th></tr>");
-
-        StringBuilder buf = new StringBuilder(500);
-        boolean colorize = true;
-        for (Report.ProcessingError pe : errors) {
-            buf.setLength(0);
-            buf.append("<tr");
-            if (colorize) {
-                buf.append(" bgcolor=\"lightgrey\"");
-            }
-            colorize = !colorize;
-            buf.append("> ").append(System.lineSeparator());
-            buf.append("<td>").append(renderFileNameEscaped(pe.getFileId(), -1)).append("</td>").append(System.lineSeparator());
-            buf.append("<td><pre>").append(escape(pe.getDetail())).append("</pre></td>").append(System.lineSeparator());
-            buf.append("</tr>").append(System.lineSeparator());
-            writer.write(buf.toString());
-        }
-        writer.write("</table>");
-    }
-
-    private void glomSuppressions(PrintWriter writer, List<Report.SuppressedViolation> suppressed) throws IOException {
-        if (suppressed.isEmpty()) {
-            return;
-        }
-
-        writer.write("<hr/>");
-        writer.write("<center><h3>Suppressed warnings</h3></center>");
-        writer.println("<table align=\"center\" cellspacing=\"0\" cellpadding=\"3\"><tr>");
-        writer.println("<th>File</th><th>Line</th><th>Rule</th><th>NOPMD or Annotation</th><th>Reason</th></tr>");
-
-        StringBuilder buf = new StringBuilder(500);
-        boolean colorize = true;
-        for (Report.SuppressedViolation sv : suppressed) {
-            buf.setLength(0);
-            buf.append("<tr");
-            if (colorize) {
-                buf.append(" bgcolor=\"lightgrey\"");
-            }
-            colorize = !colorize;
-            buf.append("> ").append(System.lineSeparator());
-            RuleViolation rv = sv.getRuleViolation();
-            String userMessage = Optional.ofNullable(sv.getUserMessage()).orElse("");
-            buf.append("<td align=\"left\">").append(renderFileNameEscaped(rv.getFileId(), rv.getBeginLine())).append("</td>").append(System.lineSeparator());
-            buf.append("<td align=\"center\">").append(rv.getBeginLine()).append("</td>").append(System.lineSeparator());
-            buf.append("<td align=\"center\">").append(renderRuleNameEscaped(rv.getRule())).append("</td>").append(System.lineSeparator());
-            buf.append("<td align=\"center\">").append(escape(sv.getSuppressor().getId())).append("</td>").append(System.lineSeparator());
-            buf.append("<td align=\"center\">").append(escape(userMessage)).append("</td>").append(System.lineSeparator());
-            buf.append("</tr>").append(System.lineSeparator());
-            writer.write(buf.toString());
-        }
-        writer.write("</table>");
-    }
-
-    private void glomConfigurationErrors(final PrintWriter writer, final List<ConfigurationError> configErrors) throws IOException {
-        if (configErrors.isEmpty()) {
-            return;
-        }
-
-        writer.write("<hr/>");
-        writer.write("<center><h3>Configuration errors</h3></center>");
-        writer.println("<table align=\"center\" cellspacing=\"0\" cellpadding=\"3\"><tr>");
-        writer.println("<th>Rule</th><th>Problem</th></tr>");
-
-        StringBuilder buf = new StringBuilder(500);
-        boolean colorize = true;
-        for (Report.ConfigurationError ce : configErrors) {
-            buf.setLength(0);
-            buf.append("<tr");
-            if (colorize) {
-                buf.append(" bgcolor=\"lightgrey\"");
-            }
-            colorize = !colorize;
-            buf.append("> ").append(System.lineSeparator());
-            buf.append("<td>").append(renderRuleNameEscaped(ce.rule())).append("</td>").append(System.lineSeparator());
-            buf.append("<td>").append(escape(ce.issue())).append("</td>").append(System.lineSeparator());
-            buf.append("</tr>").append(System.lineSeparator());
-            writer.write(buf.toString());
-        }
-        writer.write("</table>");
-    }
-
-    private String maybeWrap(String filenameEscaped, String line) {
-        if (StringUtils.isBlank(linkPrefix)) {
-            return filenameEscaped;
-        }
-        String newFileName = filenameEscaped.replace('\\', '/');
-
-        if (replaceHtmlExtension) {
-            int index = filenameEscaped.lastIndexOf('.');
-            if (index >= 0) {
-                newFileName = filenameEscaped.substring(0, index);
-            }
-        }
-
-        return "<a href=\"" + linkPrefix + newFileName + (replaceHtmlExtension ? ".html#" : "#") + line + "\">"
-            + newFileName + "</a>";
+    /**
+     * @deprecated since 7.31.0
+     */
+    @Deprecated
+    public void renderBody(PrintWriter writer, Report report) throws IOException {
+        HTMLBodyWriter bodyWriter = new HTMLBodyWriter(
+                writer,
+                getProperty(LINK_PREFIX),
+                getProperty(LINE_PREFIX).orElse(null),
+                getProperty(HTML_EXTENSION),
+                this::determineFileName
+        );
+        bodyWriter.renderHeader();
+        bodyWriter.renderViolations(report.getViolations().iterator());
+        bodyWriter.renderFooter(
+                report.getProcessingErrors(),
+                report.getConfigurationErrors(),
+                report.getSuppressedViolations(),
+                showSuppressedViolations
+        );
     }
 }

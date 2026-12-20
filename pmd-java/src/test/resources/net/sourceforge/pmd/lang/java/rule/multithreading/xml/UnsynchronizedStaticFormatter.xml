@@ -321,4 +321,24 @@ public class Foo {
             }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>Annotated formatter field [#4688]</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+public class Foo2 {
+    @interface MyAnnotation { }
+
+    @MyAnnotation
+    private static final SimpleDateFormat sdf = new SimpleDateFormat();
+
+    synchronized void bar() {
+        sdf.format(new Date());
+    }
+}
+        ]]>
+        </code>
+    </test-code>
 </test-data>
