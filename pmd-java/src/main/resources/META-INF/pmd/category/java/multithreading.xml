@@ -389,8 +389,8 @@ reference points to.
 
 Note: With Java 5, you can make Double checked locking work, if you declare the variable to be `volatile`.
 
-For more details refer to: &lt;http://www.javaworld.com/javaworld/jw-02-2001/jw-0209-double.html>
-or &lt;http://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html>
+For more details refer to: &lt;https://web.archive.org/web/20140627023429/http://www.javaworld.com/article/2074979/java-concurrency/double-checked-locking--clever--but-broken.html>
+or &lt;https://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html>
         </description>
         <priority>1</priority>
         <example>
@@ -455,7 +455,7 @@ Possible fixes for lazily initialized instance fields:
     the Java Memory Model doesn't guarantee that other threads see a fully constructed object.
     Note that this only works on Java 5 and later.
     (also possible for static fields, though the holder idiom is usually preferable)
-    [Reference](http://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html)
+    [Reference](https://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html)
         </description>
         <priority>3</priority>
         <example>

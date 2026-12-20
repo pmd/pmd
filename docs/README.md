@@ -14,11 +14,25 @@ A Jekyll-based theme designed for documentation and help systems. See the link f
 
 ## Building using Script
 
-    bash build-docs.sh
+```shell
+bash build-docs.sh
+```
 
 This will run bundler to fetch and potentially update the ruby gems.
-And then it will execute jekyll and build an offline site.
+And then it will execute jekyll, build an offline site and run an internal link check.
 Open the file `_site/index.html` with your browser to see the site.
+
+To skip the internal link check, run
+
+```shell
+bash build-docs.sh --skip-check
+```
+
+To check external links as well, run
+
+```shell
+bash build-docs.sh --external-check
+```
 
 ## Building using Bundler
 
