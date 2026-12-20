@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>bad, local variable of type java.util.Date and its constructor call</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>4,4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+fun f() {
+    val d: Date = Date()
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, constructor call without an explicit variable type</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+fun f() {
+    val d = Date()
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, constructor call with arguments</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+fun f() {
+    val d = Date(0L)
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, function parameter of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+fun f(d: Date) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, nullable function parameter of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+fun f(d: Date?) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, function parameter declared with a fully qualified type name</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1</expected-linenumbers>
+        <code><![CDATA[
+fun f(d: java.util.Date) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, member property of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+class Foo {
+    private val d: Date? = null
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, top-level property of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+val d: Date? = null
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, primary constructor property of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+class Foo(val d: Date)
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, secondary constructor parameter of type java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+class Foo {
+    constructor()
+    constructor(d: Date)
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, subtypes of java.util.Date are reported as well</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>2,3,4</expected-linenumbers>
+        <code><![CDATA[
+fun f(
+    a: java.sql.Date,
+    b: java.sql.Time,
+    c: java.sql.Timestamp
+) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, constructor call of a subtype of java.util.Date</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.sql.Timestamp
+
+fun f() {
+    val t = Timestamp(0L)
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>bad, property declared through a type alias</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Date
+
+typealias Day = Date
+
+val d: Day? = null
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ok, java.time types</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.time.Instant
+import java.time.LocalDate
+
+fun f(i: Instant, d: LocalDate) {
+    val now = Instant.now()
+    val today: LocalDate = LocalDate.now()
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ok, a user defined class named Date is not java.util.Date</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package foo
+
+class Date
+
+fun f(d: Date) {
+    val x: Date = Date()
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ok, other java.util types</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Calendar
+import java.util.Locale
+
+fun f(c: Calendar, l: Locale) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ok, a variable without explicit type that is not created here is not reported (like Java var)</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.time.Instant
+
+fun now() = Instant.now()
+
+fun f() {
+    val i = now()
+}
+        ]]></code>
+    </test-code>
+
+</test-data>
