@@ -2063,6 +2063,12 @@
 
 <h3 id="️-new-and-noteworthy">🚀️ New and noteworthy</h3>
 
+<h4 id="rule-tests-fail-when-a-rule-cannot-be-initialized">Rule tests fail when a rule cannot be initialized</h4>
+
+<p><code class="language-plaintext highlighter-rouge">RuleTst</code> in pmd-test now fails a test when the rule under test cannot be initialized, for example
+because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
+that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.</p>
+
 <h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
 <h4 id="new-rules">New Rules</h4>
 <ul>
@@ -2239,6 +2245,11 @@ to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
   <li>kotlin
     <ul>
       <li><a href="https://github.com/pmd/pmd/pull/7345">#7345</a>: [kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration</li>
+    </ul>
+  </li>
+  <li>test
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7483">#7483</a>: [test] RuleTst does not fail when a rule cannot be initialized</li>
     </ul>
   </li>
 </ul>
