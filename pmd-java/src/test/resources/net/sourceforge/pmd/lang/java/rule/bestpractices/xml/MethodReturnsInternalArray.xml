@@ -1042,4 +1042,58 @@ class Store {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Inner and enclosing type parameters select different arrays</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>14,17</expected-linenumbers>
+        <code><![CDATA[
+class Box<T> {
+    T value;
+    Box(T t) { value = t; }
+    class Cell<U> {
+        U other;
+        Cell(U u) { other = u; }
+        T first() { return value; }
+        U second() { return other; }
+    }
+    <U> Cell<U> pair(U u) { return new Cell<>(u); }
+}
+class Store {
+    int[] data;
+    int[] first() { return new Box<>(data).new Cell<>(data.clone()).first(); }
+    int[] secondCopy() { return new Box<>(data).new Cell<>(data.clone()).second(); }
+    int[] firstCopy() { return new Box<>(data.clone()).pair(data).first(); }
+    int[] second() { return new Box<>(data.clone()).pair(data).second(); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A fresh array can expose shared rows and containers while copying ordinary values safely</description>
+        <expected-problems>7</expected-problems>
+        <expected-linenumbers>13,14,15,16,17,18,19</expected-linenumbers>
+        <code><![CDATA[
+final class Value {}
+class Store {
+    Value[] data;
+    int[][] grid;
+    Cloneable[] clones;
+    java.io.Serializable[] serials;
+    java.util.List<int[]>[] lists;
+    java.util.List<Value>[] groups;
+    Value[] direct() { return new Value[] { data[0] }; }
+    Value[] cloned() { return new Value[] { data.clone()[0] }; }
+    Value[] copied() { return new Value[] { java.util.Arrays.copyOf(data, 1)[0] }; }
+    Value[] selected() { return new Value[] { groups[0].get(0) }; }
+    int[][] row() { return new int[][] { grid.clone()[0] }; }
+    Object[] cloneable() { return new Object[] { clones[0] }; }
+    Object[] serializable() { return new Object[] { serials[0] }; }
+    int[] nested() { return lists[0].get(0); }
+    Object[] wrapped() { return new Object[] { lists[0] }; }
+    Object[] view() { return new Object[] { java.util.Arrays.asList(data) }; }
+    Object[] cast() { return new Object[] { (Cloneable & java.io.Serializable) data }; }
+}
+        ]]></code>
+    </test-code>
 </test-data>

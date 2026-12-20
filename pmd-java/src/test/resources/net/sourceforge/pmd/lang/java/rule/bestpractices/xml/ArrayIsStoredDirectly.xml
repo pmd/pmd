@@ -865,4 +865,49 @@ class Example {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>The same projected type can occur at different selection depths</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+interface Root<T> { T get(); }
+interface Pair<A, B> extends Iterable<Object> {}
+interface Deep<X> extends Root<Pair<X, Pair<X, X>>> {}
+class Example {
+    static native <T> Deep<T> make(T t);
+    Object data;
+    void store(int[] input) {
+        for (Object pair : make(input).get()) {
+            for (Object item : (Pair<?, ?>) pair) {
+                data = item;
+            }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>An inner class can return an argument typed by its enclosing class</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>12</expected-linenumbers>
+        <code><![CDATA[
+class Box<T> {
+    class Cell {
+        T value;
+        Cell(T t) { value = t; }
+        T get() { return value; }
+    }
+    Cell box(T t) { return new Cell(t); }
+}
+class Store {
+    int[] data;
+    void store(Box<int[]> box, int[] input) {
+        data = box.box(input).get();
+        data = box.box(input.clone()).get();
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

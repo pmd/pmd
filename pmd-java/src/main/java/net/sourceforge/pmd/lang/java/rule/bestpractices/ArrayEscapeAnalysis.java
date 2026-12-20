@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +56,7 @@ import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.lang.java.types.JTypeVar;
 import net.sourceforge.pmd.lang.java.types.JWildcardType;
 import net.sourceforge.pmd.lang.java.types.OverloadSelectionResult;
+import net.sourceforge.pmd.lang.java.types.TypeOps;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.util.CollectionUtil;
 
@@ -200,7 +202,8 @@ final class ArrayEscapeAnalysis {
         }
 
         private void visit(ASTExpression expr, List<JTypeMirror> path) {
-            if (isScalar(expr.getTypeMirror())) {
+            JTypeMirror type = expr.getTypeMirror();
+            if (isScalar(type) || target == Target.FIELD && path.isEmpty() && !mayExposeArray(type)) {
                 return;
             }
             if (expr instanceof ASTNamedReferenceExpr) {
@@ -233,7 +236,8 @@ final class ArrayEscapeAnalysis {
             } else if (expr instanceof ASTMethodCall) {
                 method((ASTMethodCall) expr, path);
             } else if (expr instanceof ASTConstructorCall) {
-                genericCall((ASTConstructorCall) expr, null, path);
+                ASTConstructorCall call = (ASTConstructorCall) expr;
+                genericCall(call, call.getQualifier(), path);
             }
         }
 
@@ -315,9 +319,12 @@ final class ArrayEscapeAnalysis {
                 return;
             }
             JMethodSig generic = overload.getMethodType().getSymbol().getGenericSignature();
-            select(generic.getReturnType(), path, (var, remaining) -> {
+            select(generic.getReturnType(), path, new IdentityHashMap<>(), (var, remaining) -> {
                 if (receiver != null && generic.getSymbol().hasReceiver()) {
-                    input(generic.getDeclaringType(), var, remaining, p -> add(receiver, p));
+                    JTypeMirror declaring = generic.getDeclaringType();
+                    JTypeMirror owner = call instanceof ASTConstructorCall
+                        ? ((JClassType) declaring).getEnclosingType() : declaring;
+                    input(owner, var, remaining, p -> add(receiver, p));
                 }
                 boolean varargs = overload.isVarargsCall();
                 int count = ASTList.sizeOrZero(call.getArguments());
@@ -330,31 +337,39 @@ final class ArrayEscapeAnalysis {
     }
 
     // Resolve the selected output type variable in the declared signature.
-    private void select(JTypeMirror type, List<JTypeMirror> path, BiConsumer<JTypeMirror, List<JTypeMirror>> use) {
+    private void select(JTypeMirror type, List<JTypeMirror> path, Map<JTypeMirror, Set<Integer>> visited,
+                        BiConsumer<JTypeMirror, List<JTypeMirror>> use) {
+        // A projected supertype like Pair<X, X> shares subtrees. Within one call
+        // each remaining length identifies a unique suffix of the original path.
+        if (!visited.computeIfAbsent(type, ignored -> new HashSet<>()).add(path.size())) {
+            return;
+        }
         if (type instanceof JTypeVar) {
             use.accept(type, path);
         } else if (type instanceof JWildcardType) {
-            select(((JWildcardType) type).getBound(), path, use);
+            select(((JWildcardType) type).getBound(), path, visited, use);
         } else if (type instanceof JArrayType) {
             // T[] -> T[] may pass through the whole array, as in Collection.toArray(T[]).
             if (((JArrayType) type).getElementType() instanceof JTypeVar) {
                 use.accept(type, path);
             }
             if (exposesContents(path)) {
-                select(((JArrayType) type).getComponentType(), tail(path), use);
+                select(((JArrayType) type).getComponentType(), tail(path), visited, use);
             }
         } else if (exposesContents(path) && type instanceof JClassType) {
             JClassType result = (JClassType) type;
             JTypeVar slot = !path.isEmpty() && path.get(0) instanceof JTypeVar ? (JTypeVar) path.get(0) : null;
             if (slot != null && slot.getSymbol() != null) {
-                JClassType view = result.getAsSuper(slot.getSymbol().getEnclosingClass());
+                JClassType view = TypeOps.asOuterSuper(result, slot.getSymbol().getEnclosingClass());
                 if (view != null) {
-                    select(slot.subst(view.getTypeParamSubst()), tail(path), use);
+                    select(slot.subst(view.getTypeParamSubst()), tail(path), visited, use);
                     return;
                 }
             }
-            for (JTypeMirror arg : result.getTypeArgs()) {
-                select(arg, tail(path), use);
+            for (JClassType cls = result; cls != null; cls = cls.getEnclosingType()) {
+                for (JTypeMirror arg : cls.getTypeArgs()) {
+                    select(arg, tail(path), visited, use);
+                }
             }
         }
     }
@@ -370,6 +385,9 @@ final class ArrayEscapeAnalysis {
             input(((JArrayType) type).getComponentType(), var, path, p -> use.accept(CollectionUtil.plus(p, null)));
         } else if (type instanceof JClassType) {
             JClassType cls = (JClassType) type;
+            if (cls.getEnclosingType() != null) {
+                input(cls.getEnclosingType(), var, path, use);
+            }
             List<JTypeMirror> args = cls.getTypeArgs();
             List<JTypeVar> params = cls.getFormalTypeParams();
             for (int i = 0; i < args.size() && i < params.size(); i++) {
@@ -401,6 +419,23 @@ final class ArrayEscapeAnalysis {
         Object start = range ? call.getArguments().get(1).getConstValue() : 0;
         Object end = call.getArguments().get(range ? 2 : 1).getConstValue();
         return start != null && start.equals(end);
+    }
+
+    private static boolean mayExposeArray(JTypeMirror type) {
+        if (type instanceof JTypeVar) {
+            type = type.getErasure();
+        }
+        if (!(type instanceof JClassType)) {
+            return true;
+        }
+        // A generic container can expose the array even when its elements cannot.
+        for (JClassType cls = (JClassType) type; cls != null; cls = cls.getEnclosingType()) {
+            if (cls.isGeneric()) {
+                return true;
+            }
+        }
+        return type.isTop() || TypeOps.isUnresolved(type)
+            || type.equals(type.getTypeSystem().CLONEABLE) || type.equals(type.getTypeSystem().SERIALIZABLE);
     }
 
     private static boolean isScalar(JTypeMirror type) {
