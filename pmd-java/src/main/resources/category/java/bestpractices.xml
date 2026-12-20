@@ -112,31 +112,29 @@ public class OuterClass {
           class="net.sourceforge.pmd.lang.java.rule.bestpractices.ArrayIsStoredDirectlyRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_bestpractices.html#arrayisstoreddirectly">
         <description>
-Constructors and methods receiving arrays should clone objects and store the copy.
-This prevents future changes from the user from affecting the original array.
+Storing an array parameter in an instance field lets callers change the object's state
+through the original array. Store a defensive copy instead. For multidimensional arrays,
+copy the nested arrays too, since `clone()` copies only the outer array.
 
-The rule follows local aliases and possible values through branches. It inspects return expressions
-of helpers with a known implementation in the same class. For other calls, matching type variables
-in the declared signature indicate possible flows between arguments, the receiver, and the result.
-For example, storing `Collections.singletonList(input).get(0)` stores the original array.
-A call with no known implementation or matching type variable can hide an array from the rule.
-
-All elements at the same array or generic type position are treated alike. Reads can therefore be
-reported even when the selected index contains a copy or an element was replaced after construction.
-For example, the rule reports both `Arrays.asList(input, new int[0]).get(1)`, which selects the
-fresh array, and `Collections.singletonList(input).get(1)`, which throws before the field is assigned.
-Array clones and copies have a fresh outer identity and can still contain original array references.
-The analysis stops when it revisits the same expression while tracing a value. For example, it may
-miss the original array when successive iterations of a loop unwrap two nested lists.
+The rule follows local variables, branches, generic calls such as
+`Collections.singletonList(a).get(0)`, and helper methods with a known implementation
+in the same class. It checks for the original array itself. Storing only a row of a
+multidimensional array or a container holding the array is outside the rule's scope.
+The analysis does not distinguish individual indexes or track mutations of containers.
+It merges generic positions after 64 paths at an expression or helper, and groups
+accesses deeper than 64 levels. Both approximations can cause false positives.
+It skips static fields and, by default, private methods and constructors.
         </description>
         <priority>3</priority>
         <example>
 <![CDATA[
 public class Foo {
-    private String [] x;
-        public void foo (String [] param) {
-        // Don't do this, make a copy of the array at least
-        this.x=param;
+    private String[] values;
+
+    public void setValues(String[] input) {
+        this.values = input; // violation
+        this.values = java.util.List.of(input, input).get(0); // violation
+        this.values = input.clone(); // safe
     }
 }
 ]]>
@@ -1135,6 +1133,11 @@ public class Bar {
         <description>
 Exposing internal arrays to the caller violates object encapsulation since elements can be
 removed or replaced outside of the object that owns it. It is safer to return a copy of the array.
+
+The rule follows local variables, branches, generic calls, and helper methods with
+a known implementation in the same class. A shallow copy of a multidimensional array
+still exposes the nested arrays. The analysis does not distinguish individual indexes
+or track mutations of containers.
 
 Private methods are not reported, since an array returned from a private
 method does not leave the object that owns it.

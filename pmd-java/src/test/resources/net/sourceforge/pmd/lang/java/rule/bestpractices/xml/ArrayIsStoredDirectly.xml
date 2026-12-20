@@ -637,8 +637,9 @@ class Example {
     </test-code>
 
     <test-code>
-        <description>Known limit when the same loop expression unwraps multiple levels; wrapping also terminates</description>
-        <expected-problems>0</expected-problems>
+        <description>A loop can unwrap several levels without mistaking a container for the original</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
         <code><![CDATA[
 import java.util.*;
 class Example {
@@ -647,12 +648,191 @@ class Example {
     void unwrap(int[] input) {
         Object value = Collections.singletonList(Collections.singletonList(input));
         for (int i = 0; i < 2; i++) { value = ((List<?>) value).get(0); }
-        field = (int[]) value; // Original array, currently missed.
+        field = (int[]) value;
+        Object copy = Collections.singletonList(Collections.singletonList(input.clone()));
+        for (int i = 0; i < 2; i++) { copy = ((List<?>) copy).get(0); }
+        field = (int[]) copy;
     }
     void wrap(int[] input, int n) {
         Object value = input;
         do { value = Collections.singletonList(value); } while (--n > 0);
         container = value;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7341 Repeated conditional assignments in a loop</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>24</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Objects;
+
+class Repro {
+    Object f;
+    void set(int[] a, boolean[] c, int n) {
+        Object x = a;
+        for (int i = 0; i < n; i++) {
+            if (c[1]) x = Objects.requireNonNull(x);
+            if (c[2]) x = Objects.requireNonNull(x);
+            if (c[3]) x = Objects.requireNonNull(x);
+            if (c[4]) x = Objects.requireNonNull(x);
+            if (c[5]) x = Objects.requireNonNull(x);
+            if (c[6]) x = Objects.requireNonNull(x);
+            if (c[7]) x = Objects.requireNonNull(x);
+            if (c[8]) x = Objects.requireNonNull(x);
+            if (c[9]) x = Objects.requireNonNull(x);
+            if (c[10]) x = Objects.requireNonNull(x);
+            if (c[11]) x = Objects.requireNonNull(x);
+            if (c[12]) x = Objects.requireNonNull(x);
+            if (c[13]) x = Objects.requireNonNull(x);
+            if (c[14]) x = Objects.requireNonNull(x);
+            if (c[15]) x = Objects.requireNonNull(x);
+        }
+        f = x;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Only assignments to instance fields of this object count</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+class Base { static int[] shared; }
+class Store extends Base {
+    int[] field;
+    void set(Store other, int[] a) {
+        shared = a;
+        Store.shared = a;
+        this.shared = a;
+        super.shared = a;
+        other.field = a;
+        field = a;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Recursive helpers pass the same values regardless of call order</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>6,7,11,12</expected-linenumbers>
+        <code><![CDATA[
+class Store {
+    int[] field;
+    private static int[] first(int[] a, boolean end) { return end ? a : second(a); }
+    private static int[] second(int[] a) { return first(a, true); }
+    void one(int[] a) {
+        field = first(a, false);
+        field = second(a);
+        field = second(a.clone());
+    }
+    void two(int[] a) {
+        field = second(a);
+        field = first(a, false);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A generic array can pass through a call unchanged</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+class Store {
+    String[] data;
+    void set(String[] a) {
+        data = java.util.Collections.emptyList().toArray(a);
+        data = java.util.Collections.emptyList().toArray(a.clone());
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7341 An expanded varargs call creates a new outer array</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>6,7,9</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    Object data;
+    private int[] first(int[]... args) { return args[0]; }
+    private int[][] pack(int[]... args) { return args; }
+    void set(int[] a, int[][] rows) {
+        data = first(a);
+        data = pack(a)[0];
+        data = pack(a);
+        data = pack(rows);
+        data = first(rows);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Each assignment reports one parameter in declaration order, starting with the closest scope</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,5,6,10,11,12</expected-linenumbers>
+        <expected-messages>
+            <message>The user-supplied array 'first' is stored directly.</message>
+            <message>The user-supplied array 'first' is stored directly.</message>
+            <message>The user-supplied array 'second' is stored directly.</message>
+            <message>The user-supplied array 'inner' is stored directly.</message>
+            <message>The user-supplied array 'first' is stored directly.</message>
+            <message>The user-supplied array 'second' is stored directly.</message>
+        </expected-messages>
+        <code><![CDATA[
+class Overlapping {
+    int[] field;
+    void store(int[] first, int[] second, boolean condition) {
+        field = condition ? second : first;
+        field = condition ? first : second;
+        field = condition ? first.clone() : second;
+        class Local {
+            int[] value;
+            void set(int[] inner) {
+                value = condition ? first : inner;
+                value = first;
+                Runnable save = () -> value = second;
+            }
+        }
+        new Local().set(second);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Shared container paths retain the original arrays when branches merge</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>22</expected-linenumbers>
+        <code><![CDATA[
+import java.util.AbstractMap;
+import java.util.Map;
+class Example {
+    Object data;
+    private static Object pair(Object x) {
+        return new AbstractMap.SimpleEntry<>(x, x);
+    }
+    private static Object key(Object x) {
+        return ((Map.Entry<?, ?>) x).getKey();
+    }
+    private static Object wrap(Object x) {
+        return pair(pair(pair(pair(x))));
+    }
+    private static Object unwrap(Object x) {
+        return key(key(key(key(x))));
+    }
+    void store(int[] a, int[] b, boolean flag) {
+        Object left = wrap(wrap(wrap(wrap(a))));
+        Object right = wrap(wrap(wrap(wrap(b))));
+        Object choice = flag ? left : right;
+        data = choice;
+        data = unwrap(unwrap(unwrap(unwrap(choice))));
     }
 }
         ]]></code>

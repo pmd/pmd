@@ -4,21 +4,22 @@
 
 package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
-import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
+import net.sourceforge.pmd.lang.ast.NodeStream;
+import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExecutableDeclaration;
-import net.sourceforge.pmd.lang.java.ast.ASTFieldAccess;
 import net.sourceforge.pmd.lang.java.ast.ASTFormalParameter;
 import net.sourceforge.pmd.lang.java.ast.ModifierOwner.Visibility;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
-import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
+import net.sourceforge.pmd.util.DataMap;
 
 /**
  * If a method or constructor receives an array as an argument, the array should
@@ -27,6 +28,7 @@ import net.sourceforge.pmd.properties.PropertyFactory;
  */
 public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
 
+    private static final DataMap.SimpleDataKey<ArrayEscapeAnalysis> ANALYSIS = DataMap.simpleDataKey("java.array.stores");
     private static final PropertyDescriptor<Boolean> ALLOW_PRIVATE =
         PropertyFactory.booleanProperty("allowPrivate")
                        .defaultValue(true)
@@ -40,30 +42,31 @@ public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
 
     @Override
     public Object visit(ASTAssignmentExpression assignment, Object data) {
-        ASTAssignableExpr target = assignment.getLeftOperand();
-        if (assignment.isCompound() || !JavaAstUtils.isRefToFieldOfThisInstance(target)
-            || target instanceof ASTFieldAccess && ((ASTFieldAccess) target).getReferencedSym().isStatic()) {
+        if (assignment.isCompound() || !JavaAstUtils.isRefToFieldOfThisInstance(assignment.getLeftOperand())) {
             return null;
         }
 
-        Set<JVariableSymbol> parameters = new LinkedHashSet<>();
-        for (ASTExecutableDeclaration method : assignment.ancestors(ASTExecutableDeclaration.class)) {
-            if (method.getVisibility() != Visibility.V_PRIVATE || !getProperty(ALLOW_PRIVATE)) {
-                for (ASTFormalParameter parameter : method.getFormalParameters()) {
-                    if (parameter.getTypeMirror().isArray()) {
-                        parameters.add(parameter.getVarId().getSymbol());
-                    }
-                }
-            }
+        NodeStream<ASTExecutableDeclaration> scopes = assignment.ancestors(ASTExecutableDeclaration.class);
+        List<ASTFormalParameter> parameters = scopes
+            .filter(method -> method.getVisibility() != Visibility.V_PRIVATE || !getProperty(ALLOW_PRIVATE))
+            .flatMap(method -> method.getFormalParameters().toStream())
+            .filter(param -> param.getTypeMirror().isArray())
+            .toList();
+        if (parameters.isEmpty()) {
+            return null;
         }
-        if (!parameters.isEmpty()) {
-            StoredArrayParameterAnalysis analysis = new StoredArrayParameterAnalysis(DataflowPass.getDataflowResult(assignment.getRoot()));
-            Set<JVariableSymbol> roots = analysis.storedParameters(assignment.getRightOperand(), parameters);
-            for (JVariableSymbol parameter : parameters) {
-                if (roots.contains(parameter)) {
-                    asCtx(data).addViolation(assignment, parameter.getSimpleName());
-                    break;
-                }
+
+        ASTExecutableDeclaration owner = scopes.firstOrThrow();
+        ArrayEscapeAnalysis analysis = owner.getUserMap().computeIfAbsent(ANALYSIS,
+            () -> new ArrayEscapeAnalysis(owner, ArrayEscapeAnalysis.Target.PARAMETER));
+        Set<JVariableSymbol> sources = analysis.sources(assignment.getRightOperand())
+                                               .map(ASTNamedReferenceExpr::getReferencedSym)
+                                               .collect(Collectors.toSet());
+        // Report once, preferring the innermost scope and then declaration order.
+        for (ASTFormalParameter parameter : parameters) {
+            if (sources.contains(parameter.getVarId().getSymbol())) {
+                asCtx(data).addViolation(assignment, parameter.getVarId().getName());
+                break;
             }
         }
         return null;

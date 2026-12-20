@@ -590,25 +590,19 @@ public final class JavaAstUtils {
     }
 
     /**
-     * Returns true if the expression has the form `field`, or `this.field`,
-     * where `field` is a field declared in the enclosing class. Considers
-     * inherited fields. Assumes we're not in a static context.
+     * Returns true for an instance field accessed without a qualifier or
+     * through unqualified `this` or `super`. Includes inherited fields.
      */
     public static boolean isRefToFieldOfThisInstance(ASTExpression usage) {
         if (!(usage instanceof ASTNamedReferenceExpr)) {
             return false;
         }
         JVariableSymbol symbol = ((ASTNamedReferenceExpr) usage).getReferencedSym();
-        if (!(symbol instanceof JFieldSymbol)) {
+        if (!(symbol instanceof JFieldSymbol) || ((JFieldSymbol) symbol).isStatic()) {
             return false;
         }
-
-        if (usage instanceof ASTVariableAccess) {
-            return !Modifier.isStatic(((JFieldSymbol) symbol).getModifiers());
-        } else if (usage instanceof ASTFieldAccess) {
-            return isUnqualifiedThisOrSuper(((ASTFieldAccess) usage).getQualifier());
-        }
-        return false;
+        return usage instanceof ASTVariableAccess
+            || usage instanceof ASTFieldAccess && isUnqualifiedThisOrSuper(((ASTFieldAccess) usage).getQualifier());
     }
 
     /**
