@@ -469,4 +469,40 @@ class MyConstants {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#5610 - False positive with Mockito @Spy fields</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+import java.time.Clock;
+import org.mockito.Spy;
+
+public class ClockTest {
+    private static final Clock CLOCK = Clock.systemUTC();
+
+    @Spy
+    private final Clock clock = CLOCK;
+
+    private final Clock notASpy = CLOCK;
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5610 - Should trigger with non-Mockito @Spy fields</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.time.Clock;
+import not.mockito.Spy;
+
+public class ClockTest {
+    private static final Clock CLOCK = Clock.systemUTC();
+
+    @Spy // that's not a Mockito Spy!!
+    private final Clock clock = CLOCK;
+}
+]]></code>
+    </test-code>
 </test-data>

@@ -28,6 +28,12 @@ public class ResourceLoader {
 
     public static final int TIMEOUT;
 
+    /**
+     * Location of PMD's own resources (e.g. rulesets and categories) on the classpath.
+     * Resources that are not found under their given name are looked up under this prefix.
+     */
+    public static final String PMD_RESOURCE_PREFIX = "META-INF/pmd/";
+
     static {
         int timeoutProperty = 5000;
         try {
@@ -100,12 +106,32 @@ public class ResourceLoader {
         throw new IOException("Can't find resource " + name + ". Make sure the resource is a valid file or URL or is on the classpath");
     }
 
+    /**
+     * Resolves the given resource name on the classpath. If the resource can't be found
+     * under its name, it is looked up again under {@link #PMD_RESOURCE_PREFIX}. This
+     * allows to reference e.g. {@code category/java/bestpractices.xml}, while the file
+     * is actually located at {@code META-INF/pmd/category/java/bestpractices.xml}. Resources
+     * under META-INF are not encapsulated by named modules, so the language modules
+     * don't need to open any packages.
+     */
+    private @Nullable URL findClassPathResource(final String name) {
+        // TODO: PMD 8: look up PMD_RESOURCE_PREFIX first, so that PMD's own rulesets can't be
+        //  shadowed by resources at the old location (category/, rulesets/) in other jars.
+        //  The lookup under the plain name must stay: it is how custom rulesets on the classpath are found.
+        URL resource = classLoader.getResource(name);
+        if (resource == null) {
+            String relativeName = name.startsWith("/") ? name.substring(1) : name;
+            resource = classLoader.getResource(PMD_RESOURCE_PREFIX + relativeName);
+        }
+        return resource;
+    }
+
     public @Nullable InputStream loadClassPathResourceAsStream(final String name) throws IOException {
         /*
          * Don't use getResourceAsStream to avoid reusing connections between threads
          * See https://github.com/pmd/pmd/issues/234
          */
-        final URL resource = classLoader.getResource(name);
+        final URL resource = findClassPathResource(name);
         if (resource == null) {
             // Don't throw RuleSetNotFoundException, keep API compatibility
             return null;

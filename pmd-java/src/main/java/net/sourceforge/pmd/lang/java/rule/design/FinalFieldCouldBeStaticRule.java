@@ -40,7 +40,8 @@ public class FinalFieldCouldBeStaticRule extends AbstractJavaRulechainRule {
         if (node.hasModifiers(JModifier.FINAL)
             && !node.isStatic()
             && !node.getEnclosingType().isAnnotationPresent("lombok.experimental.UtilityClass")
-            && !node.isAnnotationPresent("lombok.Builder.Default")) {
+            && !node.isAnnotationPresent("lombok.Builder.Default")
+            && !node.isAnnotationPresent("org.mockito.Spy")) {
 
             for (ASTVariableId field : node) {
                 ASTExpression init = field.getInitializer();

@@ -57,8 +57,6 @@ opps = "opps"
 oout = "oout"
 
 [default.extend-identifiers]
-# contributor names, e.g. in credits.md
-YukiAoto = "YukiAoto"
 # public APIs
 isWilcardParameterized="isWilcardParameterized"
 checkSelfDescendantAbreviation="checkSelfDescendantAbreviation"
@@ -84,6 +82,8 @@ Stach="Stach"
 Loder="Loder"
 Hendler="Hendler"
 Ure="Ure"
+YukiAoto="YukiAoto"
+Lyin="Lyin"
 
 [default]
 extend-ignore-re = [ "thr\\(ough", "org.testng" ]

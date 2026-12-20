@@ -183,4 +183,4 @@ $ git checkout -b <new_branchname> main
 
 **References:**
 
-This guide is heavily inspired by <https://api.coala.io/en/latest/Developers/Newcomers_Guide.html>
+This guide is heavily inspired by <https://web.archive.org/web/20240526174833/https://api.coala.io/en/latest/Developers/Newcomers_Guide.html>
