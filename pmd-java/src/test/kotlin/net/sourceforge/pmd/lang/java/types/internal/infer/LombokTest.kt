@@ -724,4 +724,62 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
         }
     }
 
+    parserTestContainer("Lombok annotations on nested, local and anonymous types") {
+        val code =
+            """
+            import lombok.Getter;
+            import lombok.extern.slf4j.Slf4j;
+
+            public class Outer {
+                static class Mid {
+                    @Getter
+                    static class Nested {
+                        private String nestedField;
+                    }
+                }
+
+                void foo() {
+                    @Getter
+                    @Slf4j
+                    class Local {
+                        private String localField;
+
+                        void logMe() {
+                            log.info("Hello");
+                        }
+                    }
+                    new Object() {
+                        @Getter private String anonymousField;
+                    };
+                    new Mid.Nested().getNestedField();
+                    new Local().getLocalField();
+                }
+            }
+            """.trimIndent()
+
+        fun ASTCompilationUnit.methodNames() =
+            descendants(ASTTypeDeclaration::class.java).crossFindBoundaries().toList()
+                .flatMap { it.symbol.declaredMethods }.map { it.simpleName }.toSet()
+
+        doTest("Creates the members at any depth") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                acu.methodNames() shouldBe setOf("foo", "logMe", "getNestedField", "getLocalField", "getAnonymousField")
+
+                val calls = acu.descendants(ASTMethodCall::class.java).crossFindBoundaries().toList()
+                calls.map { it.methodName }.toSet() shouldBe setOf("info", "getNestedField", "getLocalField")
+                calls.filter { it.methodName != "info" }.forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                    it shouldHaveType ts.STRING
+                }
+                calls.first { it.methodName == "info" }.qualifier!!.shouldBeA<ASTVariableAccess> {
+                    it.referencedSym!!.simpleName shouldBe "log"
+                }
+            }
+        }
+
+        doTest("Do nothing when lombok support is disabled") {
+            parser.disableLombok().parse(code).methodNames() shouldBe setOf("foo", "logMe")
+        }
+    }
 })
