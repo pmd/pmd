@@ -157,6 +157,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
+    * [#7547](https://github.com/pmd/pmd/issues/7547): \[kotlin] Parameter count mismatch: constructor and function on the same line
 * test
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 

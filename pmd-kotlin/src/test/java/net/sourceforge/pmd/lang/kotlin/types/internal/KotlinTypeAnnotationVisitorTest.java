@@ -253,6 +253,14 @@ class KotlinTypeAnnotationVisitorTest {
         assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getReturnType(fn)));
     }
 
+    @Test
+    void functionIsNotMatchedWithConstructorOnSameLine() {
+        // The function starts on the line of the constructor and ends on a later line.
+        KtKotlinFile root = PARSER.parse("class Box { constructor(x: String) {} fun f(): Int {\n    return 1\n}}");
+        KtFunctionDeclaration fn = root.descendants(KtFunctionDeclaration.class).first();
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getReturnType(fn)));
+    }
+
     // --- CatchBlock ---
 
     @Test
