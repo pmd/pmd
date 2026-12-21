@@ -49,7 +49,8 @@ value, hides the failure:
 - a catch block that only logs and then continues as if nothing happened
 
 Handle the exception, or at least log it with its cause. If a generic catch block is intended, for example at the
-boundary of a thread or a request, document why and suppress the rule there, for example with `// NOPMD`.
+boundary of a thread or a request, document why and suppress the rule there with
+`@Suppress("PMD.AvoidCatchingGenericException")`.
 This rule reports the generic catch block itself, it does not check what the catch block does.
 
 **Better approaches:**
