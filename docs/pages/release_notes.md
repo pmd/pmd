@@ -109,7 +109,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * go
-    * [#6235](https://github.com/pmd/pmd/issues/6235): \[go] Go tokenizer doesn't recognize tilde syntax for generics
+    * [#6235](https://github.com/pmd/pmd/issues/6235): \[go] Go tokenizer doesn't recognize tilde syntax for specifying underlying types
 * java
     * [#4436](https://github.com/pmd/pmd/issues/4436): \[java] \[7.0-rc1] Processing errors: Disambiguation pass should resolve everything except qualified ctor calls
     * [#5794](https://github.com/pmd/pmd/issues/5794): \[java] Error parsing Java class with 7.14.0 (Disambiguation pass...)
