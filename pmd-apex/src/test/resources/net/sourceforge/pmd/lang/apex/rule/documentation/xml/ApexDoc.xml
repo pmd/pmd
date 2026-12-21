@@ -812,4 +812,15 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#5511 Report only the class name, not the class body</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1-1</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+
+}
+]]></code>
+    </test-code>
 </test-data>

@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTSoqlExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTSoslExpression;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Warn users when code that could trigger governor limits is executing within a looping construct.
@@ -55,46 +56,70 @@ public class OperationWithLimitsInLoopRule extends AbstractAvoidNodeInLoopsRule 
     // Begin DML Statements
     @Override
     public Object visit(ASTDmlDeleteStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlInsertStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlMergeStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUndeleteStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpdateStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTDmlUpsertStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
     // End DML Statements
 
     // Begin SOQL method invocations
     @Override
     public Object visit(ASTSoqlExpression node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
     // End SOQL method invocations
 
     // Begin SOSL method invocations
     @Override
     public Object visit(ASTSoslExpression node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
     // End SOSL method invocations
 
@@ -102,20 +127,24 @@ public class OperationWithLimitsInLoopRule extends AbstractAvoidNodeInLoopsRule 
 
     @Override
     public Object visit(ASTRunAsBlockStatement node, Object data) {
-        return checkForViolation(node, data);
+        RuleContext ctx = (RuleContext) data;
+
+        checkForViolation(node, ctx);
+        return null;
     }
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isAnyDatabaseMethodCall(node)
             || Helper.isMethodName(node, APPROVAL_CLASS_NAME, Helper.ANY_METHOD)
             || checkLimitClassMethods(node, MESSAGING_CLASS_NAME, MESSAGING_LIMIT_METHODS)
             || checkLimitClassMethods(node, SYSTEM_CLASS_NAME, SYSTEM_LIMIT_METHODS)) {
 
-            return checkForViolation(node, data);
-        } else {
-            return data;
+            checkForViolation(node, ctx);
         }
+        return null;
     }
 
     private boolean checkLimitClassMethods(ASTMethodCallExpression node, String className, String[] methodNames) {

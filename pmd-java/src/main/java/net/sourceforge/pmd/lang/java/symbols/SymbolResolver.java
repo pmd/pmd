@@ -12,6 +12,8 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import net.sourceforge.pmd.annotation.InternalApi;
+
 /**
  * Resolves symbols from their global name. This abstracts over whether
  * we're looking on a classpath, in a file tree, in a serialized index, etc.
@@ -116,6 +118,17 @@ public interface SymbolResolver {
             public void logStats() {
                 stack.forEach(SymbolResolver::logStats);
             }
+
+            /**
+             * @internalApi This method should not be called directly.
+             * None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
+             * @since 7.31.0
+             */
+            @Override
+            @InternalApi
+            public void close() {
+                stack.forEach(SymbolResolver::close);
+            }
         };
     }
 
@@ -123,4 +136,18 @@ public interface SymbolResolver {
      * Called at the end of the analysis in order to log out statistics of the resolved symbols.
      */
     void logStats();
+
+    /**
+     * Called at the end of the analysis to release any resource that may
+     * still be held open, such as a stream for a class that was looked up
+     * but whose bytecode detail was never actually needed.
+     *
+     * @internalApi This method should not be called directly.
+     * None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
+     * @since 7.31.0
+     */
+    @InternalApi
+    default void close() {
+        // most implementations don't hold onto any closeable resource
+    }
 }

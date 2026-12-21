@@ -312,9 +312,12 @@ public final class TestFrameworksUtil {
 
     private static boolean isJUnit5NestedClass(JTypeMirror innerClassMirror) {
         TypeSystem ts = innerClassMirror.getTypeSystem();
+        JTypeDeclSymbol symbol = innerClassMirror.getSymbol();
 
-        return innerClassMirror.getSymbol().getDeclaredAnnotations().stream().anyMatch(
-                it -> TypeTestUtil.isA(JUNIT5_NESTED, ts.typeOf(it.getAnnotationSymbol(), false)));
+        return !innerClassMirror.isInterface()
+                && symbol instanceof JClassSymbol && !((JClassSymbol) symbol).isAbstract()
+                && symbol.getDeclaredAnnotations().stream().anyMatch(
+                        it -> TypeTestUtil.isA(JUNIT5_NESTED, ts.typeOf(it.getAnnotationSymbol(), false)));
     }
 
     public static boolean isExpectExceptionCall(ASTMethodCall call) {
@@ -340,7 +343,17 @@ public final class TestFrameworksUtil {
             || name.startsWith("verify")
             || "fail".equals(name)
             || "failWith".equals(name)
-            || isExpectExceptionCall(call);
+            || isExpectExceptionCall(call)
+            || isBddMockitoShouldCall(call);
+    }
+
+    /**
+     * Tells if the call is a BDDMockito verification, e.g. {@code then(mock).should().foo()}
+     * or {@code then(mock).shouldHaveNoMoreInteractions()}.
+     */
+    private static boolean isBddMockitoShouldCall(ASTMethodCall call) {
+        return call.getMethodName().startsWith("should")
+            && TypeTestUtil.isA("org.mockito.BDDMockito.Then", call.getMethodType().getDeclaringType());
     }
 
     public static boolean isSoftAssert(ASTMethodCall call) {

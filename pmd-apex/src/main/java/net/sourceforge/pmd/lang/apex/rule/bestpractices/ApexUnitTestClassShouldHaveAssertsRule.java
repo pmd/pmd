@@ -21,6 +21,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Apex unit tests should have System.assert methods in them
@@ -76,14 +77,17 @@ public class ApexUnitTestClassShouldHaveAssertsRule extends AbstractApexUnitTest
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (!isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
-        return checkForAssertStatements(node, data);
+        checkForAssertStatements(node, ctx);
+        return null;
     }
 
-    private Object checkForAssertStatements(ApexNode<?> node, Object data) {
+    private void checkForAssertStatements(ApexNode<?> node, RuleContext ctx) {
         final List<ASTBlockStatement> blockStatements = node.descendants(ASTBlockStatement.class).toList();
         final List<ASTMethodCallExpression> methodCalls = new ArrayList<>();
         for (ASTBlockStatement blockStatement : blockStatements) {
@@ -115,10 +119,8 @@ public class ApexUnitTestClassShouldHaveAssertsRule extends AbstractApexUnitTest
         }
 
         if (!isAssertFound) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
-
-        return data;
     }
 
     private Pattern getCompiledAdditionalAssertMethodPattern(String additionalAssertMethodPattern) {
