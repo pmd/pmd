@@ -79,4 +79,9 @@ class PlsqlTreeDumpTest extends AbstractPLSQLParserTst {
     void trimCollectionFunction() {
         doTest("TrimCollectionFunction");
     }
+
+    @Test
+    void issue6248AssignmentTarget() {
+        doTest("Issue6248AssignmentTarget");
+    }
 }
