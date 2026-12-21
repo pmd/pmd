@@ -119,6 +119,18 @@ public class Foo {
         do {
             continue;
         } while (true);
+        for (int i = 0; i < 10;) {
+            throw new RuntimeException();
+        }
+        for (String s : new String[] { "a", "b" }) {
+            throw new RuntimeException();
+        }
+        while (true) {
+            throw new RuntimeException();
+        }
+        do {
+            throw new RuntimeException();
+        } while (true);
     }
 }
     ]]></code-fragment>
@@ -131,8 +143,8 @@ public class Foo {
 
     <test-code>
         <description>violations: break:for/do/while, continue:for/do/while and return:for/do/while</description>
-        <expected-problems>12</expected-problems>
-        <expected-linenumbers>5,8,11,14,17,20,23,26,29,32,35,38</expected-linenumbers>
+        <expected-problems>16</expected-problems>
+        <expected-linenumbers>5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50</expected-linenumbers>
         <code-ref id="violations"/>
     </test-code>
 
@@ -141,6 +153,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes">for,do,while</rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>4</expected-problems>
         <expected-linenumbers>8,17,26,35</expected-linenumbers>
         <code-ref id="violations"/>
@@ -151,6 +164,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes">for,do,while</rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>4</expected-problems>
         <expected-linenumbers>11,20,29,38</expected-linenumbers>
         <code-ref id="violations"/>
@@ -161,8 +175,21 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes">for,do,while</rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>4</expected-problems>
         <expected-linenumbers>5,14,23,32</expected-linenumbers>
+        <code-ref id="violations"/>
+    </test-code>
+
+
+    <test-code>
+        <description>violations: throw:for/do/while</description>
+        <rule-property name="checkBreakLoopTypes"></rule-property>
+        <rule-property name="checkContinueLoopTypes"></rule-property>
+        <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes">for,do,while</rule-property>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>41,44,47,50</expected-linenumbers>
         <code-ref id="violations"/>
     </test-code>
 
@@ -171,6 +198,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes">for</rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>8,17</expected-linenumbers>
         <code-ref id="violations"/>
@@ -181,6 +209,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes">do</rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>35</expected-linenumbers>
         <code-ref id="violations"/>
@@ -191,6 +220,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes">while</rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>26</expected-linenumbers>
         <code-ref id="violations"/>
@@ -201,6 +231,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes">for</rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>11,20</expected-linenumbers>
         <code-ref id="violations"/>
@@ -211,6 +242,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes">do</rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>38</expected-linenumbers>
         <code-ref id="violations"/>
@@ -221,6 +253,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes">while</rule-property>
         <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>29</expected-linenumbers>
         <code-ref id="violations"/>
@@ -231,6 +264,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes">for</rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>5,14</expected-linenumbers>
         <code-ref id="violations"/>
@@ -241,6 +275,7 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes">do</rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>32</expected-linenumbers>
         <code-ref id="violations"/>
@@ -251,8 +286,43 @@ public class Foo {
         <rule-property name="checkBreakLoopTypes"></rule-property>
         <rule-property name="checkContinueLoopTypes"></rule-property>
         <rule-property name="checkReturnLoopTypes">while</rule-property>
+        <rule-property name="checkThrowLoopTypes"></rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>23</expected-linenumbers>
+        <code-ref id="violations"/>
+    </test-code>
+
+
+    <test-code>
+        <description>violations: throw:for</description>
+        <rule-property name="checkBreakLoopTypes"></rule-property>
+        <rule-property name="checkContinueLoopTypes"></rule-property>
+        <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes">for</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>41,44</expected-linenumbers>
+        <code-ref id="violations"/>
+    </test-code>
+
+    <test-code>
+        <description>violations: throw:do</description>
+        <rule-property name="checkBreakLoopTypes"></rule-property>
+        <rule-property name="checkContinueLoopTypes"></rule-property>
+        <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes">do</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>50</expected-linenumbers>
+        <code-ref id="violations"/>
+    </test-code>
+
+    <test-code>
+        <description>violations: throw:while</description>
+        <rule-property name="checkBreakLoopTypes"></rule-property>
+        <rule-property name="checkContinueLoopTypes"></rule-property>
+        <rule-property name="checkReturnLoopTypes"></rule-property>
+        <rule-property name="checkThrowLoopTypes">while</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>47</expected-linenumbers>
         <code-ref id="violations"/>
     </test-code>
 
@@ -426,6 +496,39 @@ class NestedReturn {
             } }
         }
     }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Single-statement loops #2261</description>
+        <expected-problems>8</expected-problems>
+        <code><![CDATA[
+class Loops {
+void run () {
+while (count > 5)
+      break;                // This should be flagged as a mistake
+
+   while (count > 5)
+      continue;                // This should be flagged as a mistake
+
+   while (count > 5)
+      return;                // This should be flagged as a mistake
+
+   while (count > 5)
+      throw new IllegalStateException();                // This should be flagged as a mistake
+
+   for (i = 0; i < 10; i++)
+      break;                // This should be flagged as a mistake
+
+   for (i = 0; i < 10; i++)
+      continue;                // This should be flagged as a mistake
+
+   for (i = 0; i < 10; i++)
+      return;                // This should be flagged as a mistake
+
+   for (i = 0; i < 10; i++)
+      throw new IllegalStateException();                // This should be flagged as a mistake
+   }
 }
         ]]></code>
     </test-code>

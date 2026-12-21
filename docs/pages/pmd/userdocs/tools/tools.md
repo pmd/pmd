@@ -74,7 +74,7 @@ See [Continuous Integrations plugins](pmd_userdocs_tools_ci.html#github-action)
 
 ### TCA
 
-[Tencent Cloud Code Analysis](http://tca.tencent.com/) (TCA for short, code-named CodeDog inside the company early)
+[Tencent Cloud Code Analysis](https://tca.tencent.com/) (TCA for short, code-named CodeDog inside the company early)
 is a comprehensive platform for code analysis and issue tracking. TCA consist of three components, server, web and
 client. It integrates of a number of self-developed tools, and also supports dynamic integration of code analysis
 tools in various programming languages.

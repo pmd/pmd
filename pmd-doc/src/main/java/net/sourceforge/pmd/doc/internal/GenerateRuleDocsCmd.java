@@ -50,7 +50,7 @@ public final class GenerateRuleDocsCmd {
     }
 
     static final Pattern ADDITIONAL_RULESET_PATTERN = Pattern.compile("^.+" + Pattern.quote(File.separator) + "pmd-\\w+"
-            + Pattern.quote(FilenameUtils.normalize(File.separator + Paths.get("src", "main", "resources", "rulesets").toString()) + File.separator)
+            + Pattern.quote(FilenameUtils.normalize(File.separator + Paths.get("src", "main", "resources", "META-INF", "pmd", "rulesets").toString()) + File.separator)
             + "\\w+" + Pattern.quote(File.separator) + "\\w+.xml$");
 
     public static List<String> findAdditionalRulesets(Path basePath) {

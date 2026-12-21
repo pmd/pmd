@@ -16,6 +16,7 @@ import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class TooManyFieldsRule extends AbstractApexRule {
 
@@ -43,6 +44,8 @@ public class TooManyFieldsRule extends AbstractApexRule {
     @Override
     public Object visit(ASTUserClass node, Object data) {
 
+        RuleContext ctx = (RuleContext) data;
+
         List<ASTField> fields = node.children(ASTField.class).toList();
 
         int val = 0;
@@ -53,9 +56,9 @@ public class TooManyFieldsRule extends AbstractApexRule {
             val++;
         }
         if (val > getProperty(MAX_FIELDS_DESCRIPTOR)) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
-        return data;
+        return null;
     }
 
 }
