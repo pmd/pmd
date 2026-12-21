@@ -430,12 +430,16 @@ public class ApexCRUDViolationRule extends AbstractApexRule {
     }
 
     /**
-     * Extracts the type arguments from a type, e.g. given {@code List<String>} it will return {@code String}.
+     * Extracts the type arguments from a type, e.g. given {@code List<String>} or {@code String[]}
+     * it will return {@code String}.
      *
      * <p>Note: Maps are not supported
      */
     private String getSimpleType(final String type) {
         String typeToUse = type;
+        while (typeToUse.endsWith("[]")) {
+            typeToUse = typeToUse.substring(0, typeToUse.length() - 2);
+        }
 
         Matcher matcher = EXTRACT_SIMPLE_TYPE_PATTERN.matcher(typeToUse);
 
