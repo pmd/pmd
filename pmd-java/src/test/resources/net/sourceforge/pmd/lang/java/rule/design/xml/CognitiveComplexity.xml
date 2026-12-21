@@ -275,4 +275,48 @@ public class ReproducerFor5084 {
 }
 ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] CognitiveComplexity: False positive when code is nested in later branches of an else-if chain #7557</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-messages>
+            <message>The method 'elseIfChainNesting(boolean, boolean, boolean, boolean, boolean)' has a cognitive complexity of 8, current threshold is 1</message>
+            <message>The method 'bracedElseNesting(boolean, boolean)' has a cognitive complexity of 4, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    // if +1, else if +1, else if +1, nested if +2 (nesting = 1),
+    // else +1, nested if +2 (nesting = 1) = 8
+    void elseIfChainNesting(boolean a, boolean b, boolean c, boolean d, boolean e) {
+        if (a) {
+            work();
+        } else if (b) {
+            work();
+        } else if (c) {
+            if (d) { // +2 (nesting = 1), same as in the first else-if branch
+                work();
+            }
+        } else {
+            if (e) { // +2 (nesting = 1)
+                work();
+            }
+        }
+    }
+
+    // A braced else block is not an else-if chain: the inner if stays nested.
+    // if +1, else +1, inner if +2 (nesting = 1) = 4
+    void bracedElseNesting(boolean a, boolean b) {
+        if (a) {
+            work();
+        } else {
+            if (b) {
+                work();
+            }
+        }
+    }
+
+    void work() {}
+}
+            ]]></code>
+    </test-code>
 </test-data>
