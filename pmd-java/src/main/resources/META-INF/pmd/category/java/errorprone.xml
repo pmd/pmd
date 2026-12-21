@@ -2943,20 +2943,30 @@ immutability, and clearer semantics.
 Use `LocalDate` (date only), `LocalTime` (time only), `LocalDateTime` (date and time), `Instant` (timestamp),
 or `ZonedDateTime` (date-time with timezone) from `java.time` package instead.
 
-Note: This includes subtypes such as `java.sql.Date`, `java.sql.Time` and `java.sql.Timestamp`.
+By default, the rule also reports `java.sql.Date`, `java.sql.Time`, `java.sql.Timestamp`, and their
+subtypes. Set `reportSqlTypes` to `false` to allow these types in JDBC code.
+
 Since JPA 3.2 (Jakarta Persistence) usage of `java.util.Date` and `java.util.Calendar` and others is
 deprecated there as well in favour of `java.time` API.
         </description>
         <priority>3</priority>
         <properties>
+            <property name="reportSqlTypes"
+                      type="Boolean"
+                      value="true"
+                      description="Report JDBC date and time types and their subtypes."/>
             <property name="xpath">
                 <value><![CDATA[
-                //LocalVariableDeclaration[ClassType[pmd-java:typeIs('java.util.Date')]] |
-                //FormalParameter[ClassType[pmd-java:typeIs('java.util.Date')]] |
-                //FieldDeclaration[ClassType[pmd-java:typeIs('java.util.Date')]] |
-                //RecordComponent[ClassType[pmd-java:typeIs('java.util.Date')]] |
-                //TypePattern[ClassType[pmd-java:typeIs('java.util.Date')]] |
-                //ConstructorCall[ClassType[pmd-java:typeIs('java.util.Date')]]
+                //ClassType[
+                    (parent::LocalVariableDeclaration or parent::FormalParameter or parent::FieldDeclaration
+                        or parent::RecordComponent or parent::TypePattern or parent::ConstructorCall)
+                    and pmd-java:typeIs('java.util.Date')
+                    and ($reportSqlTypes or not(
+                        pmd-java:typeIs('java.sql.Date')
+                        or pmd-java:typeIs('java.sql.Time')
+                        or pmd-java:typeIs('java.sql.Timestamp')
+                    ))
+                ]/parent::*
                 ]]></value>
             </property>
         </properties>
