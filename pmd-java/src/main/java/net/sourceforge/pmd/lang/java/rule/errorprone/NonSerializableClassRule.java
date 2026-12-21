@@ -130,7 +130,7 @@ public class NonSerializableClassRule extends AbstractJavaRulechainRule {
     // A serialization proxy can replace the instance before it is written to the stream.
     private static boolean hasWriteReplace(ASTClassDeclaration node) {
         return node.getTypeMirror().streamMethods(m -> "writeReplace".equals(m.getSimpleName())
-            && m.getArity() == 0 && !m.isStatic()
+            && m.getArity() == 0 && !m.isStatic() && !m.getEnclosingClass().isInterface()
             && (m.getEnclosingClass().equals(node.getSymbol()) || isAccessible(m, node.getSymbol())))
             .anyMatch(m -> TypeTestUtil.isExactlyA(Object.class, m.getReturnType()));
     }

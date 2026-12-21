@@ -524,7 +524,6 @@ class Valid extends Base {
 ]]></code>
     </test-code>
 
-
     <test-code>
         <description>#2993 Only a replacement object can bypass the constructor requirement</description>
         <expected-problems>1</expected-problems>
@@ -556,6 +555,28 @@ class Outer {
     class First extends Inner implements java.io.Serializable {}
     class Second extends Nested implements java.io.Serializable {}
 }
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#2993 Serialization only looks up writeReplace on the class hierarchy</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+import java.io.Serializable;
+interface Replacement {
+    default Object writeReplace() { return "proxy"; }
+}
+class Parent {
+    Parent(int n) {}
+}
+class Child extends Parent implements Serializable, Replacement {
+    Child() { super(1); }
+}
+class WithProxy extends Child {
+    public Object writeReplace() { return "proxy"; }
+}
+class InheritedProxy extends WithProxy {}
 ]]></code>
     </test-code>
 </test-data>
