@@ -528,6 +528,10 @@ Instances of `java.text.Format` are generally not synchronized.
 Sun recommends using separate format instances for each thread.
 If multiple threads must access a static formatter, the formatter must be
 synchronized on block level.
+
+Keep static formatters private so that other classes cannot bypass synchronization.
+For non-private static formatters, this rule reports the field declaration instead
+of individual calls, even if all local uses are synchronized.
         </description>
         <priority>3</priority>
         <example>
