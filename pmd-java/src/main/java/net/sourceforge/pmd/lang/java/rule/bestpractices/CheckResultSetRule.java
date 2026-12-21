@@ -12,6 +12,7 @@ import java.util.Set;
 
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTDoStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
@@ -88,7 +89,7 @@ public class CheckResultSetRule extends AbstractJavaRule {
     public Object visit(ASTMethodCall node, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (isResultSetMethod(node) && !isInConditionOfTernary(node) && !isCheckedIndirectly(node)) {
+        if (isResultSetMethod(node) && !isInTernaryOrDoWhileCondition(node) && !isCheckedIndirectly(node)) {
             ctx.addViolation(node);
         }
         return super.visit(node, data);
@@ -99,11 +100,11 @@ public class CheckResultSetRule extends AbstractJavaRule {
             && TypeTestUtil.isDeclaredInClass(ResultSet.class, node.getMethodType());
     }
 
-    private boolean isInConditionOfTernary(ASTMethodCall node) {
+    private boolean isInTernaryOrDoWhileCondition(ASTMethodCall node) {
         JavaNode child = node;
         for (JavaNode parent : node.ancestors().takeWhile(n -> !(n instanceof ReturnScopeNode))) {
-            if (parent instanceof ASTConditionalExpression
-                && ((ASTConditionalExpression) parent).getCondition() == child) {
+            if ((parent instanceof ASTConditionalExpression && ((ASTConditionalExpression) parent).getCondition() == child)
+                || (parent instanceof ASTDoStatement && ((ASTDoStatement) parent).getCondition() == child)) {
                 return true;
             }
             child = parent;

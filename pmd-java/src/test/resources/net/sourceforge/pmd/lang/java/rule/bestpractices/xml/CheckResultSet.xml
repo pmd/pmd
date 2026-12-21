@@ -707,4 +707,31 @@ public class ResultSetTesting {
         ]]></code>
     </test-code>
 
+
+    <test-code>
+        <description>#5031 Checks ResultSet navigation in do-while conditions</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>16</expected-linenumbers>
+        <code><![CDATA[
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+class Foo {
+    void readRows(ResultSet rows) throws SQLException {
+        if (!rows.next()) {
+            return;
+        }
+        do {
+            rows.getString(1);
+        } while (rows.next());
+    }
+
+    void skipRows(ResultSet rows) throws SQLException {
+        do {
+            rows.next();
+        } while (rows.next());
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
