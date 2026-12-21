@@ -780,6 +780,45 @@ public interface FooInterface {
     </test-code>
 
     <test-code>
+        <description>Public is not necessary for record declaration in interface</description>
+        <expected-problems>3</expected-problems>
+        <expected-messages>
+            <message>Unnecessary modifier 'public' on record 'BarRecord': the record is declared in an interface type</message>
+            <message>Unnecessary modifier 'public' on record 'BazRecord': the record is declared in an interface type</message>
+            <message>Unnecessary modifier 'static' on record 'BazRecord': records are implicitly static</message>
+        </expected-messages>
+        <code><![CDATA[
+public interface FooInterface {
+    public record BarRecord() {}
+    public static record BazRecord() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Public is not necessary for record declaration in annotation</description>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>Unnecessary modifier 'public' on record 'BarRecord': the record is declared in an annotation type</message>
+        </expected-messages>
+        <code><![CDATA[
+public @interface FooAnnotation {
+    public record BarRecord() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Public is necessary for record declaration in class</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FooClass {
+    public record BarRecord() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>Verify location of violation</description>
         <expected-problems>7</expected-problems>
         <expected-linenumbers>3-3,7-7,11-11,15-15,19-19,25-25,25-25</expected-linenumbers>
