@@ -105,6 +105,8 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 * apex-design
     * [#6261](https://github.com/pmd/pmd/issues/6261): \[apex] AvoidBooleanMethodParameters: False positive on getter and setter
 * apex-security
+    * [#4019](https://github.com/pmd/pmd/issues/4019): \[apex] ApexCRUDViolation: False negative inside of DML inside property getter/setter
+    * [#5463](https://github.com/pmd/pmd/issues/5463): \[apex] ApexCRUDViolation: False negative for SOQL inside property getter/setter
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
     * [#5633](https://github.com/pmd/pmd/issues/5633): \[apex] ApexCRUDViolation: False positive due to SObject name case sensitive check
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
