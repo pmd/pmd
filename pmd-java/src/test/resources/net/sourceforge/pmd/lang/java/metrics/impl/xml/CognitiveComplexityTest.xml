@@ -466,6 +466,27 @@
     </test-code>
 
     <test-code>
+        <description>Multiple recursive calls bump complexity value only once</description>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>'Foo#fibonacci(int)' has value 2.</message>
+        </expected-messages>
+        <code>
+            <![CDATA[
+            public class Foo {
+              public int fibonacci(int n) {
+                if (n < 2) { // +1
+                  return n;
+                }
+
+                return fibonacci(n - 1) + fibonacci(n - 2); // +1 for recursion, counted once
+              }
+            }
+            ]]>
+        </code>
+    </test-code>
+
+    <test-code>
         <description>Recursion bumps complexity value even when called inside of nested method</description>
         <expected-problems>2</expected-problems>
         <expected-messages>
