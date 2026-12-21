@@ -38,7 +38,19 @@ to understand what can actually go wrong in your code and can hide real problems
 
 **In coroutines**, catching `Exception` or `Throwable` in a `suspend` function also catches the
 `CancellationException`, which swallows the cancellation of the coroutine. Catch specific exceptions, or rethrow
-the `CancellationException`.
+the `CancellationException` in a catch block before the generic one. Note that `runCatching` in a `suspend`
+function catches the `CancellationException` as well, but it is not reported by this rule.
+
+**Do not swallow exceptions.** A generic catch block that does nothing with the exception, or only returns a default
+value, hides the failure:
+- an empty catch block, e.g. `catch (_: Exception) { }`
+- a catch block that only returns a default value, e.g. `catch (e: Exception) { emptySet() }`, without recording the
+  failure
+- a catch block that only logs and then continues as if nothing happened
+
+Handle the exception, or at least log it with its cause. If a generic catch block is intended, for example at the
+boundary of a thread or a request, document why and suppress the rule there, for example with `// NOPMD`.
+This rule reports the generic catch block itself, it does not check what the catch block does.
 
 **Better approaches:**
 - Catch specific exception types that you can meaningfully handle
@@ -69,6 +81,7 @@ This rule needs type information, so the `auxClasspath` has to be configured.
         <example>
 <![CDATA[
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 class Foo {
     fun bad() {
@@ -83,6 +96,23 @@ class Foo {
         try {
             riskyOperation()
         } catch (e: IOException) { // a specific exception that can be handled
+            log(e)
+        }
+    }
+
+    fun swallowed() {
+        try {
+            riskyOperation()
+        } catch (_: Exception) { // too broad, and the failure is swallowed
+        }
+    }
+
+    suspend fun cancellable() {
+        try {
+            riskyOperation()
+        } catch (e: CancellationException) { // do not swallow the cancellation
+            throw e
+        } catch (e: IOException) {
             log(e)
         }
     }
