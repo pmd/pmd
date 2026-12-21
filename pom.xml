@@ -100,6 +100,9 @@
 
         <argLine>-Xmx512m -Dfile.encoding=${project.build.sourceEncoding} ${extraArgLine}</argLine>
         <extraArgLine /> <!-- empty by default, profiles set it as needed -->
+        <!-- The JPMS module name, set by each module that builds a jar. It is added as
+             Automatic-Module-Name to the jar manifest. Empty by default: then no entry is added. -->
+        <pmd.module.name />
 
         <pmd.build-tools.version>40</pmd.build-tools.version>
 
@@ -320,6 +323,13 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
                     <version>3.5.1</version>
+                    <configuration>
+                        <archive>
+                            <manifestEntries>
+                                <Automatic-Module-Name>${pmd.module.name}</Automatic-Module-Name>
+                            </manifestEntries>
+                        </archive>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

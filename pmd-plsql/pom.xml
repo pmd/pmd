@@ -11,6 +11,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.plsql</pmd.module.name>
+    </properties>
+
     <build>
         <resources>
             <resource>

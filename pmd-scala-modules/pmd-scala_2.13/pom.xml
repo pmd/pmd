@@ -12,6 +12,7 @@
     </parent>
 
     <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.scala</pmd.module.name>
         <scalaVersion>2.13</scalaVersion>
     </properties>
 

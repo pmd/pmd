@@ -30,6 +30,14 @@ This is a {{ site.pmd.release_type }} release.
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
 
+#### Stable module names for the Java Platform Module System
+
+All PMD jars now declare an `Automatic-Module-Name` in their manifest, e.g. `net.sourceforge.pmd.core`
+for pmd-core or `net.sourceforge.pmd.lang.java` for pmd-java. If you put PMD on the module path,
+`requires` these names instead of the names derived from the jar file names (e.g. `pmd.core`).
+These are the names that PMD's module descriptors will use in the future.
+Nothing changes when PMD is used on the classpath.
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}

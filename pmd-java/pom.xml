@@ -12,6 +12,7 @@
     </parent>
 
     <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.java</pmd.module.name>
         <log4j.version>2.26.1</log4j.version>
     </properties>
 

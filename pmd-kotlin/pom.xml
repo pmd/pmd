@@ -12,6 +12,7 @@
     </parent>
 
     <properties>
+        <pmd.module.name>net.sourceforge.pmd.lang.kotlin</pmd.module.name>
         <antlr4.visitor>true</antlr4.visitor>
         <kotlin.type.mapper.version>0.8.0</kotlin.type.mapper.version>
     </properties>
