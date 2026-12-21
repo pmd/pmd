@@ -9,6 +9,10 @@ adr_status: "Accepted"
 last_updated: February 2024 (7.0.0)
 ---
 
+## Status
+
+{{ page.adr_status }} (Last updated: {{ page.last_updated }})
+
 ## Context
 
 PMD has grown over 20 years as an open-source project. Along the way many decisions have been made, but they are not
@@ -48,10 +52,6 @@ In order to propose a change to an existing ADR a new pull request should be ope
 The change can be to amend the ADR or to challenge it and maybe deprecate it. A new entry in the
 "Change History" section should be added to summary the change. When maintainer consensus is reached
 during the PR review, then the PR can be merged and the ADR is updated.
-
-## Status
-
-{{ page.adr_status }} (Last updated: {{ page.last_updated }})
 
 ## Consequences
 

@@ -9,7 +9,11 @@ adr_status: ""
 last_updated: December 2023 (7.0.0)
 ---
 
-<!-- https://github.com/joelparkerhenderson/architecture-decision-record/blob/main/templates/decision-record-template-by-michael-nygard/index.md -->
+<!-- https://architecture-decision-record.github.io/en-001/templates/decision-record-template-by-michael-nygard/ -->
+
+## Status
+
+{{ page.adr_status }} (Last updated: {{ page.last_updated }})
 
 ## Context
 
@@ -18,10 +22,6 @@ What is the issue that we're seeing that is motivating this decision or change?
 ## Decision
 
 What is the change that we're proposing and/or doing?
-
-## Status
-
-{{ page.adr_status }} (Last updated: {{ page.last_updated }})
 
 ## Consequences
 
