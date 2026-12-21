@@ -101,7 +101,6 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-maven-wrapper-
           path: ~/.m2/wrapper/dists
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
@@ -755,7 +754,6 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-maven-wrapper-
           path: ~/.m2/wrapper/dists
       - name: Build and upload to sonar cloud
         env:
@@ -799,7 +797,6 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
         with:
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: ${{ runner.os }}-maven-wrapper-
           path: ~/.m2/wrapper/dists
       - name: Create Jacoco Report
         run: |
