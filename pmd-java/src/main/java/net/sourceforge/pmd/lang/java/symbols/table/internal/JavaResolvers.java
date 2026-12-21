@@ -5,20 +5,20 @@
 package net.sourceforge.pmd.lang.java.symbols.table.internal;
 
 import static net.sourceforge.pmd.lang.java.symbols.table.internal.SuperTypesEnumerator.DIRECT_STRICT_SUPERTYPES;
-import static net.sourceforge.pmd.lang.java.symbols.table.internal.SuperTypesEnumerator.JUST_SELF;
 import static net.sourceforge.pmd.util.CollectionUtil.listOfNotNull;
 
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
-import java.util.function.BinaryOperator;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -29,20 +29,23 @@ import org.pcollections.PSet;
 import net.sourceforge.pmd.lang.java.symbols.JAccessibleElementSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JClassSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JElementSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JMethodSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JModuleSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JTypeDeclSymbol;
 import net.sourceforge.pmd.lang.java.symbols.SymbolResolver;
+import net.sourceforge.pmd.lang.java.symbols.table.ScopeInfo;
 import net.sourceforge.pmd.lang.java.symbols.table.coreimpl.CoreResolvers;
 import net.sourceforge.pmd.lang.java.symbols.table.coreimpl.NameResolver;
 import net.sourceforge.pmd.lang.java.symbols.table.coreimpl.NameResolver.SingleNameResolver;
 import net.sourceforge.pmd.lang.java.symbols.table.coreimpl.ShadowChainBuilder;
+import net.sourceforge.pmd.lang.java.types.InternalApiBridge;
 import net.sourceforge.pmd.lang.java.types.JClassType;
 import net.sourceforge.pmd.lang.java.types.JMethodSig;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.lang.java.types.JVariableSig;
 import net.sourceforge.pmd.lang.java.types.JVariableSig.FieldSig;
-import net.sourceforge.pmd.lang.java.types.TypeOps;
 import net.sourceforge.pmd.lang.java.types.internal.infer.OverloadSet;
 import net.sourceforge.pmd.util.AssertionUtil;
 import net.sourceforge.pmd.util.CollectionUtil;
@@ -87,7 +90,7 @@ public final class JavaResolvers {
                     JModuleSymbol moduleSymbol = symbolResolver.resolveModule(module);
 
                     if (moduleSymbol == null) {
-                        // TODO: log warning about incomplete auxclasspath
+                        // Incomplete auxclasspath: module not found. TODO: log warning
                         return Collections.emptyList();
                     }
 
@@ -162,15 +165,9 @@ public final class JavaResolvers {
                 return t.streamMethods(
                     it -> it.nameEquals(simpleName)
                         && isAccessibleIn(nestRoot, it, true) // fetch protected methods
-                        && isNotStaticInterfaceMethod(it)
+                        // methods that are not members must not shadow those of the enclosing classes
+                        && isMemberMethod(it, t.getSymbol())
                 ).collect(OverloadSet.collectMostSpecific(t)); // remove overridden, hidden methods
-            }
-
-            // Static interface methods are not inherited and are in fact not in scope in the subtypes.
-            // They must be explicitly qualified or imported.
-            private boolean isNotStaticInterfaceMethod(JMethodSymbol it) {
-                return !it.isStatic() || it.getEnclosingClass().equals(t.getSymbol())
-                    || !it.getEnclosingClass().isInterface();
             }
 
             @Override
@@ -245,8 +242,9 @@ public final class JavaResolvers {
                 }
 
                 if (result == null) {
-                    result = JavaResolvers.getMemberClassResolver(containerType, accessPackageName, null, simpleName)
-                                          .resolveHere(simpleName);
+                    List<JClassSymbol> found = JavaResolvers.getMemberClassResolver(containerType.getSymbol(), accessPackageName, null, simpleName)
+                                                            .resolveHere(simpleName);
+                    result = CollectionUtil.map(found, JavaResolvers::staticMemberType);
                 }
                 return result;
             }
@@ -277,91 +275,167 @@ public final class JavaResolvers {
         };
     }
 
-    private static final BinaryOperator<List<JMethodSig>> STATIC_MERGER =
-        (as, bs) -> methodMerger(true, as, bs);
+    /**
+     * Static member classes of the container, with any name. These are
+     * looked up lazily, as the container may be declared in the current
+     * compilation unit, and its supertypes may not have been disambiguated
+     * yet when the import is processed (#4436).
+     */
+    static NameResolver<JClassType> staticImportOnDemandClassResolver(JClassSymbol container, @NonNull String accessPackageName) {
+        return new NameResolver<JClassType>() {
+            @Override
+            public @NonNull List<JClassType> resolveHere(String simpleName) {
+                List<JClassSymbol> found = getMemberClassResolver(container, accessPackageName, null, simpleName).resolveHere(simpleName);
+                return CollectionUtil.map(importableStaticMembers(found, Function.identity(), accessPackageName), JavaResolvers::staticMemberType);
+            }
 
-    private static final BinaryOperator<List<JMethodSig>> NON_STATIC_MERGER =
-        (as, bs) -> methodMerger(false, as, bs);
+            @Override
+            public String toString() {
+                return "all static classes of " + container;
+            }
+        };
+    }
 
+    /** Static fields of the container, with any name. */
+    static NameResolver<FieldSig> staticImportOnDemandFieldResolver(JClassType container, @NonNull String accessPackageName) {
+        return new NameResolver<FieldSig>() {
+            @Override
+            public @NonNull List<FieldSig> resolveHere(String simpleName) {
+                List<FieldSig> found = getMemberFieldResolver(container, accessPackageName, null, simpleName).resolveHere(simpleName);
+                return importableStaticMembers(found, FieldSig::getSymbol, accessPackageName);
+            }
 
-    static BinaryOperator<List<JMethodSig>> methodMerger(boolean inStaticType) {
-        return inStaticType ? STATIC_MERGER : NON_STATIC_MERGER;
+            @Override
+            public String toString() {
+                return "all static fields of " + container;
+            }
+        };
     }
 
     /**
-     * Merges two method scopes, the otherResult is the one of an enclosing class,
-     * the inner result is the one inherited from supertypes (which take precedence
-     * in case of override equivalence).
+     * The type of a static member class. This does not depend on the
+     * parameterization of the type it is a member of, so it is the same
+     * whether the member is inherited or not.
+     */
+    private static JClassType staticMemberType(JClassSymbol member) {
+        return (JClassType) member.getTypeSystem().declaration(member);
+    }
+
+    // Members that are hidden by a non-static or inaccessible member are not
+    // returned by the member resolvers, so filtering them afterwards gives the
+    // same result as filtering them during the hierarchy walk.
+    private static <S> List<S> importableStaticMembers(List<S> members, Function<? super S, ? extends JAccessibleElementSymbol> symbolGetter, String accessPackageName) {
+        if (members.isEmpty()) {
+            return members;
+        }
+        return members.stream().filter(m -> {
+            JAccessibleElementSymbol sym = symbolGetter.apply(m);
+            return Modifier.isStatic(sym.getModifiers()) && canBeImportedIn(accessPackageName, sym);
+        }).collect(Collectors.toList());
+    }
+
+    private static final ShadowChainBuilder<JClassSymbol, ScopeInfo> CLASS_SYMBOLS = new ShadowChainBuilder<JClassSymbol, ScopeInfo>() {
+        @Override
+        public String getSimpleName(JClassSymbol sym) {
+            return sym.getSimpleName();
+        }
+    };
+
+    /**
+     * Resolvers for the member types and fields inherited by the given type.
+     * The hierarchy is walked on first use, as it needs the supertypes of
+     * the type to be disambiguated. That way the symbol table of the body
+     * of a type can be built before its header is disambiguated (#4436).
      *
-     * <p>Non-static methods of the outer result are excluded if the inner scope is static.
+     * <p>We can't process methods that way, because there may be duplicates
+     * and the equals of {@link JMethodSymbol} is not reliable for now (cannot
+     * differentiate overloads). But also, usually a subset of methods is used
+     * in a subclass, and it's ok performance-wise to process them on-demand.
+     *
+     * <p>The supertypes of the type cannot be built while some of their
+     * type arguments are being disambiguated, as tested by {@code supertypesPending}.
+     * Until then, member types are looked up by symbol, and the walk is not
+     * performed, so that no wrong supertype is cached (#4436).
      */
-    private static List<JMethodSig> methodMerger(boolean inStaticType, List<JMethodSig> myResult, List<JMethodSig> otherResult) {
-        if (otherResult.isEmpty()) {
-            return myResult;
-        } // don't check myResult for emptiness, we might need to remove static methods
+    static Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inheritedMembersResolvers(JClassType t, BooleanSupplier supertypesPending) {
+        class LazyWalk {
+            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> result;
 
-        // For both the input lists, their elements are pairwise non-equivalent.
-        // If any element of myResult is override-equivalent to
-        // another in otherResult, then we must exclude the otherResult
-
-        BitSet isShadowed = new BitSet(otherResult.size());
-
-        for (JMethodSig m1 : myResult) {
-            int i = 0;
-            for (JMethodSig m2 : otherResult) {
-                boolean isAlreadyShadowed = isShadowed.get(i);
-                if (!isAlreadyShadowed && TypeOps.areOverrideEquivalent(m1, m2)
-                    || inStaticType && !m2.isStatic()) {
-                    isShadowed.set(i); // we'll remove it later
+            /** Returns null if the supertypes cannot be built yet. */
+            @Nullable Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> get() {
+                if (result == null) {
+                    if (supertypesPending.getAsBoolean()) {
+                        return null;
+                    }
+                    Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder, ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> builders =
+                        hidingWalkResolvers(t, t, t.getSymbol().getPackageName(), true, /* onlyStatic: */false, DIRECT_STRICT_SUPERTYPES);
+                    result = Pair.of(builders.getLeft().build(), builders.getRight().build());
                 }
-                i++;
+                return result;
             }
         }
 
-        if (isShadowed.isEmpty()) {
-            return CollectionUtil.concatView(myResult, otherResult);
-        } else {
-            List<JMethodSig> result = new ArrayList<>(myResult.size() + otherResult.size() - 1);
-            result.addAll(myResult);
-            copyIntoWithMask(otherResult, isShadowed, result);
-            return Collections.unmodifiableList(result);
-        }
+        LazyWalk walk = new LazyWalk();
+        NameResolver<JTypeMirror> classesBySymbol = inheritedClassesBySymbol(t.getSymbol());
+        Supplier<NameResolver<JTypeMirror>> classes = () -> {
+            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> resolvers = walk.get();
+            return resolvers == null ? classesBySymbol : resolvers.getLeft();
+        };
+        Supplier<NameResolver<JVariableSig>> fields = () -> {
+            Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> resolvers = walk.get();
+            // Fields are not needed to disambiguate type headers, which is
+            // the only time the supertypes may be pending.
+            return resolvers == null ? CoreResolvers.emptyResolver() : resolvers.getRight();
+        };
+        return Pair.of(lazyResolver(classes, () -> "inherited classes of " + t),
+                       lazyResolver(fields, () -> "inherited fields of " + t));
     }
 
     /**
-     * Copy the elements of the input list into the result list, excluding
-     * all elements marked by the bitset.
+     * Member classes inherited by the given class, looked up by walking its
+     * hierarchy by symbol. This is only used while the supertypes of the class
+     * cannot be built as types. The types returned then do not take into account
+     * the parameterization of the supertypes, which only matters for inner
+     * (non-static) classes.
      */
-    private static <T> void copyIntoWithMask(List<? extends T> input, BitSet denyList, List<? super T> result) {
-        int last = 0;
-        for (int i = denyList.nextSetBit(0); i >= 0; i = denyList.nextSetBit(i + 1)) {
-            if (last != i) {
-                result.addAll(input.subList(last, i));
+    private static NameResolver<JTypeMirror> inheritedClassesBySymbol(JClassSymbol c) {
+        return new NameResolver<JTypeMirror>() {
+            @Override
+            public @NonNull List<JTypeMirror> resolveHere(String simpleName) {
+                // a set, as a class may be inherited through several paths
+                Set<JClassSymbol> found = new LinkedHashSet<>();
+                for (JClassSymbol sup : directSuperclassSymbols(c)) {
+                    found.addAll(getMemberClassResolver(sup, c.getPackageName(), c, simpleName).resolveHere(simpleName));
+                }
+                return CollectionUtil.map(found, JavaResolvers::staticMemberType);
             }
-            last = i + 1;
-        }
-        if (last != input.size()) {
-            result.addAll(input.subList(last, input.size()));
-        }
+
+            @Override
+            public String toString() {
+                return "inherited classes of " + c + " (by symbol)";
+            }
+        };
     }
 
+    private static <S> NameResolver<S> lazyResolver(Supplier<NameResolver<S>> resolver, Supplier<String> description) {
+        return new NameResolver<S>() {
+            @Override
+            public @NonNull List<S> resolveHere(String simpleName) {
+                return resolver.get().resolveHere(simpleName);
+            }
 
-    /**
-     * Resolvers for inherited member types and fields. We can't process
-     * methods that way, because there may be duplicates and the equals
-     * of {@link JMethodSymbol} is not reliable for now (cannot differentiate
-     * overloads). But also, usually a subset of methods is used in a subclass,
-     * and it's ok performance-wise to process them on-demand.
-     */
-    static Pair<NameResolver<JTypeMirror>, NameResolver<JVariableSig>> inheritedMembersResolvers(JClassType t) {
-        Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder, ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> builders =
-            hidingWalkResolvers(t, t, t.getSymbol().getPackageName(), true, /* onlyStatic: */false, DIRECT_STRICT_SUPERTYPES);
-        return Pair.of(builders.getLeft().build(), builders.getRight().build());
-    }
+            @Override
+            public @Nullable S resolveFirst(String simpleName) {
+                return resolver.get().resolveFirst(simpleName);
+            }
 
-    static Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder,
-        ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> importOnDemandMembersResolvers(JClassType t, @NonNull String accessPackageName) {
-        return hidingWalkResolvers(t, null, accessPackageName, false, /* onlyStatic: */ true, JUST_SELF /* include self members */);
+            @Override
+            public String toString() {
+                // Don't trigger the walk. The description is lazy too, as printing
+                // the type may need the bounds of its type parameters.
+                return description.get();
+            }
+        };
     }
 
     private static Pair<ShadowChainBuilder<JTypeMirror, ?>.ResolverBuilder, ShadowChainBuilder<JVariableSig, ?>.ResolverBuilder> hidingWalkResolvers(JClassType t,
@@ -440,6 +514,172 @@ public final class JavaResolvers {
     }
 
     /**
+     * Returns true if a method of the given type or of one of its supertypes
+     * is a member of that type, which accessibility alone does not decide
+     * (JLS 8.2, 8.4.8, 9.4.1). Private methods of supertypes are not inherited.
+     * A package-private method is not inherited by a subclass in another package,
+     * and the classes below that one cannot inherit it either. Static interface
+     * methods are members only of the interface that declares them. An interface
+     * has only the public methods of its supertypes, so the protected methods of
+     * Object are not members of an interface (JLS 9.2).
+     *
+     * @param method A method of the given type or of one of its supertypes
+     * @param type   The type whose members are searched. If it is not a class
+     *               symbol, only the rule for static interface methods applies.
+     */
+    public static boolean isMemberMethod(JMethodSymbol method, @Nullable JTypeDeclSymbol type) {
+        JClassSymbol owner = method.getEnclosingClass();
+        if (owner.equals(type)) {
+            return true;
+        } else if (method.isStatic() && owner.isInterface()) {
+            return false;
+        } else if (!(type instanceof JClassSymbol)) {
+            return true;
+        }
+        int mods = method.getModifiers();
+        if (type.isInterface()) {
+            return Modifier.isPublic(mods);
+        } else if (Modifier.isPublic(mods) || Modifier.isProtected(mods)) {
+            return true;
+        } else if (Modifier.isPrivate(mods)) {
+            return false;
+        }
+        String pack = owner.getPackageName();
+        for (JClassSymbol c = (JClassSymbol) type; c != null && !c.equals(owner); c = c.getSuperclass()) {
+            if (!c.getPackageName().equals(pack)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns true if a method of a component of an intersection type is a
+     * member of the intersection. Its members are those of a notional class
+     * that extends the class component and implements the interface components,
+     * or of a notional interface if the class component is Object (JLS 4.9).
+     * Neither inherits private methods or static interface methods, even if a
+     * component declares them, and the notional interface has only public members.
+     *
+     * @param method     A method of a component of the intersection or of one of their supertypes
+     * @param classBound The class component of the intersection, null if it is Object
+     */
+    public static boolean isIntersectionMemberMethod(JMethodSymbol method, @Nullable JTypeDeclSymbol classBound) {
+        int mods = method.getModifiers();
+        boolean staticInterfaceMethod = method.isStatic() && method.getEnclosingClass().isInterface();
+        if (Modifier.isPrivate(mods) || staticInterfaceMethod) {
+            return false;
+        } else if (classBound == null) {
+            return Modifier.isPublic(mods);
+        }
+        return isMemberMethod(method, classBound);
+    }
+
+    /**
+     * The form of an access to a method, which matters for a protected
+     * method of another package (JLS 6.6.2.1).
+     */
+    public enum MethodAccessForm {
+        /**
+         * An unqualified name of an instance method, whose receiver is {@code this}
+         * or {@code Outer.this}. Unqualified invocations get their candidates from
+         * the symbol table, so only the method reference that
+         * {@code LambdaCanBeMethodReferenceRule} builds from such a call uses it.
+         */
+        UNQUALIFIED,
+        /** {@code super.m(..)}, {@code TypeName.super.m(..)}, {@code super::m} or {@code TypeName.super::m}. */
+        SUPER,
+        /** A qualifier that is an expression, a type name or a reference type. */
+        QUALIFIED
+    }
+
+    /**
+     * Returns true if the method is accessible from the given class, when it
+     * is accessed in the given form. A protected method of another package is
+     * accessible only in the body of a subclass S of the class that declares it,
+     * which includes the classes nested in S (JLS 6.6.2). An instance method
+     * accessed through a qualifier also needs the qualifying type to be S or a
+     * subclass of S (JLS 6.6.2.1). The super forms and unqualified names do not
+     * need it. If the qualifying type, or one of its superclasses below the
+     * declaring class, is unresolved, the qualifying type may be a subclass of S,
+     * and this condition passes.
+     *
+     * @param method         Method to test
+     * @param ctx            Innermost class that encloses the access
+     * @param qualifyingType Type of the qualifier, or the type to search of a method
+     *                       reference. Only used for {@link MethodAccessForm#QUALIFIED}.
+     * @param form           Form of the access
+     */
+    public static boolean isAccessibleMethod(JMethodSymbol method, @NonNull JClassSymbol ctx,
+                                             @NonNull JTypeMirror qualifyingType, MethodAccessForm form) {
+        if (!isProtectedOfAnotherPackage(method, ctx)) {
+            return isAccessibleIgnoringProtected(method, ctx);
+        }
+        JClassSymbol owner = method.getEnclosingClass();
+        for (JClassSymbol c = ctx; c != null; c = c.getEnclosingClass()) {
+            // the members of an interface nested in S are in the body of S, but the
+            // interface itself is not a subclass, so the search goes on outwards
+            if (!c.isInterface() && isSubclass(c, owner)
+                && (method.isStatic() || form != MethodAccessForm.QUALIFIED || mayBeSubtype(qualifyingType, c, owner))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns true if the constructor is accessible from the given class. Outside
+     * its package, a protected constructor is accessible only through the creation
+     * of an anonymous class, or through {@code super(..)}, which does not use this
+     * method (JLS 6.6.2.2). It is not accessible through {@code new C(..)},
+     * {@code outer.new C(..)} or {@code C::new}.
+     *
+     * @param ctor      Constructor to test
+     * @param ctx       Innermost class that encloses the access, or the anonymous class
+     * @param anonymous Whether the constructor is invoked to create an anonymous class
+     */
+    public static boolean isAccessibleConstructor(JExecutableSymbol ctor, @NonNull JClassSymbol ctx, boolean anonymous) {
+        return isProtectedOfAnotherPackage(ctor, ctx) ? anonymous : isAccessibleIgnoringProtected(ctor, ctx);
+    }
+
+    private static boolean isProtectedOfAnotherPackage(JExecutableSymbol sym, JClassSymbol ctx) {
+        int mods = sym.getModifiers();
+        return Modifier.isProtected(mods) && !Modifier.isPublic(mods)
+            && !sym.getPackageName().equals(ctx.getPackageName());
+    }
+
+    // The checks of TypeOps.isAccessible for the other members. Unlike isAccessibleIn,
+    // they do not fail on conflicting access modifiers, which only invalid code has.
+    private static boolean isAccessibleIgnoringProtected(JExecutableSymbol sym, JClassSymbol ctx) {
+        int mods = sym.getModifiers();
+        if (Modifier.isPublic(mods)) {
+            return true;
+        } else if (Modifier.isPrivate(mods)) {
+            return ctx.getNestRoot().equals(sym.getEnclosingClass().getNestRoot());
+        }
+        return ctx.getPackageName().equals(sym.getPackageName());
+    }
+
+    // The method is a member of the qualifying type, so the class that declares it
+    // is that type or one of its superclasses. If a class below the declaring class is
+    // unresolved, the qualifying type may still be a subclass of c. This happens
+    // for the protected methods of Object, which unresolved classes have.
+    private static boolean mayBeSubtype(JTypeMirror qualifyingType, JClassSymbol c, JClassSymbol owner) {
+        if (qualifyingType.getAsSuper(c) != null) {
+            return true;
+        }
+        JTypeDeclSymbol sym = qualifyingType.getErasure().getSymbol();
+        for (JClassSymbol s = sym instanceof JClassSymbol ? (JClassSymbol) sym : null;
+             s != null && !s.equals(owner);
+             s = s.getSuperclass()) {
+            if (s.isUnresolved()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * A general-purpose accessibility check, which can be used if you
      * know in advance whether the context is a supertype of the class
      * (ie, whether the sym is accessible if "protected").
@@ -486,29 +726,38 @@ public final class JavaResolvers {
 
     /**
      * Produce a name resolver that resolves member classes with the
-     * given name declared or inherited by the given type. Each access
+     * given name declared or inherited by the given class. Each access
      * may perform a hierarchy traversal, but this handles hidden and
      * ambiguous declarations nicely.
+     *
+     * <p>This returns symbols and not types, because the hierarchy is
+     * walked using symbols only. That way this can be used while the
+     * supertypes of the class are being disambiguated (see #4436).
      *
      * @param c      Class to search
      * @param access Context of where the declaration is referenced
      * @param name   Name of the class to find
      */
-    public static NameResolver<JClassType> getMemberClassResolver(JClassType c, @NonNull String accessPackageName, @Nullable JClassSymbol access, String name) {
-        return getNamedMemberResolver(c, access, accessPackageName, JClassType::getDeclaredClass, name, JClassType::getSymbol, SymTableFactory.TYPES);
+    public static NameResolver<JClassSymbol> getMemberClassResolver(JClassSymbol c, @NonNull String accessPackageName, @Nullable JClassSymbol access, String name) {
+        return getNamedMemberResolver(c, JavaResolvers::directSuperclassSymbols, access, accessPackageName, JClassSymbol::getDeclaredClass, name, Function.identity(), CLASS_SYMBOLS);
     }
 
     public static NameResolver<FieldSig> getMemberFieldResolver(JClassType c, @NonNull String accessPackageName, @Nullable JClassSymbol access, String name) {
-        return getNamedMemberResolver(c, access, accessPackageName, JClassType::getDeclaredField, name, FieldSig::getSymbol, SymTableFactory.VARS);
+        return getNamedMemberResolver(c, DIRECT_STRICT_SUPERTYPES::iterable, access, accessPackageName, JClassType::getDeclaredField, name, FieldSig::getSymbol, SymTableFactory.VARS);
     }
 
-    private static <S> NameResolver<S> getNamedMemberResolver(JClassType c,
-                                                              @Nullable JClassSymbol access,
-                                                              @NonNull String accessPackageName,
-                                                              BiFunction<? super JClassType, String, ? extends S> getter,
-                                                              String name,
-                                                              Function<? super S, ? extends JAccessibleElementSymbol> symbolGetter,
-                                                              ShadowChainBuilder<? super S, ?> classes) {
+    private static List<JClassSymbol> directSuperclassSymbols(JClassSymbol c) {
+        return CollectionUtil.concatView(listOfNotNull(c.getSuperclass()), c.getSuperInterfaces());
+    }
+
+    private static <C, S> NameResolver<S> getNamedMemberResolver(C c,
+                                                                 Function<? super C, ? extends Iterable<? extends C>> directSupertypes,
+                                                                 @Nullable JClassSymbol access,
+                                                                 @NonNull String accessPackageName,
+                                                                 BiFunction<? super C, String, ? extends S> getter,
+                                                                 String name,
+                                                                 Function<? super S, ? extends JAccessibleElementSymbol> symbolGetter,
+                                                                 ShadowChainBuilder<? super S, ?> classes) {
         S found = getter.apply(c, name);
         if (found != null) {
             // fast path, doesn't need to check accessibility, etc
@@ -518,29 +767,34 @@ public final class JavaResolvers {
         JClassSymbol nestRoot = access == null ? null : access.getNestRoot();
         Predicate<S> isAccessible = s -> {
             JAccessibleElementSymbol sym = symbolGetter.apply(s);
-            return isAccessibleIn(nestRoot, accessPackageName, sym, isSubtype(access, sym.getEnclosingClass()));
+            return isAccessibleIn(nestRoot, accessPackageName, sym, isSubclass(access, sym.getEnclosingClass()));
         };
 
         @SuppressWarnings("unchecked")
         ShadowChainBuilder<S, ?>.ResolverBuilder builder = (ShadowChainBuilder<S, ?>.ResolverBuilder) classes.new ResolverBuilder();
 
-        for (JClassType next : DIRECT_STRICT_SUPERTYPES.iterable(c)) {
-            walkForSingleName(next, isAccessible, name, getter, builder, HashTreePSet.empty());
+        for (C next : directSupertypes.apply(c)) {
+            walkForSingleName(next, directSupertypes, isAccessible, name, getter, builder, HashTreePSet.empty());
         }
 
         return builder.build();
     }
 
-    private static boolean isSubtype(JClassSymbol sub, JClassSymbol sup) {
-        return sub != null && sub.getTypeSystem().typeOf(sub, true).getAsSuper(sup) != null;
+    // Only used to check access to protected members. Those are always
+    // declared in classes, not interfaces, so we can ignore interfaces.
+    // This works on symbols, so that it can be used while the supertypes
+    // of the access class are being disambiguated.
+    private static boolean isSubclass(JClassSymbol sub, JClassSymbol sup) {
+        return sub != null && InternalApiBridge.isSubClassOfNoInterface(sub, sup);
     }
 
-    private static <S> void walkForSingleName(JClassType t,
-                                              Predicate<? super S> isAccessible,
-                                              String name,
-                                              BiFunction<? super JClassType, String, ? extends S> getter,
-                                              ShadowChainBuilder<? super S, ?>.ResolverBuilder builder,
-                                              final PSet<String> hidden) {
+    private static <C, S> void walkForSingleName(C t,
+                                                 Function<? super C, ? extends Iterable<? extends C>> directSupertypes,
+                                                 Predicate<? super S> isAccessible,
+                                                 String name,
+                                                 BiFunction<? super C, String, ? extends S> getter,
+                                                 ShadowChainBuilder<? super S, ?>.ResolverBuilder builder,
+                                                 final PSet<String> hidden) {
 
         PSet<String> hiddenInSup = processDeclarations(builder, hidden, isAccessible, listOfNotNull(getter.apply(t, name)));
 
@@ -551,8 +805,8 @@ public final class JavaResolvers {
         }
 
         // depth first
-        for (JClassType next : DIRECT_STRICT_SUPERTYPES.iterable(t)) {
-            walkForSingleName(next, isAccessible, name, getter, builder, hiddenInSup);
+        for (C next : directSupertypes.apply(t)) {
+            walkForSingleName(next, directSupertypes, isAccessible, name, getter, builder, hiddenInSup);
         }
     }
 

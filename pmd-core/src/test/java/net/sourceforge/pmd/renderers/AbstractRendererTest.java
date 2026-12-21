@@ -10,10 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import org.apache.commons.io.FileUtils;
@@ -40,6 +43,7 @@ import net.sourceforge.pmd.reporting.Report;
 import net.sourceforge.pmd.reporting.Report.ConfigurationError;
 import net.sourceforge.pmd.reporting.Report.ProcessingError;
 import net.sourceforge.pmd.reporting.RuleViolation;
+import net.sourceforge.pmd.reporting.ViolationSuppressor;
 
 abstract class AbstractRendererTest {
 
@@ -205,6 +209,39 @@ abstract class AbstractRendererTest {
         assertEquals(filter(getExpectedError(err)), filter(actual));
     }
 
+    protected String renderExternalInfoUrlReport() throws IOException {
+        String actualReport = renderReport(getRenderer(), it -> {
+            Rule ruleValidUrl = createFooRule();
+            ruleValidUrl.setName("ValidUrl");
+            ruleValidUrl.setExternalInfoUrl("https://example.com/rule/abc");
+            RuleViolation violation = newRuleViolation(1, 1, 1, 1, ruleValidUrl);
+            it.onRuleViolation(violation);
+            it.onSuppressedRuleViolation(new Report.SuppressedViolation(violation, ViolationSuppressor.NOPMD_COMMENT_SUPPRESSOR, ""));
+
+            Rule ruleValidUrl2 = createFooRule();
+            ruleValidUrl2.setName("ValidUrl2");
+            ruleValidUrl.setExternalInfoUrl(URI.create("https://example.com/rule?name=%22abc%22").toASCIIString());
+            RuleViolation violation2 = newRuleViolation(1, 1, 1, 1, ruleValidUrl2);
+            it.onRuleViolation(violation2);
+            it.onSuppressedRuleViolation(new Report.SuppressedViolation(violation2, ViolationSuppressor.NOPMD_COMMENT_SUPPRESSOR, ""));
+
+            Rule ruleXss = createFooRule();
+            ruleXss.setName("Xss");
+            ruleXss.setExternalInfoUrl("\"><img src=x onerror=\"alert('attribute')\">");
+            RuleViolation violationXss = newRuleViolation(1, 1, 1, 1, ruleXss);
+            it.onRuleViolation(violationXss);
+            it.onSuppressedRuleViolation(new Report.SuppressedViolation(violationXss, ViolationSuppressor.NOPMD_COMMENT_SUPPRESSOR, ""));
+
+            Rule ruleJavaScriptUrl = createFooRule();
+            ruleJavaScriptUrl.setName("JavaScript Alert");
+            ruleJavaScriptUrl.setExternalInfoUrl("javascript:alert('scheme')");
+            RuleViolation violationJavaScriptUrl = newRuleViolation(1, 1, 1, 1, ruleJavaScriptUrl);
+            it.onRuleViolation(violationJavaScriptUrl);
+            it.onSuppressedRuleViolation(new Report.SuppressedViolation(violationJavaScriptUrl, ViolationSuppressor.NOPMD_COMMENT_SUPPRESSOR, ""));
+        });
+        return actualReport;
+    }
+
     protected String renderReport(Renderer renderer, Consumer<? super FileAnalysisListener> listenerEffects) throws IOException {
         return renderReport(renderer, listenerEffects, Charset.defaultCharset());
     }
@@ -221,6 +258,25 @@ abstract class AbstractRendererTest {
                 throw new AssertionError(e);
             }
         }, expectedEncoding);
+    }
+
+    /**
+     * Renders a report for the given files. The callback is called once per
+     * file with the file name and its listener.
+     */
+    protected String renderReportWithFiles(Renderer renderer, List<String> fileNames,
+                                           BiConsumer<? super String, ? super FileAnalysisListener> listenerEffects) throws IOException {
+        return renderGlobal(renderer, globalListener -> {
+            LanguageVersion version = DummyLanguageModule.getInstance().getDefaultVersion();
+            for (String fileName : fileNames) {
+                TextFile dummyFile = TextFile.forCharSeq("dummyText", FileId.fromPathLikeString(fileName), version);
+                try (FileAnalysisListener fal = globalListener.startFileAnalysis(dummyFile)) {
+                    listenerEffects.accept(fileName, fal);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            }
+        });
     }
 
     private String renderGlobal(Renderer renderer, Consumer<? super GlobalAnalysisListener> listenerEffects) throws IOException {

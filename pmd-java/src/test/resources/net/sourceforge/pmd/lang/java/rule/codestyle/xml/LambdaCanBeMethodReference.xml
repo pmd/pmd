@@ -66,23 +66,24 @@
             public final class Foo {
 
                 public static void iTakeLambda(ALambda l) {}
-                static {
+                {
                     iTakeLambda(x ->{ return correct(x); }); // flag
                     iTakeLambda(x ->{ if(x == 1) return correct(x); else return correct(x); }); // do not flag
                     iTakeLambda(x ->{
                         foo();
                         return correct(x);
                     }); // do not flag
-                    iTakeLambda(x -> {});
+                    iTakeLambda(x -> { return 0; });
                     iTakeLambda(this::correct);
                 }
                 public int correct(int a) {
                     return 0;
                 }
+                void foo() { }
             }
 
             interface ALambda {
-                void doSomething(int a);
+                int doSomething(int a);
             }
             ]]></code>
     </test-code>
@@ -428,6 +429,61 @@
 
             class Holder {
                 boolean test(int x) { return x > 0; }
+            }
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7147 Protected methods of a superclass in another package</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>9,10,11,18,19</expected-linenumbers>
+        <expected-messages>
+            <message>Lambda expression could be written as a method reference: `this::m`</message>
+            <message>Lambda expression could be written as a method reference: `super::m`</message>
+            <message>Lambda expression could be written as a method reference: `ProtectedSuper::u`</message>
+            <message>Lambda expression could be written as a method reference: `Sub.this::m`</message>
+            <message>Lambda expression could be written as a method reference: `Sub.super::m`</message>
+        </expected-messages>
+        <code><![CDATA[
+            package net.sourceforge.pmd.lang.java.rule.codestyle.lambdacanbemethodreference;
+
+            import java.util.function.BiConsumer;
+            import java.util.function.Consumer;
+            import net.sourceforge.pmd.lang.java.rule.codestyle.lambdacanbemethodreference.other.ProtectedSuper;
+
+            class Sub extends ProtectedSuper {
+                void t() {
+                    Consumer<Object> unqualified = x -> m(x);
+                    Consumer<Object> superQualified = x -> super.m(x);
+                    Consumer<Sub> staticCall = x -> u(x);
+                    // ProtectedSuper::m does not compile: m(Object) is not accessible through ProtectedSuper
+                    BiConsumer<Sub, Object> receiver = (s, x) -> s.m(x);
+                }
+
+                class Inner {
+                    void t() {
+                        Consumer<Object> outer = x -> m(x);
+                        Consumer<Object> outerSuper = x -> Sub.super.m(x);
+                    }
+                }
+            }
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7147 Receiver parameter whose type is a type variable with a wildcard bound</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <expected-messages>
+            <message>Lambda expression could be written as a method reference: `Comparable::compareTo`</message>
+        </expected-messages>
+        <code><![CDATA[
+            import java.util.Comparator;
+
+            class Natural {
+                <T extends Comparable<? super T>> Comparator<T> natural() {
+                    return (a, b) -> a.compareTo(b);
+                }
             }
         ]]></code>
     </test-code>

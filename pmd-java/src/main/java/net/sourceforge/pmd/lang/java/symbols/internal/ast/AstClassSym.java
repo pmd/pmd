@@ -27,13 +27,18 @@ import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTEnumConstant;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTMemberValue;
 import net.sourceforge.pmd.lang.java.ast.ASTMemberValuePair;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTPermitsList;
+import net.sourceforge.pmd.lang.java.ast.ASTPrimitiveType;
 import net.sourceforge.pmd.lang.java.ast.ASTRecordComponent;
 import net.sourceforge.pmd.lang.java.ast.ASTRecordComponentList;
+import net.sourceforge.pmd.lang.java.ast.ASTType;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
+import net.sourceforge.pmd.lang.java.ast.ASTVoidType;
+import net.sourceforge.pmd.lang.java.ast.Annotatable;
 import net.sourceforge.pmd.lang.java.ast.InternalApiBridge;
 import net.sourceforge.pmd.lang.java.ast.JModifier;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
@@ -59,6 +64,11 @@ import net.sourceforge.pmd.util.CollectionUtil;
 final class AstClassSym
     extends AbstractAstTParamOwner<ASTTypeDeclaration>
     implements JClassSymbol {
+
+    private static final String LOMBOK_BUILDER = "lombok.Builder";
+    private static final String LOMBOK_BUILDER_DEFAULT = "lombok.Builder.Default";
+    private static final String LOMBOK_SINGULAR = "lombok.Singular";
+
     private final @Nullable JTypeParameterOwnerSymbol enclosing;
     private final List<JClassSymbol> declaredClasses;
     private final List<JMethodSymbol> declaredMethods;
@@ -161,7 +171,10 @@ final class AstClassSym
                                : HashTreePSet.empty();
     }
 
-    public void processLombok(JavaAstProcessor processor) {
+    /**
+     * @return builder classes added by this call, in declaration order
+     */
+    public List<JClassSymbol> processLombok(JavaAstProcessor processor) {
         final String LOMBOK_SLF4J = "lombok.extern.slf4j.Slf4j";
         final String LOMBOK_GETTER = "lombok.Getter";
         final String LOMBOK_DATA = "lombok.Data";
@@ -200,10 +213,176 @@ final class AstClassSym
                         }
                     }
                 });
+
+        return addLombokBuilders();
+    }
+
+    /**
+     * Lombok {@code @Builder} adds a static nested class named {@code <TypeName>Builder},
+     * or the {@code builderClassName} attribute when that is set ({@code *} is the type name).
+     * On a method, that name is the return type's simple name; otherwise it is the enclosing type.
+     * An existing member class of that name is left in place.
+     *
+     * <p>For {@code @Builder} on a non-generic class, the methods of the builder class and
+     * the {@code builder()} and {@code toBuilder()} methods of this class are added as well;
+     * a handwritten builder class gets the methods it does not declare. Builders of generic
+     * classes, constructors and methods are empty classes for now.
+     *
+     * @return the synthetic builder classes added by this call, in declaration order
+     *
+     * @see <a href="https://projectlombok.org/features/Builder">Lombok @Builder</a>
+     */
+    private List<JClassSymbol> addLombokBuilders() {
+        List<JClassSymbol> added = new ArrayList<>();
+        if (isInterface() || isAnonymousClass() || node.getSimpleName().isEmpty()) {
+            return added;
+        }
+        addLombokBuilder(node, added);
+        node.getOperations().forEach(op -> addLombokBuilder(op, added));
+        return added;
+    }
+
+    private void addLombokBuilder(Annotatable annotated, List<JClassSymbol> added) {
+        ASTAnnotation builder = annotated.getAnnotation(LOMBOK_BUILDER);
+        if (builder == null) {
+            return;
+        }
+        int visibility = getLombokAccessModifier(builder, "access");
+        if (visibility == -1) {
+            return; // AccessLevel.NONE is not valid for @Builder
+        }
+        boolean withMembers = annotated == node && !isEnum() && !isGeneric();
+        String builderName = lombokBuilderClassName(builder, lombokBuilderTypeName(annotated));
+        JClassSymbol builderClass = getDeclaredClass(builderName);
+        if (builderClass == null) {
+            builderClass = ImplicitMemberSymbols.lombokBuilderClass(
+                this, builderName, visibility,
+                b -> withMembers ? lombokBuilderMethods(builder, b) : Collections.emptyList());
+            declaredClasses.add(builderClass);
+            added.add(builderClass);
+        } else if (withMembers && builderClass instanceof AstClassSym) {
+            // the builder class is partially written by hand, lombok adds the missing methods
+            AstClassSym explicitBuilder = (AstClassSym) builderClass;
+            lombokBuilderMethods(builder, explicitBuilder).forEach(explicitBuilder::addMethodIfAbsent);
+        }
+        if (withMembers) {
+            addLombokBuilderMembers(builder, builderClass, visibility);
+        }
+    }
+
+    /**
+     * Adds the methods that {@code @Builder} on a type generates in that type:
+     * the static {@code builder()} method and the {@code toBuilder()} method.
+     */
+    private void addLombokBuilderMembers(ASTAnnotation builder, JClassSymbol builderClass, int visibility) {
+        String factoryName = getStringAttribute(builder, "builderMethodName", "builder");
+        if (!factoryName.isEmpty()) {
+            addMethodIfAbsent(ImplicitMemberSymbols.lombokBuilderFactory(this, builderClass, factoryName, visibility | Modifier.STATIC));
+        }
+        if (Boolean.TRUE.equals(getConstAttribute(builder, "toBuilder"))) {
+            addMethodIfAbsent(ImplicitMemberSymbols.lombokBuilderFactory(this, builderClass, "toBuilder", visibility));
+        }
+    }
+
+    /**
+     * The methods of the builder class: one method per field that sets its value,
+     * and the {@code build()} method. {@code @Singular} fields are not supported.
+     */
+    private List<JMethodSymbol> lombokBuilderMethods(ASTAnnotation builder, JClassSymbol builderClass) {
+        String setterPrefix = getStringAttribute(builder, "setterPrefix", "");
+        List<JMethodSymbol> methods = new ArrayList<>();
+        for (JFieldSymbol field : declaredFields) {
+            if (isLombokBuilderField(field)) {
+                String fieldName = field.getSimpleName();
+                String name = setterPrefix.isEmpty()
+                              ? fieldName
+                              : setterPrefix + Character.toUpperCase(fieldName.charAt(0)) + fieldName.substring(1);
+                methods.add(ImplicitMemberSymbols.lombokBuilderSetter(builderClass, name, field));
+            }
+        }
+        methods.add(ImplicitMemberSymbols.lombokBuildMethod(
+            builderClass, this, getStringAttribute(builder, "buildMethodName", "build")));
+        return methods;
+    }
+
+    /**
+     * Lombok's builder has a method for all non-static fields, except
+     * final fields that are initialized (unless annotated with {@code @Builder.Default}),
+     * and fields whose name starts with {@code $}.
+     */
+    private static boolean isLombokBuilderField(JFieldSymbol field) {
+        ASTVariableId varId = field.tryGetNode();
+        if (varId == null || field.isStatic() || field.getSimpleName().startsWith("$")
+            || varId.isAnnotationPresent(LOMBOK_SINGULAR)) {
+            return false;
+        }
+        return !(varId.isFinal() && varId.getInitializer() != null)
+            || varId.isAnnotationPresent(LOMBOK_BUILDER_DEFAULT);
+    }
+
+    private void addMethodIfAbsent(JMethodSymbol method) {
+        boolean exists = declaredMethods.stream().anyMatch(
+            m -> m.nameEquals(method.getSimpleName()) && m.getArity() == method.getArity());
+        if (!exists) {
+            declaredMethods.add(method);
+        }
+    }
+
+    /**
+     * Name substituted for {@code *} in {@code builderClassName}. Lombok uses the
+     * enclosing type, except on methods, where it uses the return type
+     * ({@code static Foo create()} in {@code Bar} generates {@code Bar$FooBuilder}).
+     */
+    private String lombokBuilderTypeName(Annotatable annotated) {
+        if (annotated instanceof ASTMethodDeclaration) {
+            String returnTypeName = simpleNameForBuilder(((ASTMethodDeclaration) annotated).getResultTypeNode());
+            if (returnTypeName != null) {
+                return returnTypeName;
+            }
+        }
+        return node.getSimpleName();
+    }
+
+    /**
+     * Simple name Lombok uses for a method return type. Primitives are capitalized
+     * ({@code int} becomes {@code Int}), matching {@code returnTypeToBuilderClassName}.
+     * Arrays and other shapes return null so the caller falls back to the enclosing type.
+     */
+    private static @Nullable String simpleNameForBuilder(ASTType resultType) {
+        if (resultType instanceof ASTClassType) {
+            return ((ASTClassType) resultType).getSimpleName();
+        }
+        if (resultType instanceof ASTPrimitiveType) {
+            String name = ((ASTPrimitiveType) resultType).getKind().getSimpleName();
+            return Character.toTitleCase(name.charAt(0)) + name.substring(1);
+        }
+        if (resultType instanceof ASTVoidType) {
+            return "Void";
+        }
+        return null;
+    }
+
+    private static String lombokBuilderClassName(ASTAnnotation annotation, String typeName) {
+        String value = getStringAttribute(annotation, "builderClassName", "");
+        return value.isEmpty() ? typeName + "Builder" : value.replace("*", typeName);
+    }
+
+    private static String getStringAttribute(ASTAnnotation annot, String attrName, String defaultValue) {
+        Object value = getConstAttribute(annot, attrName);
+        return value instanceof String ? (String) value : defaultValue;
+    }
+
+    private static @Nullable Object getConstAttribute(ASTAnnotation annot, String attrName) {
+        ASTMemberValue value = annot.getAttribute(attrName);
+        return value == null ? null : value.getConstValue();
     }
 
     private int getLombokAccessModifier(ASTAnnotation annot) {
-        return annot.getFlatValue(ASTMemberValuePair.VALUE_ATTR)
+        return getLombokAccessModifier(annot, ASTMemberValuePair.VALUE_ATTR);
+    }
+
+    private int getLombokAccessModifier(ASTAnnotation annot, String attrName) {
+        return annot.getFlatValue(attrName)
                 .filter(v -> v instanceof ASTNamedReferenceExpr)
                 .toStream()
                 .map(ASTNamedReferenceExpr.class::cast)
@@ -224,7 +403,7 @@ final class AstClassSym
                         return Modifier.PUBLIC;
                     }
                 })
-                .orElse(Modifier.PUBLIC); // lombok generates by default public getters
+                .orElse(Modifier.PUBLIC); // lombok generates by default public members
     }
 
 
@@ -384,10 +563,12 @@ final class AstClassSym
         } else if (node instanceof ASTClassDeclaration) {
 
             ASTClassType superClass = node.getSuperClassTypeNode();
-            return superClass == null
-                   ? ts.OBJECT
-                   // this cast relies on the fact that the superclass is not a type variable
-                   : (JClassType) TypeOps.subst(superClass.getTypeMirror(), substitution);
+            if (superClass == null || !InternalApiBridge.ensureSupertypeDisambiguated(superClass)) {
+                // the second case is cyclic inheritance, a compile-time error
+                return ts.OBJECT;
+            }
+            // this cast relies on the fact that the superclass is not a type variable
+            return (JClassType) TypeOps.subst(superClass.getTypeMirror(), substitution);
 
         } else if (isAnonymousClass()) {
 
@@ -434,6 +615,14 @@ final class AstClassSym
 
         }
 
+        ASTClassType superclassNode = node.getSuperClassTypeNode();
+        if (superclassNode != null) {
+            JClassSymbol superclass = classSymbolOf(superclassNode);
+            // null if the inheritance is cyclic (or the superclass is a type var),
+            // which is a compile-time error
+            return superclass != null ? superclass : factory.types().OBJECT.getSymbol();
+        }
+
         JClassType sup = getSuperclassType(Substitution.EMPTY);
         return sup == null ? null : sup.getSymbol();
     }
@@ -446,8 +635,9 @@ final class AstClassSym
                 // we play safe here, but the symbol is either a JClassSymbol
                 // or a JTypeParameterSymbol, with the latter case being a
                 // compile-time error
-                JTypeDeclSymbol sym = n.getTypeMirror().getSymbol();
-                return sym instanceof JClassSymbol ? (JClassSymbol) sym : null;
+                // null if the inheritance is cyclic (or the interface is a type var),
+                // which is a compile-time error
+                return classSymbolOf(n);
             }
         );
         if (isAnnotation()) {
@@ -456,9 +646,25 @@ final class AstClassSym
         return itfs;
     }
 
+    /**
+     * Returns the class symbol referenced by a supertype node, disambiguating
+     * it if needed. This avoids building the full type of the supertype, which
+     * requires its type arguments to be disambiguated too. This is needed to
+     * walk the hierarchy of this class while type headers are being disambiguated,
+     * as they may refer to member types of this class (#4436).
+     */
+    private static @Nullable JClassSymbol classSymbolOf(ASTClassType supertypeNode) {
+        JTypeDeclSymbol sym = InternalApiBridge.getOrDisambigSupertypeSym(supertypeNode);
+        return sym instanceof JClassSymbol ? (JClassSymbol) sym : null;
+    }
+
     @Override
     public List<JClassType> getSuperInterfaceTypes(Substitution subst) {
-        List<JClassType> itfs = CollectionUtil.map(node.getSuperInterfaceTypeNodes(), n -> (JClassType) TypeOps.subst(n.getTypeMirror(), subst));
+        List<JClassType> itfs = CollectionUtil.mapNotNull(
+            node.getSuperInterfaceTypeNodes(),
+            // skip the interface if the inheritance is cyclic, a compile-time error
+            n -> InternalApiBridge.ensureSupertypeDisambiguated(n) ? (JClassType) TypeOps.subst(n.getTypeMirror(), subst) : null
+        );
         if (isAnnotation()) {
             itfs = CollectionUtil.concatView(Collections.singletonList(factory.annotationType()), itfs);
         }

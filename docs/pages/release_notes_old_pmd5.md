@@ -2624,12 +2624,12 @@ The binary package still contains all languages and can be used as usual. Have a
         - new property "ignoreEnumDeclarations" which is enabled by default. This relaxes the rule, so
           that enums can be declared before fields and the rule is not triggered.
 
-[feature 1161]: http://sourceforge.net/p/pmd/bugs/1161/
+[feature 1161]: https://sourceforge.net/p/pmd/bugs/1161/
 
 
 **Bugfixes:**
 
-<http://sourceforge.net/p/pmd/bugs/milestone/PMD-5.1.0/>
+<https://sourceforge.net/p/pmd/bugs/milestone/PMD-5.1.0/>
 
 * Fixed [bug  881]: private final without setter is flagged
 * Fixed [bug 1059]: Change rule name "Use Singleton" should be "Use Utility class"

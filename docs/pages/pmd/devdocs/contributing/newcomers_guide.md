@@ -11,7 +11,7 @@ This is a small guide for GSoC Students and new contributors.
 ## 1. Check out PMD
 
 As you want to engage with PMD, your first task is, to find out what PMD is - if you didn't do this already.
-Read the [webpage](https://pmd.github.io), install PMD with the [Installation Guide](https://pmd.github.io/latest/pmd_userdocs_installation.html) and try it out.
+Read the [webpage](https://pmd.github.io), install PMD with the [Installation Guide](pmd_userdocs_installation.html) and try it out.
 
 
 Goals: Getting to know PMD, being able to run PMD locally
@@ -183,4 +183,4 @@ $ git checkout -b <new_branchname> main
 
 **References:**
 
-This guide is heavily inspired by <https://api.coala.io/en/latest/Developers/Newcomers_Guide.html>
+This guide is heavily inspired by <https://web.archive.org/web/20240526174833/https://api.coala.io/en/latest/Developers/Newcomers_Guide.html>

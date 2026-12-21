@@ -8,13 +8,9 @@
     <parent>
         <groupId>net.sourceforge.pmd</groupId>
         <artifactId>pmd</artifactId>
-        <version>7.29.0-SNAPSHOT</version>
+        <version>7.31.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
-
-    <properties>
-        <java.version>8</java.version>
-    </properties>
 
     <build>
         <plugins>
@@ -52,19 +48,6 @@
                                 <phase>package</phase>
                                 <configuration>
                                     <mainClass>net.sourceforge.pmd.doc.internal.GenerateRuleDocsCmd</mainClass>
-                                    <arguments>
-                                        <argument>${project.basedir}</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>check-dead-links</id>
-                                <goals>
-                                    <goal>java</goal>
-                                </goals>
-                                <phase>verify</phase>
-                                <configuration>
-                                    <mainClass>net.sourceforge.pmd.doc.internal.DeadLinksChecker</mainClass>
                                     <arguments>
                                         <argument>${project.basedir}</argument>
                                     </arguments>

@@ -161,24 +161,6 @@ class KotlinTypeIsFunctionTest extends BaseKotlinXPathFunctionTest {
     }
 
     @Test
-    void typeIsOnForStatementMatches() {
-        File kotlinFile = getResource(TYPE_IS_RESOURCE_DIR + "/ParameterTypes.kt");
-        Report report = runXPath("//ForStatement[pmd-kotlin:typeIs('java.util.Calendar')]", kotlinFile);
-        assertNoErrors(report);
-        // for (item in items) where items: List<Calendar>, at line 37
-        assertViolationAtLine(report, 37, "Expected violation at line 37 (for Calendar loop variable)");
-    }
-
-    @Test
-    void typeIsOnForStatementNoMatch() {
-        File kotlinFile = getResource(TYPE_IS_RESOURCE_DIR + "/ParameterTypes.kt");
-        Report report = runXPath("//ForStatement[pmd-kotlin:typeIs('java.util.Calendar')]", kotlinFile);
-        assertNoErrors(report);
-        // for (s in items) where items: List<String>, at line 44 should NOT match
-        assertNoViolationAtLine(report, 44, "String for-loop should not match Calendar typeIs");
-    }
-
-    @Test
     void typeIsMatchesInferredTypeSubtypeViaSourceHierarchy() {
         // "val myValue = Simple("Hello")" -- type is INFERRED (no explicit annotation).
         // Simple is defined in the same file and implements Serializable.
@@ -290,4 +272,149 @@ class KotlinTypeIsFunctionTest extends BaseKotlinXPathFunctionTest {
                 "CalendarUsage.kt should have no unresolved references (java.util.Calendar is a JDK type)");
     }
 
+    @Test
+    void typeIsDoesNotLeakFirstDestructuredComponentOntoWholeDeclaration() {
+        // The whole PropertyDeclaration has no @TypeName attribute for a destructuring
+        // declaration (no single type for the tuple), so typeIs() falls back to the
+        // line-based declaration index. That fallback must not match using a's or b's
+        // own DESTRUCTURED_VARIABLE declaration, which would leak a component's type
+        // onto the whole declaration via a different code path than the attribute.
+        Report report = runXPath(
+                "//PropertyDeclaration[pmd-kotlin:typeIs('kotlin.Int')]",
+                "fun f() { val (a, b) = Pair(1, \"x\") }");
+        assertNoErrors(report);
+        assertEquals(0, report.getViolations().size(),
+                "typeIs('kotlin.Int') must not match the whole destructuring PropertyDeclaration");
+    }
+
+    @Test
+    void typeIsMatchesDestructuredComponentOnItsOwnVariableDeclaration() {
+        // Querying the precise VariableDeclaration node for a destructured component
+        // (rather than the whole PropertyDeclaration) is the correct way to find it,
+        // and must still work via that node's own @TypeName attribute.
+        Report report = runXPath(
+                "//VariableDeclaration[pmd-kotlin:typeIs('kotlin.Int')]",
+                "fun f() { val (a, b) = Pair(1, \"x\") }");
+        assertNoErrors(report);
+        assertViolationAtLine(report, 1, "Expected violation on the 'a' VariableDeclaration (kotlin.Int)");
+    }
+
+    @Test
+    void typeIsFindsForLoopsDestructuringAPair() {
+        Report report = runXPath(
+                "//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]",
+                "fun f(pairs: List<Pair<Int, String>>, items: List<String>) {\n"
+                        + "  for ((a, b) in pairs) { }\n"
+                        + "  for (item in items) { }\n"
+                        + "}");
+        assertNoErrors(report);
+        assertEquals(1, report.getViolations().size());
+        assertViolationAtLine(report, 2, "Expected violation on the destructuring for loop over Pair");
+    }
+
+    @Test
+    void typeIsOnMultiVariableDeclarationMatchesWholeValueOnly() {
+        String code = "fun f() { val (a, b) = Pair(1, \"x\") }";
+        Report pair = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIsExactly('kotlin.Pair')]", code);
+        assertNoErrors(pair);
+        assertEquals(1, pair.getViolations().size());
+
+        Report component = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Int')]", code);
+        assertNoErrors(component);
+        assertEquals(0, component.getViolations().size(),
+                "a component type must not leak onto the MultiVariableDeclaration");
+    }
+
+    @Test
+    void typeIsDoesNotLeakDestructuredValueTypeOntoEnclosingLambda() {
+        String code = "fun f(pairs: List<Pair<Int, String>>) {\n"
+                + "  pairs.forEach { (a, b) -> println(a) }\n"
+                + "}";
+        Report lambda = runXPath("//LambdaLiteral[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(lambda);
+        assertEquals(0, lambda.getViolations().size(),
+                "the destructured lambda parameter type must not leak onto the LambdaLiteral");
+
+        Report statement = runXPath("//Statement[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(statement);
+        assertEquals(0, statement.getViolations().size(),
+                "the destructured lambda parameter type must not leak onto the enclosing Statement");
+
+        Report pattern = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(pattern);
+        assertEquals(1, pattern.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakLoopVariableOntoForStatement() {
+        String code = "fun f(items: List<String>) {\n  for (s in items) { }\n}";
+        Report forStatement = runXPath("//ForStatement[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(forStatement);
+        assertEquals(0, forStatement.getViolations().size(), "ForStatement has no type of its own");
+
+        Report variable = runXPath("//ForStatement/VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(variable);
+        assertEquals(1, variable.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakDestructuredLoopVariablesOntoForStatement() {
+        String code = "fun f(pairs: List<Pair<Int, String>>) {\n  for ((a, b) in pairs) { }\n}";
+        for (String type : new String[] {"kotlin.Pair", "kotlin.Int", "kotlin.String"}) {
+            Report report = runXPath("//ForStatement[pmd-kotlin:typeIs('" + type + "')]", code);
+            assertNoErrors(report);
+            assertEquals(0, report.getViolations().size(),
+                    "ForStatement has no type of its own, but matched " + type);
+        }
+    }
+
+    @Test
+    void typeIsDoesNotLeakLambdaParameterOntoLambda() {
+        String code = "fun f(items: List<String>) {\n  items.forEach { s: String -> println(s) }\n}";
+        Report lambda = runXPath("//LambdaLiteral[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(lambda);
+        assertEquals(0, lambda.getViolations().size(), "a lambda is not typed by its parameter");
+
+        Report parameter = runXPath("//LambdaParameter/VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]", code);
+        assertNoErrors(parameter);
+        assertEquals(1, parameter.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakDestructuredValueTypeOntoPropertyDeclaration() {
+        // The destructured value is a parameter, not a constructor call, so no call site
+        // on the line can match kotlin.Pair: only the DESTRUCTURING_DECLARATION entry could.
+        String code = "fun f(p: Pair<Int, String>) {\n"
+                + "  val (a, b) = p\n"
+                + "}";
+        Report property = runXPath("//PropertyDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(property);
+        assertEquals(0, property.getViolations().size(),
+                "a destructuring PropertyDeclaration has no single type");
+
+        Report pattern = runXPath("//MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]", code);
+        assertNoErrors(pattern);
+        assertEquals(1, pattern.getViolations().size());
+    }
+
+    @Test
+    void typeIsDoesNotLeakNeighbourTypeOntoUnderscoreComponent() {
+        Report report = runXPath(
+                "//VariableDeclaration[pmd-kotlin:typeIs('kotlin.String')]",
+                "fun f() { val (_, b) = Pair(1, \"x\") }");
+        assertNoErrors(report);
+        assertNoViolationAt(report, 1, 16, "'_' must not match b's type kotlin.String");
+        assertViolationAt(report, 1, 19, "Expected violation on 'b' (kotlin.String)");
+    }
+
+    @Test
+    void typeIsDoesNotMatchInitializerCallOnUnderscoreComponent() {
+        // Fallback also checks call sites on the line; Pair(...) must not match "_"
+        Report report = runXPath(
+                "//VariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]",
+                "fun f() { val (_, b) = Pair(1, \"x\") }");
+        assertNoErrors(report);
+        assertEquals(0, report.getViolations().size(),
+                "No component is a Pair; the initializer call must not leak onto '_'");
+    }
 }

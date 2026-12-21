@@ -7,6 +7,615 @@ Previous versions of PMD can be downloaded here: [Releases - pmd/pmd (GitHub)](h
 
 
 
+## 27-November-2026 - 7.30.0
+
+The PMD team is pleased to announce PMD 7.30.0.
+
+This is a minor release.
+
+### Table Of Contents
+
+* [🚀️ New and noteworthy](#new-and-noteworthy)
+    * [Security fixes](#security-fixes)
+    * [Updated PMD Designer](#updated-pmd-designer)
+* [🌟️ New and Changed Rules](#new-and-changed-rules)
+    * [New Rules](#new-rules)
+    * [Changed Rules](#changed-rules)
+    * [Deprecated Rules](#deprecated-rules)
+* [🐛️ Fixed Issues](#fixed-issues)
+* [🚨️ API Changes and Deprecations](#api-changes-and-deprecations)
+    * [Experimental API](#experimental-api)
+    * [Deprecations](#deprecations)
+    * [Other API changes](#other-api-changes)
+* [✨️ Merged pull requests](#merged-pull-requests)
+* [📦️ Dependency updates](#dependency-updates)
+* [📈️ Stats](#stats)
+
+### 🚀️ New and noteworthy
+#### Security fixes
+All known security vulnerabilities are described in full detail on the page
+[PMD Security](https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_about_security.html). This release, the following
+security vulnerabilities were fixed:
+*   [GHSA-p8c4-pmh9-36vf](https://github.com/pmd/pmd/security/advisories/GHSA-p8c4-pmh9-36vf):
+    Uncontrolled recursion (StackOverflowError) in regex matching of several PMD rules for crafted input.  
+    Several rules (`UnnecessaryImport`, `AvoidUsingHardCodedIP`, `VfUnescapeEl`) used regular expressions
+    that could throw a `StackOverflowError` on crafted, very long input (for example a Javadoc comment,
+    string literal or attribute value of a few kilobytes), which aborted the whole analysis run. The patterns
+    now match in linear time without deep recursion, so such input no longer causes an error.  
+    Affected versions: `net.sourceforge.pmd:pmd-core` >= 7.0.0, <= 7.29.0;
+    `net.sourceforge.pmd:pmd-java` >= 6.34.0, <= 7.29.0;
+    `net.sourceforge.pmd:pmd-visualforce` >= 5.6.0, <= 7.29.0
+
+#### Updated PMD Designer
+This PMD release ships a new version of the pmd-designer.
+PMD's binary distribution now ships ControlsFX 8 for Java 8 and ControlsFX 11 for OpenJFX and Java 11+.
+Java 9 and 10 are not supported.  
+For the changes, see [PMD Designer Changelog (7.30.0)](https://github.com/pmd/pmd-designer/releases/tag/7.30.0).
+
+### 🌟️ New and Changed Rules
+#### New Rules
+*   The new Java rule [`ControlFlowInTest`](https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_rules_java_bestpractices.html#controlflowintest)
+    reports control flow in test methods that can obscure which assertions
+    are executed. It checks conditionals, switch statements and expressions,
+    explicit throw statements, try statements with catch clauses,
+    and plain try-finally statements.
+    Loops are allowed by default and can be reported by setting
+    `allowLoops` to `false`.
+
+#### Changed Rules
+* The Apex rule [`ApexUnitTestShouldNotUseSeeAllDataTrue`](https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_rules_apex_bestpractices.html#apexunittestshouldnotuseseealldatatrue) has a new property
+    `reportConnectApi`. It defaults to `true`. Set it to `false`, and the rule does not report `seeAllData=true` on a
+    test class or test method that calls a `ConnectApi` method, since most `ConnectApi` methods require `seeAllData=true`
+    in tests. A call to a `setTest...` method does not stop the rule from reporting, because it only registers test data.
+    Nor does a call to the regular method whose test data a `setTest...` call in the same test registers
+    (see [#7236](https://github.com/pmd/pmd/issues/7236)).
+
+#### Deprecated Rules
+*   The Java rule [`AddEmptyString`](https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_rules_java_performance.html#addemptystring) is deprecated without replacement
+    and will be removed with PMD 8.0.0. Its performance claim is not valid on modern JDKs:
+    constant string concatenations are evaluated at compile time, and replacing concatenation
+    with `toString()` or `String.valueOf()` does not generally improve performance.
+    The rule is excluded when referencing the whole Performance category, but explicit rule
+    references continue to work during the deprecation period.
+
+### 🐛️ Fixed Issues
+* apex
+    * [#7108](https://github.com/pmd/pmd/issues/7108): \[apex] Expose DML AccessMode (`as user` / `as system`) for XPath rules
+    * [#7182](https://github.com/pmd/pmd/issues/7182): \[apex] Expose the referenced type name on ClassRefExpression for XPath rules
+* apex-bestpractices
+    * [#5669](https://github.com/pmd/pmd/issues/5669): \[apex] ApexUnitTestMethodShouldHaveIsTestAnnotation: Violation range should only cover the method name
+    * [#7236](https://github.com/pmd/pmd/issues/7236): \[apex] ApexUnitTestShouldNotUseSeeAllDataTrue: False positive for test classes that call ConnectApi
+* apex-design
+    * [#4863](https://github.com/pmd/pmd/issues/4863): \[apex] CyclomaticComplexity: False negative with switch statements
+* apex-errorprone
+    * [#5906](https://github.com/pmd/pmd/issues/5906): \[apex] MethodWithSameNameAsEnclosingClass: Violation range should only cover the method name
+* core
+    * [#5760](https://github.com/pmd/pmd/issues/5760): \[core] SarifRenderer does not respect relativizeRoots
+* java
+    * [#7144](https://github.com/pmd/pmd/issues/7144): \[java] Lambda block body that cannot complete normally is not treated as value-compatible
+    * [#7240](https://github.com/pmd/pmd/issues/7240): \[java] "Not a Java binary name" when importing a class with non-ASCII (e.g. Japanese) letters in its name; the whole file is skipped 
+    * [#7313](https://github.com/pmd/pmd/issues/7313): \[java] Casts to boolean and boolean equality are not folded as constant expressions
+* java-bestpractices
+    * [#5016](https://github.com/pmd/pmd/issues/5016): \[java] UnusedAssignment: False positive boolean flag for execution and reset in finally
+    * [#7070](https://github.com/pmd/pmd/issues/7070): \[java] CheckResultSet: False negative caused by unrelated if/while
+    * [#7116](https://github.com/pmd/pmd/issues/7116): \[java] New rule: ControlFlowInTest
+    * [#7216](https://github.com/pmd/pmd/issues/7216): \[java] GuardLogStatement: False positive on SLF4J parameterised calls whose arguments are wrapped with logstash value(...)
+* java-codestyle
+    * [#6731](https://github.com/pmd/pmd/issues/6731): \[java] UnnecessaryFullyQualifiedName: False positive for lombok.Builder annotation
+    * [#7215](https://github.com/pmd/pmd/issues/7215): \[java] UnnecessaryImport: False positive for on-demand imports with incomplete aux-classpath
+    * [#7396](https://github.com/pmd/pmd/issues/7396): \[java] UnnecessaryImport: Fix StackOverflowError for very long Javadoc references
+* java-design
+    * [#5798](https://github.com/pmd/pmd/issues/5798): \[java] NPathComplexity: Short-circuit operators outside of conditions counted as branches
+    * [#7277](https://github.com/pmd/pmd/issues/7277): \[java] AvoidRethrowingException: False negative if rethrow is wrapped in a block, ExceptionAsFlowControl false positive instead
+    * [#7279](https://github.com/pmd/pmd/issues/7279): \[java] InternalApiUsage: False positive when static field is used in constructor
+* java-errorprone
+    * [#4531](https://github.com/pmd/pmd/issues/4531): \[java] MissingStaticMethodInNonInstantiatableClass: False positive with multiple top-level classes
+    * [#7275](https://github.com/pmd/pmd/issues/7275): \[java] AvoidBranchingStatementAsLastInLoop: False negative when the statement is in a bare block
+* java-multithreading
+    * [#2786](https://github.com/pmd/pmd/issues/2786): \[java] UseConcurrentHashMap: False positive for ConcurrentSkipListMap
+* java-performance
+    * [#6327](https://github.com/pmd/pmd/issues/6327): \[java] AddEmptyString: Deprecate rule because performance claim is not valid anymore
+    * [#7327](https://github.com/pmd/pmd/issues/7327): \[java] AvoidArrayLoops: False negative for a copy loop whose body has no braces
+* jsp
+    * [#5092](https://github.com/pmd/pmd/issues/5092): \[jsp] Parse error when `<!DOCTYPE>` or `<?xml?>` follows other content
+* kotlin
+    * [#7168](https://github.com/pmd/pmd/pull/7168): \[kotlin] Add @<!-- -->TypeName to VariableDeclaration, fix destructuring type leak
+    * [#7171](https://github.com/pmd/pmd/issues/7171): \[kotlin] Support the ..< range operator (Kotlin 1.9)
+* misc
+    * [#6655](https://github.com/pmd/pmd/issues/6655): Deprecate ANTLR generated lexer implementation classes
+
+### 🚨️ API Changes and Deprecations
+* apex
+    * DML statement nodes now expose `@AccessMode`.
+      The attribute is always present. Its value is `IMPLICIT`, `USER_MODE`, or `SYSTEM_MODE`.
+      `//DmlInsertStatement[@AccessMode='IMPLICIT']` and `//DmlInsertStatement[@AccessMode='SYSTEM_MODE']` select those statements.
+
+#### Experimental API
+* kotlin
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KtVariableDeclarationAttributes.html#"><code>KtVariableDeclarationAttributes</code></a> now implements
+      <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/HasTypeName.html#"><code>HasTypeName</code></a>, so `VariableDeclaration` nodes have a `@TypeName` attribute.
+      This covers property and for-loop variables, lambda parameters, and each component of a
+      destructuring declaration (`val (a, b) = ...`, `for ((a, b) in ...)`, `{ (a, b) -> ... }`).
+      The XPath functions `pmd-kotlin:typeIs`, `pmd-kotlin:typeIsExactly` and `pmd-kotlin:isNullable`
+      support `VariableDeclaration` nodes as well.
+    * A destructuring `PropertyDeclaration` (e.g. `val (a, b) = Pair(1, "x")`) no longer has a `@TypeName`.
+      Before, it wrongly got the type of the first component. To find destructured variables
+      by type, query the component nodes instead: `//VariableDeclaration[pmd-kotlin:typeIs('kotlin.Int')]`.
+
+#### Deprecations
+* apex
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-apex/7.30.0/net/sourceforge/pmd/lang/apex/ast/AbstractDmlStatement.html#getRunAsMode()"><code>AbstractDmlStatement#getRunAsMode</code></a> has been deprecated. Use
+      <a href="https://docs.pmd-code.org/apidocs/pmd-apex/7.30.0/net/sourceforge/pmd/lang/apex/ast/AbstractDmlStatement.html#getAccessMode()"><code>getAccessMode</code></a> instead.
+* coco
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-coco/7.30.0/net/sourceforge/pmd/lang/coco/ast/CocoLexer.html#"><code>CocoLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* css
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-css/7.30.0/net/sourceforge/pmd/lang/css/ast/CssLexer.html#"><code>CssLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* csharp
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-cs/7.30.0/net/sourceforge/pmd/lang/cs/ast/CSharpLexer.html#"><code>CSharpLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* dart
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-dart/7.30.0/net/sourceforge/pmd/lang/dart/ast/DartLexer.html#"><code>DartLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* gherkin
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-gherkin/7.30.0/net/sourceforge/pmd/lang/gherkin/ast/GherkinLexer.html#"><code>GherkinLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* go
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-go/7.30.0/net/sourceforge/pmd/lang/go/ast/GolangLexer.html#"><code>GolangLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* javascript
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-javascript/7.30.0/net/sourceforge/pmd/lang/typescript/ast/TypeScriptLexer.html#"><code>TypeScriptLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* julia
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-julia/7.30.0/net/sourceforge/pmd/lang/julia/ast/JuliaLexer.html#"><code>JuliaLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* kotlin
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KotlinBaseListener.html#"><code>KotlinBaseListener</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KotlinLexer.html#"><code>KotlinLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KotlinListener.html#"><code>KotlinListener</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* lua
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-lua/7.30.0/net/sourceforge/pmd/lang/lua/ast/LuaLexer.html#"><code>LuaLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* rust
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-rust/7.30.0/net/sourceforge/pmd/lang/rust/ast/RustLexer.html#"><code>RustLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* swift
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-swift/7.30.0/net/sourceforge/pmd/lang/swift/ast/SwiftBaseListener.html#"><code>SwiftBaseListener</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-swift/7.30.0/net/sourceforge/pmd/lang/swift/ast/SwiftLexer.html#"><code>SwiftLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-swift/7.30.0/net/sourceforge/pmd/lang/swift/ast/SwiftListener.html#"><code>SwiftListener</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* tsql
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-tsql/7.30.0/net/sourceforge/pmd/lang/tsql/ast/TSqlLexer.html#"><code>TSqlLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* xml
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.30.0/net/sourceforge/pmd/lang/xml/ast/XMLLexer.html#"><code>XMLLexer</code></a> has been deprecated. The class is an implementation detail and should have never been part of the public API.
+* The generated `KotlinParser` and `SwiftParser` classes and their nested AST node classes are
+  intentionally not deprecated yet. These classes still contain the public AST node types,
+  which have no replacement API yet. They will be deprecated once we have decided how to handle
+  the inner classes.
+
+#### Other API changes
+* xml
+    * The new class <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.30.0/net/sourceforge/pmd/lang/xml/ast/XmlRootNode.html#"><code>XmlRootNode</code></a> is the root node of the XML AST. It
+      replaces the class `XmlParserImpl.RootXmlNode`, which was in an internal package.
+      <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.30.0/net/sourceforge/pmd/lang/xml/ast/XmlNode.html#getRoot()"><code>XmlNode#getRoot</code></a> now returns `XmlRootNode`.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.30.0/net/sourceforge/pmd/lang/xml/ast/XmlParser.html#"><code>XmlParser</code></a> is now public and has moved from package
+      `net.sourceforge.pmd.lang.xml` into `net.sourceforge.pmd.lang.xml.ast`, like the parsers of
+      other languages.
+    * The internal package `net.sourceforge.pmd.lang.xml.ast.internal` has been removed. Its classes
+      are now package-private in `net.sourceforge.pmd.lang.xml.ast`.
+
+### ✨️ Merged pull requests
+<!-- content will be automatically generated, see /do-release.sh -->
+* [#7168](https://github.com/pmd/pmd/pull/7168): \[kotlin] Add @<!-- -->TypeName to VariableDeclaration, fix destructuring type leak - [Peter Paul Bakker](https://github.com/stokpop) (@stokpop)
+* [#7172](https://github.com/pmd/pmd/pull/7172): Fix #6655: Deprecate antlr4 generated lexers - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7175](https://github.com/pmd/pmd/pull/7175): \[core] Fix #5760: Honor relative paths in SARIF reports - [subotac](https://github.com/subotac) (@subotac)
+* [#7176](https://github.com/pmd/pmd/pull/7176): \[apex] Fix #4863: Count switch cases in cyclomatic complexity - [subotac](https://github.com/subotac) (@subotac)
+* [#7179](https://github.com/pmd/pmd/pull/7179): \[kotlin] Fix #7171: Support the ..< range operator (Kotlin 1.9) - [Andrew Hannah](https://github.com/ahannah9) (@ahannah9)
+* [#7181](https://github.com/pmd/pmd/pull/7181): \[core] chore: Report unprocessed files in DeterministicOutputListenerWrapper - [Shivam Maurya](https://github.com/shivampwm2020) (@shivampwm2020)
+* [#7192](https://github.com/pmd/pmd/pull/7192): \[java] Fix #7070: CheckResultSet under unrelated if and while conditions - [João Gabriel Alves Junior](https://github.com/Gabrieljr42) (@Gabrieljr42)
+* [#7195](https://github.com/pmd/pmd/pull/7195): \[doc] Remove unnecessary scrollbars - [Zbynek Konecny](https://github.com/zbynek) (@zbynek)
+* [#7196](https://github.com/pmd/pmd/pull/7196): \[apex] Fix #7108: Expose DML AccessMode as XPath attribute - [João Gabriel Alves Junior](https://github.com/Gabrieljr42) (@Gabrieljr42)
+* [#7198](https://github.com/pmd/pmd/pull/7198): \[java] Fix #6731: Support lombok.Builder (fix UnnecessaryFullyQualifiedName false positive) - [markxu](https://github.com/markjoin123) (@markjoin123)
+* [#7201](https://github.com/pmd/pmd/pull/7201): \[apex] Fix #7182: Expose the referenced type name on ClassRefExpression - [Lyin-OTTF](https://github.com/Lyin-OTTF) (@Lyin-OTTF)
+* [#7202](https://github.com/pmd/pmd/pull/7202): \[java] Fix #4531: MissingStaticMethodInNonInstantiatableClass false positive with multiple top-level classes - [markxu](https://github.com/markjoin123) (@markjoin123)
+* [#7217](https://github.com/pmd/pmd/pull/7217): \[java] Fix #7215: Handle qualified types from unresolved on-demand imports - [Eymen Onar](https://github.com/Eymenonar) (@Eymenonar)
+* [#7218](https://github.com/pmd/pmd/pull/7218): \[java] Fix #7144: Fix lambda block body compatibility - [Noor Ahmadi](https://github.com/noor-ahmadi) (@noor-ahmadi)
+* [#7225](https://github.com/pmd/pmd/pull/7225): \[java] Fix #7216: GuardLogStatement: accept logstash structured arguments - [Prince Jain](https://github.com/princejain756) (@princejain756)
+* [#7235](https://github.com/pmd/pmd/pull/7235): \[java] Fix #5016: UnusedAssignment: field may be read by a method call - [Vincent Potuček](https://github.com/Pankraz76) (@Pankraz76)
+* [#7237](https://github.com/pmd/pmd/pull/7237): \[apex] Fix #7236: ApexUnitTestShouldNotUseSeeAllDataTrue: Add reportConnectApi property - [David Schach](https://github.com/dschach) (@dschach)
+* [#7243](https://github.com/pmd/pmd/pull/7243): \[java] Lombok: don't double the `is` prefix of boolean getters - [Vincent Potuček](https://github.com/Pankraz76) (@Pankraz76)
+* [#7244](https://github.com/pmd/pmd/pull/7244): \[core] Fix #7240: Accept non-ASCII letters in Java binary and package names - [JohnnyXu](https://github.com/xubenqiang) (@xubenqiang)
+* [#7246](https://github.com/pmd/pmd/pull/7246): \[java] Fix #7116: Add ControlFlowInTest rule - [Michal Kollarčik](https://github.com/MichalKollarcik) (@MichalKollarcik)
+* [#7252](https://github.com/pmd/pmd/pull/7252): \[jsp] Fix #5092: Allow XML declaration and doctype after other content - [Daksh Tyagi](https://github.com/InnoxCodes) (@InnoxCodes)
+* [#7253](https://github.com/pmd/pmd/pull/7253): \[java] Fix #5798: NPath should not count && and || in plain value expressions - [Daksh Tyagi](https://github.com/InnoxCodes) (@InnoxCodes)
+* [#7255](https://github.com/pmd/pmd/pull/7255): \[dist] Ship ControlsFX 8 and 11 for the designer - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7256](https://github.com/pmd/pmd/pull/7256): \[doc] Fix deleted assertion rule names in PMD 7 release notes - [Greg Oledzki](https://github.com/greg-at-moderne) (@greg-at-moderne)
+* [#7257](https://github.com/pmd/pmd/pull/7257): \[cli] Refactor progress bar logic - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7258](https://github.com/pmd/pmd/pull/7258): \[doc] Remove pmd-commits mailing list from doc - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7263](https://github.com/pmd/pmd/pull/7263): \[apex] Fix #5669: Report ApexUnitTestMethodShouldHaveIsTestAnnotation only on the method name - [HawkForge](https://github.com/HawkForge) (@HawkForge)
+* [#7264](https://github.com/pmd/pmd/pull/7264): \[apex] Fix #5906: MethodWithSameNameAsEnclosingClass range is too broad - [HawkForge](https://github.com/HawkForge) (@HawkForge)
+* [#7280](https://github.com/pmd/pmd/pull/7280): \[java] Fix #7279: InternalApiUsage false positive in records and enums - [dodoshell](https://github.com/dodoshell) (@dodoshell)
+* [#7283](https://github.com/pmd/pmd/pull/7283): \[java] Fix #7275: Handle bare blocks in AvoidBranchingStatementAsLastInLoop - [kayokoi Zhang](https://github.com/wozhenbang2004) (@wozhenbang2004)
+* [#7286](https://github.com/pmd/pmd/pull/7286): \[doc] Add commercial support section - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7287](https://github.com/pmd/pmd/pull/7287): \[java] Fix #7277: Recognize rethrows through bare blocks - [João Gabriel Alves Junior](https://github.com/Gabrieljr42) (@Gabrieljr42)
+* [#7301](https://github.com/pmd/pmd/pull/7301): \[java] Prepare deprecation of asCtx in pmd-java (part of #4814) - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7303](https://github.com/pmd/pmd/pull/7303): \[core] Remove FileUtil.java - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7311](https://github.com/pmd/pmd/pull/7311): \[java] Fix #6237: Deprecate AddEmptyString without replacement - [Amrit Kang](https://github.com/amritkang165) (@amritkang165)
+* [#7314](https://github.com/pmd/pmd/pull/7314): \[java] Fix #7313: Fold casts to boolean and boolean equality - [sary](https://github.com/saryn17) (@saryn17)
+* [#7334](https://github.com/pmd/pmd/pull/7334): \[doc] Fix dead links in the docs and README - [Mark Santos](https://github.com/markksantos) (@markksantos)
+* [#7344](https://github.com/pmd/pmd/pull/7344): \[cli] Fix hanging PmdCliTest under Windows with git bash - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7351](https://github.com/pmd/pmd/pull/7351): \[xml] refactor: move internal AST classes into package lang.xml.ast - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7368](https://github.com/pmd/pmd/pull/7368): chore: Store mvnw.cmd with CRLF as-is - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7369](https://github.com/pmd/pmd/pull/7369): \[doc] Improve issue templates using forms - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7370](https://github.com/pmd/pmd/pull/7370): \[ci] Add PR automation workflows - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7371](https://github.com/pmd/pmd/pull/7371): \[ci] Add workflow to clean up stale pull request reports - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7375](https://github.com/pmd/pmd/pull/7375): \[java] Fix #2786: Exempt ConcurrentMap implementations from UseConcurrentHashMap - [kayokoi Zhang](https://github.com/wozhenbang2004) (@wozhenbang2004)
+* [#7396](https://github.com/pmd/pmd/pull/7396): \[java] UnnecessaryImport: Fix StackOverflowError for very long Javadoc references - [Andreas Dangel](https://github.com/adangel) (@adangel)
+
+### 📦️ Dependency updates
+<!-- content will be automatically generated, see /do-release.sh -->
+* [#7265](https://github.com/pmd/pmd/pull/7265): Bump PMD from 7.28.0 to 7.29.0
+* [#7288](https://github.com/pmd/pmd/pull/7288): chore(deps): bump ruby/setup-ruby from 1.335.0 to 1.336.0
+* [#7289](https://github.com/pmd/pmd/pull/7289): chore(deps): bump org.jacoco:jacoco-maven-plugin from 0.8.15 to 0.8.16
+* [#7290](https://github.com/pmd/pmd/pull/7290): chore(deps): bump csv from 3.3.6 to 3.3.7 in /docs
+* [#7291](https://github.com/pmd/pmd/pull/7291): chore(deps): bump org.apache.maven.plugins:maven-enforcer-plugin from 3.6.3 to 3.7.0
+* [#7292](https://github.com/pmd/pmd/pull/7292): chore(deps-dev): bump all-contributors-cli from 6.26.1 to 7.0.0
+* [#7293](https://github.com/pmd/pmd/pull/7293): chore(deps): bump com.puppycrawl.tools:checkstyle from 14.3.0 to 14.4.0
+* [#7316](https://github.com/pmd/pmd/pull/7316): chore(deps): bump actions/setup-java from 6.1.0 to 6.2.0
+* [#7317](https://github.com/pmd/pmd/pull/7317): chore(deps): bump ruby/setup-ruby from 1.336.0 to 1.338.0
+* [#7318](https://github.com/pmd/pmd/pull/7318): chore(deps): bump byte.buddy.version from 1.18.16 to 1.18.17
+* [#7319](https://github.com/pmd/pmd/pull/7319): chore(deps): bump crate-ci/typos from 1.51.1 to 1.52.0
+* [#7320](https://github.com/pmd/pmd/pull/7320): chore(deps-dev): bump com.google.guava:guava from 33.7.2-jre to 33.8.0-jre
+* [#7321](https://github.com/pmd/pmd/pull/7321): chore(deps-dev): bump net.logstash.logback:logstash-logback-encoder from 8.1 to 9.0
+* [#7322](https://github.com/pmd/pmd/pull/7322): chore(deps-dev): bump org.codehaus.mojo:versions-maven-plugin from 2.23.0 to 2.24.0
+* [#7324](https://github.com/pmd/pmd/pull/7324): chore(deps): bump com.github.siom79.japicmp:japicmp-maven-plugin from 0.26.5 to 0.27.0
+* [#7325](https://github.com/pmd/pmd/pull/7325): chore(deps): bump org.codehaus.mojo:build-helper-maven-plugin from 3.6.2 to 3.7.0
+* [#7326](https://github.com/pmd/pmd/pull/7326): chore(deps): bump org.jsoup:jsoup from 1.23.2 to 1.24.1
+* [#7350](https://github.com/pmd/pmd/pull/7350): chore(deps): bump addressable from 2.9.0 to 2.9.1 in /docs
+* [#7352](https://github.com/pmd/pmd/pull/7352): chore(deps): bump nokogiri from 1.19.4 to 1.19.5 in /.ci/files
+* [#7356](https://github.com/pmd/pmd/pull/7356): chore(deps): bump actions/setup-java from 6.2.0 to 6.3.0
+* [#7357](https://github.com/pmd/pmd/pull/7357): chore(deps): bump org.codehaus.mojo:build-helper-maven-plugin from 3.7.0 to 3.8.0
+* [#7358](https://github.com/pmd/pmd/pull/7358): chore(deps): bump org.codehaus.mojo:exec-maven-plugin from 3.6.4 to 3.7.0
+* [#7359](https://github.com/pmd/pmd/pull/7359): chore(deps): bump org.apache.maven:apache-maven from 3.10.0 to 3.10.1
+* [#7360](https://github.com/pmd/pmd/pull/7360): chore(deps): bump org.apache.commons:commons-lang3 from 3.21.0 to 3.22.0
+* [#7361](https://github.com/pmd/pmd/pull/7361): chore(deps-dev): bump all-contributors-cli from 7.0.0 to 7.0.2
+* [#7362](https://github.com/pmd/pmd/pull/7362): chore(deps-dev): bump org.codehaus.mojo:versions-maven-plugin from 2.24.0 to 2.25.2
+* [#7363](https://github.com/pmd/pmd/pull/7363): chore(deps-dev): bump org.apache.maven.plugins:maven-help-plugin from 3.5.2 to 3.6.0
+* [#7364](https://github.com/pmd/pmd/pull/7364): chore(deps): bump crate-ci/typos from 1.52.0 to 1.52.2
+* [#7385](https://github.com/pmd/pmd/pull/7385): chore(deps): bump actions/create-github-app-token from 3.3.0 to 3.4.0
+* [#7386](https://github.com/pmd/pmd/pull/7386): chore(deps): bump ruby/setup-ruby from 1.338.0 to 1.343.0
+* [#7387](https://github.com/pmd/pmd/pull/7387): chore(deps): bump org.apache.maven:apache-maven from 3.10.1 to 3.10.2
+* [#7389](https://github.com/pmd/pmd/pull/7389): chore(deps-dev): bump all-contributors-cli from 7.0.2 to 7.0.3
+* [#7390](https://github.com/pmd/pmd/pull/7390): chore(deps-dev): bump org.sonarsource.scanner.maven:sonar-maven-plugin from 5.8.0.7211 to 5.9.0.7382
+
+### 📈️ Stats
+<!-- content will be automatically generated, see /do-release.sh -->
+* 84 commits
+* 73 closed tickets & PRs
+* Days since last release: 27
+
+
+
+## 30-October-2026 - 7.29.0
+
+The PMD team is pleased to announce PMD 7.29.0.
+
+This is a minor release.
+
+### Table Of Contents
+
+* [🚀️ New and noteworthy](#new-and-noteworthy)
+    * [Security fixes](#security-fixes)
+* [🌟️ New and Changed Rules](#new-and-changed-rules)
+    * [New Rules](#new-rules)
+    * [Changed Rules](#changed-rules)
+    * [Deprecated Rules](#deprecated-rules)
+* [🐛️ Fixed Issues](#fixed-issues)
+* [🚨️ API Changes](#api-changes)
+* [✨️ Merged pull requests](#merged-pull-requests)
+* [📦️ Dependency updates](#dependency-updates)
+* [📈️ Stats](#stats)
+
+### 🚀️ New and noteworthy
+#### Security fixes
+All known security vulnerabilities are described in full detail on the page
+[PMD Security](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_about_security.html). This release, the following
+security vulnerabilities were fixed:
+
+*   [GHSA-wj6q-xw9m-26p6](https://github.com/pmd/pmd/security/advisories/GHSA-wj6q-xw9m-26p6):
+    Arbitrary file disclosure in CPD via symlinks in analyzed sources.  
+    When collecting files, CPD followed symbolic links, even if their targets were outside the scanned
+    directory. This allowed reading any file accessible to the user running CPD. If a CI/CD pipeline
+    runs CPD on untrusted source code (e.g. a pull request from an external contributor), an attacker
+    could commit two symlinks pointing to the same file outside the project. CPD detected them as
+    duplicates and wrote the full content of the target file into the report. If the report was
+    published, e.g. as a CI artifact, the attacker could read it.  
+    With this fix, neither PMD nor CPD follows symbolic links anymore when collecting files to analyze.  
+    Affected versions: PMD >= 6.54.0 and <= 7.28.0. If you run CPD on untrusted source code,
+    it is recommended to upgrade PMD.  
+    Reported by [Dan](https://github.com/7alen7) (@7alen7).
+    Independently reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+*   [GHSA-5x5v-644m-q2qc](https://github.com/pmd/pmd/security/advisories/GHSA-5x5v-644m-q2qc):
+    XSS via externalInfoUrl in HTML report formats.  
+    The `html` and `summaryhtml` renderers inserted a rule's `externalInfoUrl` into generated reports
+    without escaping or URL-scheme validation. With a crafted ruleset, this allowed injected markup that
+    runs when the report is opened (with `--show-suppressed`), or `javascript:` links that run when clicked.
+    This only affects setups where PMD loads an untrusted ruleset and the resulting HTML report is viewed
+    in a browser.  
+    Affected versions: PMD 7.28.0 and earlier. If you use the html or summaryhtml report formats, it is
+    recommended to upgrade PMD.  
+    Reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+*   [GHSA-x2h8-xxj6-pf6c](https://github.com/pmd/pmd/security/advisories/GHSA-x2h8-xxj6-pf6c):
+    XSS via rule name in summaryhtml report format.  
+    The `summaryhtml` renderer wrote rule names into the report without HTML escaping. A ruleset with a
+    crafted rule name could inject JavaScript that runs in the browser of anyone who opens the report.
+    This affects setups that use `--format summaryhtml` together with a ruleset from an untrusted source,
+    e.g. CI/CD pipelines that use a ruleset from a pull request by an external contributor.
+    If the report is served from a web host (e.g. a CI dashboard), the script runs in that origin.
+    This is a follow-up to CVE-2026-28338, whose fix did not cover the summaryhtml renderer.  
+    Affected versions: PMD 7.28.0 and earlier. If you use the summaryhtml report format, it is
+    recommended to upgrade PMD.  
+    Reported by [Dan](https://github.com/7alen7) (@7alen7).
+    Independently reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+*   [GHSA-9hm5-r2r7-hjcq](https://github.com/pmd/pmd/security/advisories/GHSA-9hm5-r2r7-hjcq):
+    Local file reads through XXE in PMD rule tests.  
+    **Normal usage of PMD for analyzing source code is not affected.** Only projects that develop custom
+    rules and test them with PMD's rule test framework (modules `pmd-test` and `pmd-test-schema`) are affected.  
+    The parser for rule-test XML files did not disable DTDs and external entities. A crafted rule-test XML
+    file could therefore read a local file and place its contents into a parsed test description. Since the
+    description is used as the name of the JUnit test, the file contents could appear in test results.
+    This is relevant when rule-test XML files from untrusted sources are executed, e.g. in a CI/CD pipeline
+    for pull requests from external contributors.  
+    With this fix, DTDs are disabled. Rule-test XML files containing a `DOCTYPE` declaration are rejected.
+    This was never officially supported, as PMD doesn't provide a DTD for rule-test XML files.  
+    Affected versions: `pmd:pmd` >= 3.9, `net.sourceforge.pmd:pmd-test` <= 6.47.0,
+    `net.sourceforge.pmd:pmd-test-schema` <= 7.28.0. If you test custom rules with PMD's rule test
+    framework, it is recommended to upgrade PMD.  
+    Reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+*   [GHSA-wv72-2ccf-28gj](https://github.com/pmd/pmd/security/advisories/GHSA-wv72-2ccf-28gj):
+    Blind SSRF through Visualforce metadata parser.  
+    When resolving custom field types, the Visualforce module parsed Salesforce `*.field-meta.xml` files
+    from the analyzed source tree without disabling external DTD loading. A crafted metadata file could
+    therefore make PMD send a request to an attacker-chosen URL during analysis. This affects users who
+    analyze Visualforce code from untrusted sources, such as pull requests.  
+    Affected versions: `net.sourceforge.pmd:pmd-visualforce` >= 6.30.0, <= 7.28.0  
+    Reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+*   [GHSA-jm8j-h474-h54h](https://github.com/pmd/pmd/security/advisories/GHSA-jm8j-h474-h54h):
+    Formula injection in CSV report format via unescaped quotes in file names.  
+    The CSV renderer neither escaped embedded double quotes nor neutralized values starting with
+    formula trigger characters (`=`, `+`, `-`, `@`). This let a crafted source filename, or a rule name, ruleset name
+    or rule message from an attacker-controlled ruleset, inject a formula into the CSV report, which a spreadsheet
+    application could evaluate when the report is opened.  
+    Affected versions: `pmd:pmd` >= 1.2, `net.sourceforge.pmd:pmd-core` <= 7.28.0  
+    Reported by [lapeace](https://github.com/ThejasRajamoney) (@ThejasRajamoney).
+    Independently reported by [Hama1cco](https://github.com/Hama1cco) (@Hama1cco).
+
+### 🌟️ New and Changed Rules
+#### New Rules
+*   The new Java rule [`ReplaceJavaUtilVector`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#replacejavautilvector) reports usages of `java.util.Vector`,
+    including subclasses such as `Stack`, and suggests modern alternatives when thread safety is not required.
+    It recommends `ArrayList` for `Vector` and `Deque` with an implementation such as `ArrayDeque` for `Stack`.
+    A declaration such as `Vector<String> v = new Vector<>()` is reported only once, not twice. It replaces
+    the rules ReplaceVectorWithList and UseArrayListInsteadOfVector, which are now deprecated (see below).
+*   The new Java rule [`LocalVariableDeclarationShouldBeAtStartOfBlock`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_codestyle.html#localvariabledeclarationshouldbeatstartofblock) enforces a code style
+    where all local variables are declared together at the start of their block, without initialization.
+    Optionally, the declarations can be required to be sorted by name or by type and name
+    (see properties `sortBy` and `caseSensitiveSorting`).
+*   The new Kotlin rule [`LooseCoupling`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_kotlin_bestpractices.html#loosecoupling) reports declarations (properties,
+    parameters, function return types) using concrete collection/map implementation types (e.g. `ArrayList`,
+    `HashMap`) instead of the corresponding interface (e.g. `List`, `Map`). It is powered by the
+    `pmd-kotlin:typeIs()` XPath function introduced in PMD 7.28.0.
+
+#### Changed Rules
+*   Several Java rules now benefit from improved constant folding (see [#7060](https://github.com/pmd/pmd/issues/7060)),
+    which now recognizes final local variables and unqualified instance fields initialized with constant
+    expressions. This may change the reported violations of the following rules:
+    [`AvoidReassigningLoopVariables`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#avoidreassigningloopvariables),
+    [`LiteralsFirstInComparisons`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#literalsfirstincomparisons),
+    [`UnusedAssignment`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#unusedassignment),
+    [`FinalFieldCouldBeStatic`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_design.html#finalfieldcouldbestatic),
+    [`UnconditionalIfStatement`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_errorprone.html#unconditionalifstatement),
+    [`UnusedNullCheckInEquals`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_errorprone.html#unusednullcheckinequals).
+    Notably, LiteralsFirstInComparisons may report new violations when such a constant is the argument
+    of a comparison.
+*   The Java rule [`UseExplicitTypes`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_codestyle.html#useexplicittypes) has a new property `allowLongTypeNames`. It allows
+    using `var` when the explicit type name would be longer than a given minimum length configured with
+    this property.
+
+#### Deprecated Rules
+*   The Java rules [`ReplaceVectorWithList`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#replacevectorwithlist) and
+    [`UseArrayListInsteadOfVector`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_performance.html#usearraylistinsteadofvector) are deprecated aliases of
+    [`ReplaceJavaUtilVector`](https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#replacejavautilvector). Update rule references to use the new name.
+
+### 🐛️ Fixed Issues
+* apex-performance
+    * [#5082](https://github.com/pmd/pmd/issues/5082): \[apex] EagerlyLoadedDescribeSObjectResult: False positive with fully qualified SObjectDescribeOptions/FieldDescribeOptions
+* core
+    * [#6912](https://github.com/pmd/pmd/issues/6912): \[core] Include XML validation details in ruleset loading errors
+    * [#7072](https://github.com/pmd/pmd/issues/7072): \[core] Reuse compiled violationSuppressXPath queries
+    * [#7156](https://github.com/pmd/pmd/issues/7156): \[core] Analysis cache fails with ZipException on invalid archive on the auxclasspath
+* groovy
+    * [#7110](https://github.com/pmd/pmd/issues/7100): \[groovy] CPD fails on GStrings that end in an interpolated variable
+* html
+    * [#5313](https://github.com/pmd/pmd/issues/5313): \[html] CPD does not include the last line in the duplication chunk
+    * [#7166](https://github.com/pmd/pmd/issues/7166): \[html] endcolumn of nodes is off-by-one
+* java
+    * [#7048](https://github.com/pmd/pmd/issues/7048): \[java] Deprecate getImage()/@<!-- -->Image and remove usages
+    * [#7054](https://github.com/pmd/pmd/issues/7054): \[java] IllegalArgumentException with wildcard in the upper bound of a type variable, in a lambda or method reference
+    * [#7060](https://github.com/pmd/pmd/issues/7060): \[java] getConstValue() returns null for constant expressions referencing final local variables
+    * [#7133](https://github.com/pmd/pmd/issues/7133): \[java] CPD: Constructor detection state leaks between files with --ignore-identifiers
+    * [#7145](https://github.com/pmd/pmd/issues/7145): \[java] Lambda with a parenthesized expression body is treated as void-compatible
+    * [#7146](https://github.com/pmd/pmd/issues/7146): \[java] Overload resolution prefers int over Integer where javac reports an ambiguity
+    * [#7148](https://github.com/pmd/pmd/issues/7148): \[java] Strict phase rejects lambda and method reference results that need boxing
+    * [#7149](https://github.com/pmd/pmd/issues/7149): \[java] Loose invocation conversion accepts int to Long and null to int
+    * [#7150](https://github.com/pmd/pmd/issues/7150): \[java] Numeric conditional with a char operand and an int constant is typed as int
+    * [#7151](https://github.com/pmd/pmd/issues/7151): \[java] Unqualified method call resolves to an enclosing class method that the inner class hides
+* java-bestpractices
+    * [#5159](https://github.com/pmd/pmd/issues/5159): \[java] UnusedAssignment: False positive when using assert
+    * [#6546](https://github.com/pmd/pmd/issues/6546): \[java] New Rule: ReplaceJavaUtilVector to consolidate ReplaceVectorWithList / UseArrayListInsteadOfVector
+    * [#6984](https://github.com/pmd/pmd/issues/6984): \[java] ExhaustiveSwitchHasDefault: Improve violation messages to list missing cases
+    * [#7018](https://github.com/pmd/pmd/issues/7018): \[java] UnusedAssignment: False positive for an assignment in a condition operand that may be skipped
+    * [#7063](https://github.com/pmd/pmd/issues/7063): \[java] CheckResultSet: False positive for rs.next() ? x : y
+    * [#7119](https://github.com/pmd/pmd/issues/7119): \[java] SimplifiableTestAssertion: False negatives for assertInstanceOf, assertNull, assertNonNull
+    * [#7213](https://github.com/pmd/pmd/issues/7213): \[java] UnusedPrivateMethod / UnusedPrivateField: False positives for fully qualified @<!-- -->MethodSource / @<!-- -->FieldSource references
+* java-codestyle
+    * [#4576](https://github.com/pmd/pmd/issues/4576): \[java] UseShortArrayInitializer: False positive with arrays of parametrized types (generic array creation)
+    * [#6409](https://github.com/pmd/pmd/issues/6409): \[java] UnnecessaryCast: False positive for anonymous class in Stream.map() with toList()
+    * [#6882](https://github.com/pmd/pmd/issues/6882): \[java] New Rule: Enforce local variable declarations to be at the start of a block
+    * [#6903](https://github.com/pmd/pmd/issues/6903): \[java] Enhance UseExplicitTypes to allow verbose long explicit types
+* java-design
+    * [#4815](https://github.com/pmd/pmd/issues/4815): \[java] ExceptionAsFlowControl: False positive on Lambda/asynchronous
+    * [#7117](https://github.com/pmd/pmd/issues/7117): \[java] ExceptionAsFlowControl: False negative when the lambda is invoked by the method it is passed to
+* java-errorprone
+    * [#5158](https://github.com/pmd/pmd/issues/5158): \[java] SingletonClassReturningNewInstance: False positive due to type cast
+    * [#7137](https://github.com/pmd/pmd/issues/7137): \[java] InvalidLogMessageFormat: False positive for unresolved exception type (incomplete auxclasspath)
+* java-multithreading
+    * [#7120](https://github.com/pmd/pmd/issues/7120): \[java] NonThreadSafeSingleton: throws NoSuchElementException on a record that null checks its own fields
+* java-security
+    * [#7014](https://github.com/pmd/pmd/issues/7014): \[java] InsecureCryptoIv/HardCodedCryptoKey: False negative when a hard-coded array is constructed through array element assignments
+    * [#7015](https://github.com/pmd/pmd/issues/7015): \[java] InsecureCryptoIv/HardCodedCryptoKey: False negative for unchanged default-initialized arrays
+* kotlin-bestpractices
+    * [#7092](https://github.com/pmd/pmd/issues/7092): \[kotlin] New Rule: LooseCoupling
+* matlab
+    * [#2258](https://github.com/pmd/pmd/issues/2258): \[matlab] CPD: Parse error with backslashes in character vectors/string literals
+* plsql
+    * [#6609](https://github.com/pmd/pmd/issues/6609): \[plsql] Parse exception when comparing a parenthesized arithmetic expression in a WHERE clause
+    * [#7223](https://github.com/pmd/pmd/issues/7223): \[plsql] Deprecate AST node `ASTKEYWORD_UNRESERVED`
+
+### 🚨️ API Changes
+*   pmd-java
+    *   Java constant folding now recognizes final primitive and String variables initialized with constant expressions,
+        including local variables and unqualified instance fields. Numeric references are converted to their declared type.
+        Boxed fields and field accesses qualified by expressions (such as `this.CONSTANT`) are not compile-time constants.
+        These changes affect <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTExpression.html#getConstValue()"><code>ASTExpression#getConstValue</code></a>,
+        <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTExpression.html#isCompileTimeConstant()"><code>isCompileTimeConstant</code></a>, and the XPath attribute
+        `@CompileTimeConstant`; custom Java and XPath rules relying on them may report different results.
+    *   As part of [Deprecate getImage()/@<!-- -->Image (#4787)](https://github.com/pmd/pmd/issues/4787), the `@Image`
+        attribute and `getImage()` method of multiple AST nodes have been deprecated:
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTAmbiguousName.html#getImage()"><code>ASTAmbiguousName#getImage</code></a>:
+            The `@Image` attribute of `AmbiguousName` has been deprecated. Use `@Name` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTBreakStatement.html#getImage()"><code>ASTBreakStatement#getImage</code></a>:
+            The `@Image` attribute of `BreakStatement` has been deprecated. Use `@Label` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTConstructorDeclaration.html#getImage()"><code>ASTConstructorDeclaration#getImage</code></a>:
+            The `@Image` attribute of `ConstructorDeclaration` has been deprecated. Use `@Name` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTContinueStatement.html#getImage()"><code>ASTContinueStatement#getImage</code></a>:
+            The `@Image` attribute of `ContinueStatement` has been deprecated. Use `@Label` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTFieldAccess.html#getImage()"><code>ASTFieldAccess#getImage</code></a>:
+            The `@Image` attribute of `FieldAccess` has been deprecated. Use `@Name` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTImportDeclaration.html#getImage()"><code>ASTImportDeclaration#getImage</code></a>:
+            The `@Image` attribute of `ImportDeclaration` has been deprecated. Use `@ImportedName` instead.
+            Note: This method always returns `null`. Don't use it. It is only deprecated for consistency.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTLabeledStatement.html#getImage()"><code>ASTLabeledStatement#getImage</code></a>:
+            The `@Image` attribute of `LabeledStatement` has been deprecated. Use `@Label` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTMemberValuePair.html#getImage()"><code>ASTMemberValuePair#getImage</code></a>:
+            The `@Image` attribute of `MemberValuePair` has been deprecated. Use `@Name` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTMethodCall.html#getImage()"><code>ASTMethodCall#getImage</code></a>:
+            The `@Image` attribute of `MethodCall` has been deprecated. Use `@MethodName` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTMethodDeclaration.html#getImage()"><code>ASTMethodDeclaration#getImage</code></a>:
+            The `@Image` attribute of `MethodDeclaration` has been deprecated. Use `@Name` instead.
+            Note: This method always returns `null`. Don't use it. It is only deprecated for consistency.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTPackageDeclaration.html#getImage()"><code>ASTPackageDeclaration#getImage</code></a>:
+            The `@Image` attribute of `PackageDeclaration` has been deprecated. Use `@Name` instead.
+            Note: This method always returns `null`. Don't use it. It is only deprecated for consistency.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTTypeParameter.html#getImage()"><code>ASTTypeParameter#getImage</code></a>:
+            The `@Image` attribute of `TypeParameter` has been deprecated. Use `@Name` instead.
+        *   <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.29.0/net/sourceforge/pmd/lang/java/ast/ASTVariableAccess.html#getImage()"><code>ASTVariableAccess#getImage</code></a>:
+            The `@Image` attribute of `VariableAccess` has been deprecated. Use `@Name` instead.
+*   pmd-plsql
+    *   <a href="https://docs.pmd-code.org/apidocs/pmd-plsql/7.29.0/net/sourceforge/pmd/lang/plsql/ast/ASTKEYWORD_UNRESERVED.html#"><code>ASTKEYWORD_UNRESERVED</code></a> has been deprecated. This AST node was generated
+        by mistake and is not used. The parser production has already been deprecated since 7.3.0.
+
+### ✨️ Merged pull requests
+<!-- content will be automatically generated, see /do-release.sh -->
+* [#6923](https://github.com/pmd/pmd/pull/6923): \[java] Fix #6882: New Rule: Enforce that local variables are declared at the start of their scope without initialization - [Will-6543](https://github.com/Will-6543) (@Will-6543)
+* [#6996](https://github.com/pmd/pmd/pull/6996): \[java] Fix #6984: ExhaustiveSwitchHasDefault: list missing cases in the violation - [Abdullah](https://github.com/AzazelSensei) (@AzazelSensei)
+* [#7048](https://github.com/pmd/pmd/pull/7048): \[java] Deprecate getImage()/@<!-- -->Image and remove usages - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7050](https://github.com/pmd/pmd/pull/7050): \[html] Fix #5313: CPD end line without trailing newline - [Eymen Onar](https://github.com/Eymenonar) (@Eymenonar)
+* [#7055](https://github.com/pmd/pmd/pull/7055): \[java] Fix #7054: Capture wildcard components of intersection bounds - [benstpierre](https://github.com/benstpierre) (@benstpierre)
+* [#7059](https://github.com/pmd/pmd/pull/7059): \[java] Fix #7014/#7015: InsecureCryptoIv/HardCodedCryptoKey: Detect default-initialized arrays - [YukiAoto](https://github.com/aoto-tech) (@aoto-tech)
+* [#7062](https://github.com/pmd/pmd/pull/7062): \[java] Fix #7060: Fix constant classification of final variable references - [YukiAoto](https://github.com/aoto-tech) (@aoto-tech)
+* [#7066](https://github.com/pmd/pmd/pull/7066): \[java] Fix #7063: CheckResultSet false positive with next() as ternary condition - [Tanbir Hossain Ramim](https://github.com/TanbirRamim) (@TanbirRamim)
+* [#7067](https://github.com/pmd/pmd/pull/7067): \[java] Fix #7018: UnusedAssignment false positive for assignment in condition operand - [fudian](https://github.com/fudianchn) (@fudianchn)
+* [#7073](https://github.com/pmd/pmd/pull/7073): \[core] Fix #7072: Reuse compiled violationSuppressXPath queries - [YukiAoto](https://github.com/aoto-tech) (@aoto-tech)
+* [#7087](https://github.com/pmd/pmd/pull/7087): \[scala] chore: Add test for #2153 - [Lukas Gräf](https://github.com/lukasgraef) (@lukasgraef)
+* [#7088](https://github.com/pmd/pmd/pull/7088): \[java] Fix #6903: Rewrite UseExplicitTypes as Java rule to support allowLongTypeNames - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7094](https://github.com/pmd/pmd/pull/7094): \[kotlin] Fix #7092: Add LooseCoupling rule - [Peter Paul Bakker](https://github.com/stokpop) (@stokpop)
+* [#7103](https://github.com/pmd/pmd/pull/7103): \[java] UnnecessaryVarargsArrayCreation: add regression tests for #5069 - [Yuriy Tumanov](https://github.com/Eljees) (@Eljees)
+* [#7104](https://github.com/pmd/pmd/pull/7104): \[java] Fix #5159: UnusedAssignment: an assert statement may not run - [Yuriy Tumanov](https://github.com/Eljees) (@Eljees)
+* [#7105](https://github.com/pmd/pmd/pull/7105): \[java] Fix #4815: ExceptionAsFlowControl: stop at a lambda body - [Yuriy Tumanov](https://github.com/Eljees) (@Eljees)
+* [#7109](https://github.com/pmd/pmd/pull/7109): \[java] Fix #5158: SingletonClassReturningNewInstance: a local holding the existing instance is not new - [Yuriy Tumanov](https://github.com/Eljees) (@Eljees)
+* [#7110](https://github.com/pmd/pmd/pull/7110): \[groovy] Fix #7100: CPD fails on GStrings ending in an interpolated variable - [anying](https://github.com/anyingiit) (@anyingiit)
+* [#7112](https://github.com/pmd/pmd/pull/7112): \[doc] Use Markdown admonitions - [Zbynek Konecny](https://github.com/zbynek) (@zbynek)
+* [#7115](https://github.com/pmd/pmd/pull/7115): \[plsql] Fix #6609: Parse parenthesized arithmetic comparisons - [Burak Kalaycı](https://github.com/kalayciburak) (@kalayciburak)
+* [#7118](https://github.com/pmd/pmd/pull/7118): \[java] Fix #7117: ExceptionAsFlowControl: a throw in a lambda invoked by the method it is passed to - [Yuriy Tumanov](https://github.com/Eljees) (@Eljees)
+* [#7121](https://github.com/pmd/pmd/pull/7121): \[java] Fix #7120: NonThreadSafeSingleton NoSuchElementException - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7122](https://github.com/pmd/pmd/pull/7122): \[java] Remove unused ctConstIfNotNull method from ASTExpression.ConstResult - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7123](https://github.com/pmd/pmd/pull/7123): \[core] Tokens: Add asserts - start of a location is never after the end of the location - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7129](https://github.com/pmd/pmd/pull/7129): \[java] Fix #7119: SimplifiableTestAssertion: Report more cases - [Akhil-1527](https://github.com/Akhil-1527) (@Akhil-1527)
+* [#7130](https://github.com/pmd/pmd/pull/7130): \[core] Include XML validation details in ruleset loading errors - [Noor Ahmadi](https://github.com/noor-ahmadi) (@noor-ahmadi)
+* [#7131](https://github.com/pmd/pmd/pull/7131): \[apex] Fix #5082: Allow "Schema." in "EagerlyLoadedDescribeSObjectResult" - [Marek Madejski](https://github.com/TrangOul) (@TrangOul)
+* [#7132](https://github.com/pmd/pmd/pull/7132): \[java] Prepare deprecation of asCtx in java-errorprone (part of #4814) - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7138](https://github.com/pmd/pmd/pull/7138): \[java] Reset CPD constructor detection for each file - [Noor Ahmadi](https://github.com/noor-ahmadi) (@noor-ahmadi)
+* [#7139](https://github.com/pmd/pmd/pull/7139): \[core] chore: Replace most of IOUtil with commons-io - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7154](https://github.com/pmd/pmd/pull/7154): Fix line endings of mwnw.cmd - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7157](https://github.com/pmd/pmd/pull/7157): \[core] Fix #7156: Analysis cache fails with ZipException on invalid archive - [Peter Paul Bakker](https://github.com/stokpop) (@stokpop)
+* [#7158](https://github.com/pmd/pmd/pull/7158): \[java] Fix #7145: void compatibility of parenthesized lambda bodies - [Noor Ahmadi](https://github.com/noor-ahmadi) (@noor-ahmadi)
+* [#7160](https://github.com/pmd/pmd/pull/7160): \[java] Fix #7137: InvalidLogMessageFormat: handle unresolved exception type (incomplete auxclasspath) - [Kaustubh Abhinand](https://github.com/KaustAbhinand) (@KaustAbhinand)
+* [#7161](https://github.com/pmd/pmd/pull/7161): \[java] Fix #7151: Apply the comb rule to unqualified method calls - [sary](https://github.com/saryn17) (@saryn17)
+* [#7162](https://github.com/pmd/pmd/pull/7162): \[java] Fix #7150: type of numeric conditionals with byte, short or char operands - [sary](https://github.com/saryn17) (@saryn17)
+* [#7163](https://github.com/pmd/pmd/pull/7163): \[java] Fix #7146, #7149: Loose invocation conversion and the most specific check for boxing - [sary](https://github.com/saryn17) (@saryn17)
+* [#7164](https://github.com/pmd/pmd/pull/7164): \[java] Fix #7148: Allow boxing of lambda and method reference results in the strict phase - [sary](https://github.com/saryn17) (@saryn17)
+* [#7165](https://github.com/pmd/pmd/pull/7165): \[kotlin] Suppress empty-list attribute values in tree dump tests - [Peter Paul Bakker](https://github.com/stokpop) (@stokpop)
+* [#7167](https://github.com/pmd/pmd/pull/7167): \[html] Fix #7166: off-by-one error in LineNumbers.java - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7169](https://github.com/pmd/pmd/pull/7169): chore: Ensure deprecated items are annotated with @<!-- -->Deprecated - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7170](https://github.com/pmd/pmd/pull/7170): chore: Replace `java.version` with `maven.compiler.release` in pom files - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7173](https://github.com/pmd/pmd/pull/7173): \[tests] Remove flow control from tests - [Zbynek Konecny](https://github.com/zbynek) (@zbynek)
+* [#7177](https://github.com/pmd/pmd/pull/7177): \[matlab] Fix #2258: Handle literal backslashes in character vectors - [subotac](https://github.com/subotac) (@subotac)
+* [#7193](https://github.com/pmd/pmd/pull/7193): \[java] Fix #6409: UnnecessaryCast false positive for anonymous class - [Yang Bai](https://github.com/ybai08) (@ybai08)
+* [#7199](https://github.com/pmd/pmd/pull/7199): \[java] Fix #6546: Consolidate the Vector replacement rules - [João Gabriel Alves Junior](https://github.com/Gabrieljr42) (@Gabrieljr42)
+* [#7203](https://github.com/pmd/pmd/pull/7203): \[java] Fix #4576: UseShortArrayInitializer false positive with arrays of parameterized types - [markxu](https://github.com/markjoin123) (@markjoin123)
+* [#7219](https://github.com/pmd/pmd/pull/7219): \[java] Fix #7213: UnusedPrivateMethod/UnusedPrivateField with qualified MethodSource/FieldSource references - [leeshengis](https://github.com/leeshengis) (@leeshengis)
+* [#7224](https://github.com/pmd/pmd/pull/7224): \[plsql] Fix #7223: Deprecate AST node ASTKEYWORD_UNRESERVED - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7230](https://github.com/pmd/pmd/pull/7230): \[core] Remove ShortFilenameUtil.java - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7232](https://github.com/pmd/pmd/pull/7232): \[core] Remove more unused code (FileFinder.java, FileExtensionFilter.java, PredicateUtil.getFileExtensionFilter()) - [Sören Glimm](https://github.com/UncleOwen) (@UncleOwen)
+* [#7259](https://github.com/pmd/pmd/pull/7259): \[core] Don't follow symlinks in FileCollector - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7260](https://github.com/pmd/pmd/pull/7260): \[core] HTMLRenderers: Properly escape rule name and externalInfoUrl - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7261](https://github.com/pmd/pmd/pull/7261): \[core] Disallow external entity expansions/DTD in XML parsing - [Andreas Dangel](https://github.com/adangel) (@adangel)
+* [#7262](https://github.com/pmd/pmd/pull/7262): \[core] Fix missing escaping in CSV renderers - [Andreas Dangel](https://github.com/adangel) (@adangel)
+
+### 📦️ Dependency updates
+<!-- content will be automatically generated, see /do-release.sh -->
+* [#7113](https://github.com/pmd/pmd/pull/7113): Bump PMD from 7.27.0 to 7.28.0
+* [#7114](https://github.com/pmd/pmd/pull/7114): chore: Replace system-lambda with system-stubs
+* [#7124](https://github.com/pmd/pmd/pull/7124): chore(deps): bump org.mockito:mockito-core from 5.23.0 to 5.24.0
+* [#7125](https://github.com/pmd/pmd/pull/7125): chore(deps): bump org.apache.groovy:groovy from 5.1.2 to 5.1.3
+* [#7126](https://github.com/pmd/pmd/pull/7126): chore(deps): bump ruby/setup-ruby from 1.324.0 to 1.327.0
+* [#7127](https://github.com/pmd/pmd/pull/7127): chore(deps): bump org.apache.commons:commons-lang3 from 3.20.0 to 3.21.0
+* [#7128](https://github.com/pmd/pmd/pull/7128): chore(deps): bump crate-ci/typos from 1.50.2 to 1.50.3
+* [#7140](https://github.com/pmd/pmd/pull/7140): chore(deps): bump org.apache.maven:apache-maven from 3.9.16 to 3.10.0
+* [#7141](https://github.com/pmd/pmd/pull/7141): chore(deps): bump io.github.apex-dev-tools:apex-ls_2.13 from 6.2.0 to 6.3.1
+* [#7142](https://github.com/pmd/pmd/pull/7142): chore(deps-dev): bump com.google.guava:guava from 33.7.1-jre to 33.7.2-jre
+* [#7143](https://github.com/pmd/pmd/pull/7143): chore(deps): bump com.puppycrawl.tools:checkstyle from 14.1.0 to 14.3.0
+* [#7159](https://github.com/pmd/pmd/pull/7159): chore(deps): bump com.github.siom79.japicmp:japicmp-maven-plugin from 0.26.2 to 0.26.3
+* [#7185](https://github.com/pmd/pmd/pull/7185): chore(deps): bump ruby/setup-ruby from 1.327.0 to 1.328.0
+* [#7186](https://github.com/pmd/pmd/pull/7186): chore(deps): bump crate-ci/typos from 1.50.3 to 1.51.1
+* [#7187](https://github.com/pmd/pmd/pull/7187): chore(deps): bump actions/upload-artifact from 7.0.1 to 7.0.2
+* [#7188](https://github.com/pmd/pmd/pull/7188): chore(deps): bump actions/download-artifact from 8.0.1 to 8.0.2
+* [#7189](https://github.com/pmd/pmd/pull/7189): chore(deps): bump org.ow2.asm:asm from 9.10.1 to 9.11
+* [#7190](https://github.com/pmd/pmd/pull/7190): chore(deps): bump actions/setup-java from 6.0.1 to 6.1.0
+* [#7205](https://github.com/pmd/pmd/pull/7205): chore(deps): bump org.ow2.asm:asm from 9.11 to 9.11.1
+* [#7206](https://github.com/pmd/pmd/pull/7206): chore(deps): bump byte.buddy.version from 1.18.14 to 1.18.15
+* [#7207](https://github.com/pmd/pmd/pull/7207): chore(deps): bump org.sonatype.central:central-publishing-maven-plugin from 0.11.0 to 0.12.0
+* [#7208](https://github.com/pmd/pmd/pull/7208): chore(deps): bump io.github.apex-dev-tools:apex-parser from 5.2.0 to 5.3.0
+* [#7209](https://github.com/pmd/pmd/pull/7209): chore(deps): bump ruby/setup-ruby from 1.328.0 to 1.329.0
+* [#7210](https://github.com/pmd/pmd/pull/7210): chore(deps): bump com.github.siom79.japicmp:japicmp-maven-plugin from 0.26.3 to 0.26.5
+* [#7212](https://github.com/pmd/pmd/pull/7212): chore(deps-dev): bump org.codehaus.mojo:versions-maven-plugin from 2.22.0 to 2.23.0
+* [#7211](https://github.com/pmd/pmd/pull/7211): chore(deps): bump actions/create-github-app-token from 3.2.0 to 3.3.0
+* [#7222](https://github.com/pmd/pmd/pull/7222): chore(deps): bump io.github.apex-dev-tools:apex-ls_2.13 from 6.3.1 to 6.3.2
+* [#7247](https://github.com/pmd/pmd/pull/7247): chore(deps): bump byte.buddy.version from 1.18.15 to 1.18.16
+* [#7248](https://github.com/pmd/pmd/pull/7248): chore(deps): bump ruby/setup-ruby from 1.329.0 to 1.335.0
+* [#7249](https://github.com/pmd/pmd/pull/7249): chore(deps): bump surefire.version from 3.6.0 to 3.6.1
+* [#7250](https://github.com/pmd/pmd/pull/7250): chore(deps): bump io.github.apex-dev-tools:apex-ls_2.13 from 6.3.2 to 6.4.0
+* [#7251](https://github.com/pmd/pmd/pull/7251): chore(deps): bump com.google.code.gson:gson from 2.14.0 to 2.15.0
+
+### 📈️ Stats
+<!-- content will be automatically generated, see /do-release.sh -->
+* 91 commits
+* 95 closed tickets & PRs
+* Days since last release: 34
+
+
+
 ## 25-September-2026 - 7.28.0
 
 The PMD team is pleased to announce PMD 7.28.0.

@@ -35,14 +35,16 @@ public class AvoidDeeplyNestedIfStmtsRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTIfBlockStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         depth++;
 
-        super.visit(node, data);
+        super.visit(node, ctx);
         if (depth == depthLimit) {
-            asCtx(data).addViolation(node);
+            ctx.addViolation(node);
         }
         depth--;
 
-        return data;
+        return null;
     }
 }

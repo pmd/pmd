@@ -5,13 +5,17 @@
 package net.sourceforge.pmd.renderers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.FileLocation;
+import net.sourceforge.pmd.lang.document.TextRange2d;
 import net.sourceforge.pmd.lang.rule.Rule;
 import net.sourceforge.pmd.reporting.Report;
 import net.sourceforge.pmd.reporting.Report.ConfigurationError;
@@ -148,6 +152,45 @@ class HTMLRendererTest extends AbstractRendererTest {
     }
 
     @Test
+    void testLinkPrefixInvalid() throws IOException {
+        final HTMLRenderer renderer = new HTMLRenderer();
+        final String linkPrefix = "javascript:alert('hi');\" x=\"";
+        final String linePrefix = "L";
+        renderer.setProperty(HTMLRenderer.LINK_PREFIX, linkPrefix);
+        renderer.setProperty(HTMLRenderer.LINE_PREFIX, Optional.of(linePrefix));
+        renderer.setProperty(HTMLRenderer.HTML_EXTENSION, false);
+
+        String actual = renderReport(renderer, reportOneViolation());
+        assertEquals(filter(getExpected()), filter(actual));
+    }
+
+    @Test
+    void testLinkPrefixAbsolutePath() throws IOException {
+        final HTMLRenderer renderer = new HTMLRenderer();
+        final String linkPrefix = "/data/project/";
+        final String linePrefix = "L=\";";
+        renderer.setProperty(HTMLRenderer.LINK_PREFIX, linkPrefix);
+        renderer.setProperty(HTMLRenderer.LINE_PREFIX, Optional.of(linePrefix));
+        renderer.setProperty(HTMLRenderer.HTML_EXTENSION, false);
+
+        String actual = renderReport(renderer, reportOneViolation());
+        assertEquals(filter(getExpected("/data/project/", "L%3D%22%3B1")), filter(actual));
+    }
+
+    @Test
+    void testLinkPrefixRelativePath() throws IOException {
+        final HTMLRenderer renderer = new HTMLRenderer();
+        final String linkPrefix = "../data/project/";
+        final String linePrefix = "L";
+        renderer.setProperty(HTMLRenderer.LINK_PREFIX, linkPrefix);
+        renderer.setProperty(HTMLRenderer.LINE_PREFIX, Optional.of(linePrefix));
+        renderer.setProperty(HTMLRenderer.HTML_EXTENSION, false);
+
+        String actual = renderReport(renderer, reportOneViolation());
+        assertEquals(filter(getExpected("../data/project/", "L1")), filter(actual));
+    }
+
+    @Test
     void testLinePrefixNotSet() throws IOException {
         final HTMLRenderer renderer = new HTMLRenderer();
         final String linkPrefix = "https://github.com/pmd/pmd/blob/main/";
@@ -169,5 +212,29 @@ class HTMLRendererTest extends AbstractRendererTest {
 
         String actual = renderReport(renderer, reportOneViolation());
         assertEquals(filter(getExpected(linkPrefix, "1")), filter(actual));
+    }
+
+    @Test
+    void externalInfoUrlReport() throws IOException {
+        String actualReport = renderExternalInfoUrlReport();
+        String expected = readFile("html/externalInfoUrlReport.html");
+        assertEquals(normalized(expected), normalized(actualReport));
+    }
+
+    @Test
+    void testViolationCountIsContinuousAcrossFiles() throws Exception {
+        String actual = renderReportWithFiles(getRenderer(), Arrays.asList("file1.dummy", "file2.dummy"),
+            (fileName, listener) -> listener.onRuleViolation(newRuleViolation(createFooRule(),
+                FileLocation.range(FileId.fromPathLikeString(fileName), TextRange2d.range2d(1, 1, 1, 1)),
+                "blah")));
+
+        assertTrue(actual.contains("file1.dummy"));
+        assertTrue(actual.contains("file2.dummy"));
+        assertTrue(actual.contains("<td align=\"center\">1</td>"));
+        assertTrue(actual.contains("<td align=\"center\">2</td>"));
+    }
+
+    private static String normalized(String in) {
+        return in.replaceAll("\\R", "\n");
     }
 }

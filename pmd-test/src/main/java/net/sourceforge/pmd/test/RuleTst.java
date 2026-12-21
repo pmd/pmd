@@ -7,8 +7,9 @@ package net.sourceforge.pmd.test;
 import static net.sourceforge.pmd.util.internal.AuxClasspathUtil.getPlatformClasspath;
 import static net.sourceforge.pmd.util.internal.AuxClasspathUtil.getRuntimeClasspath;
 import static net.sourceforge.pmd.util.internal.AuxClasspathUtil.toRawClasspath;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.File;
 import java.io.IOException;
@@ -35,7 +36,6 @@ import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.Rule;
 import net.sourceforge.pmd.lang.rule.RuleSet;
-import net.sourceforge.pmd.lang.rule.RuleSetLoadException;
 import net.sourceforge.pmd.lang.rule.RuleSetLoader;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.renderers.TextRenderer;
@@ -45,6 +45,7 @@ import net.sourceforge.pmd.reporting.RuleViolation;
 import net.sourceforge.pmd.test.schema.RuleTestCollection;
 import net.sourceforge.pmd.test.schema.RuleTestDescriptor;
 import net.sourceforge.pmd.test.schema.TestSchemaParser;
+import net.sourceforge.pmd.util.log.PmdReporter;
 
 /**
  * Advanced methods for test cases
@@ -72,20 +73,13 @@ public abstract class RuleTst {
      * Find a rule in a certain ruleset by name.
      */
     public static Rule findRule(String ruleSet, String ruleName) {
-        try {
-            RuleSet parsedRset = new RuleSetLoader().warnDeprecated(false).loadFromResource(ruleSet);
-            Rule rule = parsedRset.getRuleByName(ruleName);
-            if (rule == null) {
-                fail("Rule " + ruleName + " not found in ruleset " + ruleSet);
-            } else {
-                rule.setRuleSetName(ruleSet);
-            }
-            return rule;
-        } catch (RuleSetLoadException e) {
-            e.printStackTrace();
-            fail("Couldn't find ruleset " + ruleSet);
-            return null;
-        }
+        RuleSet parsedRset = assertDoesNotThrow(
+                () -> new RuleSetLoader().warnDeprecated(false).loadFromResource(ruleSet),
+                "Couldn't find ruleset " + ruleSet);
+        Rule rule = parsedRset.getRuleByName(ruleName);
+        assertNotNull(rule, "Rule " + ruleName + " not found in ruleset " + ruleSet);
+        rule.setRuleSetName(ruleSet);
+        return rule;
     }
 
     /**
@@ -282,6 +276,8 @@ public abstract class RuleTst {
         // Java-specific configuration
         configuration.setAuxClasspath(toRawClasspath(getRuntimeClasspath(), getPlatformClasspath()));
 
+        PmdReporter reporter = configuration.getReporter();
+
         try (PmdAnalysis pmd = PmdAnalysis.create(configuration)) {
             pmd.files().addFile(TextFile.forCharSeq(code, FileId.fromPathLikeString("snippet." + languageVersion.getLanguage().getExtensions().get(0)), languageVersion));
             Collection<? extends Rule> extraRules = getExtraRules();
@@ -290,7 +286,12 @@ public abstract class RuleTst {
             }
             pmd.addRuleSet(RuleSet.forSingleRule(rule));
             pmd.addListener(GlobalAnalysisListener.exceptionThrower());
-            return pmd.performAnalysisAndCollectReport();
+            Report report = pmd.performAnalysisAndCollectReport();
+            // A rule that cannot be initialized (e.g. an invalid XPath expression) is only logged and then not run.
+            // Without this check, a test that expects no violations would pass although the rule never ran.
+            assertEquals(0, reporter.numErrors(),
+                    "Rule " + rule.getName() + " could not be run: " + reporter.numErrors() + " error(s) were reported, see the log for the details");
+            return report;
         }
     }
 
