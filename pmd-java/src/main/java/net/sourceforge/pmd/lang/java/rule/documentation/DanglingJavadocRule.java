@@ -25,9 +25,7 @@ public class DanglingJavadocRule extends AbstractJavaRulechainRule {
         RuleContext ctx = (RuleContext) data;
         for (JavaComment comment: unit.getComments()) {
             if (comment instanceof JavadocComment && ((JavadocComment) comment).getOwner() == null) {
-                ctx.addViolationWithPosition(comment.getToken(),
-                    unit.getAstInfo(),
-                    comment.getReportLocation(), getMessage());
+                ctx.at(comment).report();
             }
         }
         return null;

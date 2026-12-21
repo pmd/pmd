@@ -91,6 +91,39 @@ that expects no violations passed. If tests of your own rules now fail, see the 
         `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
         `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
 
+{% jdoc_nspace :coreast core::lang.ast %}
+
+
+#### New reporting API
+
+New APIs have been introduced to report violations in rules written in Java.
+They  use a 2-stage builder pattern to simplify the API and extend its
+functionality. Example usages:
+```java
+ctx.at(node).report(); // report with default message
+ctx.at(node).reportWithArgs("arg", 2); // report with default message and format arguments
+ctx.at(node).reportWithMessage("message"); // report with non-default message
+ctx.at(node).reportWithMessage("message", "arg", 2); // report with non-default message and format arguments
+```
+Use those new forms instead of the deprecated equivalent forms:
+```java
+ctx.addViolation(node);
+ctx.addViolation(node, "arg", 2);
+ctx.addViolationWithMessage(node, "message");
+ctx.addViolationWithMessage(node, "message", "arg", 2);
+```
+
+The new API allows more flexibility about where violations are reported.
+For instance, you can easily report on a specific token within a node:
+```java
+ctx.at(node.atToken(node.getFirstToken())).report();
+```
+The previous way to do this required using complex overloads.
+
+See {% jdoc core::reporting.RuleContext#at(core::reporting.Reportable) %} for more information.
+
+Details about removed/changed APIs are found in The "API Changes" section below.
+
 ### 🐛️ Fixed Issues
 * core
     * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
@@ -164,7 +197,12 @@ that expects no violations passed. If tests of your own rules now fail, see the 
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
 ### 🚨️ API Changes
+
 #### Experimental API
+* core
+    * {% jdoc coreast::Node#atLocation(core::lang.document.FileLocation) %}
+    * {% jdoc coreast::Node#atToken(coreast::GenericToken) %}
+    * {% jdoc core::lang.rule.impl.CannotBeSuppressed %}
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
@@ -179,6 +217,13 @@ that expects no violations passed. If tests of your own rules now fail, see the 
       loop variable, `//ForStatement/MultiVariableDeclaration` for a destructured element, e.g.
       `//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]`, and
       `//LambdaParameter/VariableDeclaration` for a lambda parameter.
+
+#### Removed Experimental APIs
+
+* core
+    * {% jdoc_old core::reporting.RuleContext#addViolationWithPosition(coreast::Node,coreast::impl.javacc.JavaccToken,java.lang.String,java.lang.Object...) %} (introduced in 7.17.0)
+    * {% jdoc_old core::reporting.RuleContext#addViolationWithPosition(coreast::reporting.Reportable,coreast::AstInfo,core::lang.document.FileLocation,java.lang.String,java.lang.Object...) %} (introduced in 7.9.0)
+    * {% jdoc_old core::reporting.RuleContext#addViolationNoSuppress(coreast::reporting.Reportable,coreast::AstInfo,java.lang.String,java.lang.Object...) %} (introduced in 7.14.0)
 
 #### Deprecations
 * core
@@ -202,6 +247,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 
 #### Other API changes
 * core
+    * {% jdoc core::reporting.RuleContext#addViolationWithPosition(coreast::Node,int,int,java.lang.String,java.lang.Object...) %}
     * The built-in rulesets and categories have moved inside the jar files from `category/<lang>/*.xml`
       and `rulesets/<lang>/*.xml` to `META-INF/pmd/category/<lang>/*.xml` and `META-INF/pmd/rulesets/<lang>/*.xml`.
       This prepares PMD for the Java Module System: resources under `META-INF` are not encapsulated
