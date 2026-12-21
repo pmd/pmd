@@ -29,6 +29,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTList;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
@@ -77,7 +78,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
 public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
 
     public MethodReturnsInternalArrayRule() {
-        super(ASTMethodDeclaration.class);
+        super(ASTMethodDeclaration.class, ASTLambdaExpression.class);
     }
 
     @Override
@@ -100,6 +101,40 @@ public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
             ASTNamedReferenceExpr source = analysis.findEscapingField(returnStmt.getExpr());
             if (source != null) {
                 ctx.addViolation(returnStmt, source.getName());
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public Object visit(ASTLambdaExpression lambda, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
+        JMethodSig functionalMethod = lambda.getFunctionalMethod();
+        if (functionalMethod == null
+            || functionalMethod.getSymbol().isUnresolved()
+            || !functionalMethod.getReturnType().isArray()) {
+            return null;
+        }
+
+        DataflowResult dataflow = DataflowPass.getDataflowResult(lambda.getRoot());
+        InternalArrayEscapeAnalysis analysis = new InternalArrayEscapeAnalysis(
+            dataflow, lambda.getEnclosingType().getSymbol());
+
+        if (lambda.isExpressionBody()) {
+            ASTNamedReferenceExpr source = analysis.findEscapingField(lambda.getExpressionBody());
+            if (source != null) {
+                ctx.addViolation(lambda, source.getName());
+            }
+        } else {
+            for (ASTReturnStatement returnStmt : lambda.descendants(ASTReturnStatement.class)) {
+                if (JavaAstUtils.getReturnTarget(returnStmt) != lambda) {
+                    continue;
+                }
+                ASTNamedReferenceExpr source = analysis.findEscapingField(returnStmt.getExpr());
+                if (source != null) {
+                    ctx.addViolation(returnStmt, source.getName());
+                }
             }
         }
         return null;
