@@ -4,6 +4,11 @@
   -->
 
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>pmd-ant</artifactId>
+    <name>PMD Ant Integration</name>
+    <description>Apache Ant integration for PMD.</description>
+
     <parent>
         <artifactId>pmd</artifactId>
         <groupId>net.sourceforge.pmd</groupId>
@@ -13,11 +18,6 @@
     <properties>
         <pmd.module.name>net.sourceforge.pmd.ant</pmd.module.name>
     </properties>
-    <modelVersion>4.0.0</modelVersion>
-
-    <artifactId>pmd-ant</artifactId>
-    <name>PMD Ant Integration</name>
-    <description>Apache Ant integration for PMD.</description>
 
     <build>
         <plugins>
