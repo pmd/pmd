@@ -4,6 +4,8 @@
 
 package net.sourceforge.pmd.cpd;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
@@ -13,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import net.sourceforge.pmd.PMDVersion;
 import net.sourceforge.pmd.lang.document.FileId;
@@ -47,6 +51,17 @@ class SarifRendererTest {
         builder.addMatch(new Match(20, mark4, mark5));
 
         assertEquals(expected("duplications.sarif.json"), render(builder.build(true)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"src/Single[.java", "src/Single].java"})
+    void testFileNameWithSingleBracketIsNotLinked(String fileName) throws IOException {
+        CpdTestUtils.CpdReportBuilder builder = new CpdTestUtils.CpdReportBuilder();
+        Mark mark1 = builder.createMark("public", FOO, 48, 6);
+        Mark mark2 = builder.createMark("public", FileId.fromPathLikeString(fileName), 73, 6);
+        builder.addMatch(new Match(75, mark1, mark2));
+
+        assertThat(render(builder.build(true)), containsString("Duplicated at " + fileName + ":73.\""));
     }
 
     @Test
