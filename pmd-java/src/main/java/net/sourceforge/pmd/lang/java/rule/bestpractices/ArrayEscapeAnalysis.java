@@ -49,6 +49,7 @@ import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFormalParamSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JMethodSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
+import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.lang.java.types.JArrayType;
 import net.sourceforge.pmd.lang.java.types.JClassType;
 import net.sourceforge.pmd.lang.java.types.JMethodSig;
@@ -80,6 +81,9 @@ final class ArrayEscapeAnalysis {
     // where a series of extractions can return to a known depth.
     private static final int LIMIT = 64;
     private static final List<JTypeMirror> DEEP = Collections.nCopies(LIMIT + 1, null);
+
+    // This method returns the given array itself, if it is large enough.
+    private static final InvocationMatcher COLLECTION_TO_ARRAY = InvocationMatcher.parse("java.util.Collection#toArray(_)");
 
     private final DataflowResult dataflow;
     private final Target target;
@@ -319,18 +323,27 @@ final class ArrayEscapeAnalysis {
                 return;
             }
             JMethodSig generic = overload.getMethodType().getSymbol().getGenericSignature();
-            select(generic.getReturnType(), path, new IdentityHashMap<>(), (var, remaining) -> {
+            JTypeMirror returnType = generic.getReturnType();
+            // Most generic methods that take and return a T[] create a new array, e.g. ArrayUtils.clone.
+            // Like Arrays.copyOf, they only expose the elements of the original array.
+            boolean createsArray = returnType.isArray() && !COLLECTION_TO_ARRAY.matchesCall(call);
+            JTypeMirror copied = path.isEmpty() ? call.getTypeMirror() : path.get(0);
+            JTypeMirror element = returnType.isArray() ? copied : null;
+            select(returnType, path, new IdentityHashMap<>(), (var, remaining) -> {
+                if (createsArray && var.equals(returnType)) {
+                    return;
+                }
                 if (receiver != null && generic.getSymbol().hasReceiver()) {
                     JTypeMirror declaring = generic.getDeclaringType();
                     JTypeMirror owner = call instanceof ASTConstructorCall
                         ? ((JClassType) declaring).getEnclosingType() : declaring;
-                    input(owner, var, remaining, p -> add(receiver, p));
+                    input(owner, var, remaining, element, p -> add(receiver, p));
                 }
                 boolean varargs = overload.isVarargsCall();
                 int count = ASTList.sizeOrZero(call.getArguments());
                 for (int i = 0; i < count && (i < generic.getArity() || varargs); i++) {
                     ASTExpression arg = call.getArguments().get(i);
-                    input(generic.ithFormalParam(i, varargs), var, remaining, p -> add(arg, p));
+                    input(generic.ithFormalParam(i, varargs), var, remaining, element, p -> add(arg, p));
                 }
             });
         }
@@ -375,24 +388,25 @@ final class ArrayEscapeAnalysis {
     }
 
     // Follow every occurrence of the output variable in an input type.
+    // The element selection is used for the elements of input arrays.
     private static void input(JTypeMirror type, JTypeMirror var, List<JTypeMirror> path,
-                              Consumer<List<JTypeMirror>> use) {
+                              @Nullable JTypeMirror element, Consumer<List<JTypeMirror>> use) {
         if (var.equals(type)) {
             use.accept(path);
         } else if (type instanceof JWildcardType) {
-            input(((JWildcardType) type).getBound(), var, path, use);
+            input(((JWildcardType) type).getBound(), var, path, element, use);
         } else if (type instanceof JArrayType) {
-            input(((JArrayType) type).getComponentType(), var, path, p -> use.accept(CollectionUtil.plus(p, null)));
+            input(((JArrayType) type).getComponentType(), var, path, element, p -> use.accept(CollectionUtil.plus(p, element)));
         } else if (type instanceof JClassType) {
             JClassType cls = (JClassType) type;
             if (cls.getEnclosingType() != null) {
-                input(cls.getEnclosingType(), var, path, use);
+                input(cls.getEnclosingType(), var, path, element, use);
             }
             List<JTypeMirror> args = cls.getTypeArgs();
             List<JTypeVar> params = cls.getFormalTypeParams();
             for (int i = 0; i < args.size() && i < params.size(); i++) {
                 JTypeVar slot = params.get(i);
-                input(args.get(i), var, path, p -> use.accept(CollectionUtil.plus(p, slot)));
+                input(args.get(i), var, path, element, p -> use.accept(CollectionUtil.plus(p, slot)));
             }
         }
     }

@@ -1096,4 +1096,34 @@ class Store {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Generic methods that take and return an array usually create a shallow copy</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>17,18,19,20,21</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+import org.apache.commons.lang3.ArrayUtils;
+final class Value {}
+class Store {
+    private String[] names;
+    private Value[] values;
+    private Object[] objects;
+    private int[][] grid;
+    String[] names() { return ArrayUtils.clone(names); }
+    String[] moreNames() { return ArrayUtils.add(names, "x"); }
+    Value[] values() { return ArrayUtils.clone(values); }
+    Value[] moreValues() { return ArrayUtils.addAll(values, values); }
+    Value[] twice() { return ArrayUtils.clone(values).clone(); }
+    Value[] twiceReversed() { return ArrayUtils.clone(values.clone()); }
+    Object[] objects() { return ArrayUtils.clone(objects); }
+    int[] row() { return ArrayUtils.clone(grid)[0].clone(); }
+    int[][] grid() { return ArrayUtils.clone(grid); } // report: the rows are shared
+    int[] sharedRow() { return ArrayUtils.clone(grid)[0]; } // report
+    int[][] added() { return ArrayUtils.add(new int[0][], grid[0]); } // report
+    String[] original(List<String> list) { return list.toArray(names); } // report
+    Value[] nonNull() { return Objects.requireNonNull(values); } // report
+}
+        ]]></code>
+    </test-code>
 </test-data>

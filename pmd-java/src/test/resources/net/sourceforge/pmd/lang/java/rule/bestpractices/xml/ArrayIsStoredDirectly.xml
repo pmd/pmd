@@ -964,4 +964,36 @@ class OpenClass {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Generic methods that take and return an array usually create a copy</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>17,18,19,20</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+import org.apache.commons.lang3.ArrayUtils;
+class Example {
+    String[] data;
+    int[] numbers;
+    static native <T> List<T[]> wrap(T[] array);
+    protected <T> T[] overridableCopy(T[] array) { return array.clone(); }
+    void copies(String[] a, String[] b, int[] c) {
+        data = ArrayUtils.clone(a);
+        data = ArrayUtils.add(a, "x");
+        data = ArrayUtils.addAll(a, b);
+        data = ArrayUtils.subarray(a, 0, 1);
+        data = overridableCopy(a);
+        numbers = ArrayUtils.clone(c);
+    }
+    void originals(String[] a, List<String> list, Set<String> set) {
+        data = list.toArray(a); // report
+        data = set.toArray(a); // report
+        data = Objects.requireNonNull(a); // report
+        data = wrap(a).get(0); // report
+        data = list.toArray(ArrayUtils.clone(a));
+        data = list.toArray(new String[0]);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
