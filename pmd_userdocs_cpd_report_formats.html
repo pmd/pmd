@@ -2492,6 +2492,94 @@ Found a 16 line (110 tokens) duplication in the following files:
 
 </details>
 
+<h2 id="sarif">sarif</h2>
+
+<p>This report format renders the duplications in the
+<a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html">Static Analysis Results Interchange Format (SARIF)</a>, version 2.1.0.
+SARIF reports can be uploaded e.g. to GitHub code scanning or Azure DevOps.</p>
+
+<p>Each duplication is reported as one result of the rule <code class="language-plaintext highlighter-rouge">DuplicatedCode</code>. The first occurrence of the duplicated
+code is the location of the result. All other occurrences are reported as related locations, which are
+referenced from the message as embedded links. If a file name contains square brackets, e.g. <code class="language-plaintext highlighter-rouge">pages/[id].tsx</code>,
+the occurrence is mentioned in the message as plain text instead, as not all SARIF viewers support escaped
+brackets in links. Processing errors are reported as tool execution notifications.</p>
+
+<p>This format is available since PMD 7.31.0.</p>
+
+<details class="no-background">
+    <summary>Example (shortened)</summary>
+    <div>
+
+    <div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://json.schemastore.org/sarif-2.1.0.json"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1.0"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"runs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"tool"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"driver"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CPD"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7.31.0"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"informationUri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+            </span><span class="p">{</span><span class="w">
+              </span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"DuplicatedCode"</span><span class="p">,</span><span class="w">
+              </span><span class="nl">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"DuplicatedCode"</span><span class="p">,</span><span class="w">
+              </span><span class="nl">"shortDescription"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Duplicated code"</span><span class="w"> </span><span class="p">},</span><span class="w">
+              </span><span class="nl">"fullDescription"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Duplicated code detected by the Copy/Paste Detector (CPD)."</span><span class="w"> </span><span class="p">},</span><span class="w">
+              </span><span class="nl">"helpUri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html"</span><span class="p">,</span><span class="w">
+              </span><span class="nl">"help"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Duplicated code detected by the Copy/Paste Detector (CPD)."</span><span class="w"> </span><span class="p">},</span><span class="w">
+              </span><span class="nl">"defaultConfiguration"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"warning"</span><span class="w"> </span><span class="p">}</span><span class="w">
+            </span><span class="p">}</span><span class="w">
+          </span><span class="p">]</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">},</span><span class="w">
+      </span><span class="nl">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"ruleId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"DuplicatedCode"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"ruleIndex"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"message"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+            </span><span class="nl">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Found a 30 line (348 tokens) duplication. Duplicated at [/home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLRendererTest.java:96](1)."</span><span class="w">
+          </span><span class="p">},</span><span class="w">
+          </span><span class="nl">"level"</span><span class="p">:</span><span class="w"> </span><span class="s2">"warning"</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"locations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+            </span><span class="p">{</span><span class="w">
+              </span><span class="nl">"physicalLocation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+                </span><span class="nl">"artifactLocation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+                  </span><span class="nl">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"file:///home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLOldRendererTest.java"</span><span class="w">
+                </span><span class="p">},</span><span class="w">
+                </span><span class="nl">"region"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"startLine"</span><span class="p">:</span><span class="w"> </span><span class="mi">57</span><span class="p">,</span><span class="w"> </span><span class="nl">"startColumn"</span><span class="p">:</span><span class="w"> </span><span class="mi">37</span><span class="p">,</span><span class="w"> </span><span class="nl">"endLine"</span><span class="p">:</span><span class="w"> </span><span class="mi">86</span><span class="p">,</span><span class="w"> </span><span class="nl">"endColumn"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="p">}</span><span class="w">
+              </span><span class="p">}</span><span class="w">
+            </span><span class="p">}</span><span class="w">
+          </span><span class="p">],</span><span class="w">
+          </span><span class="nl">"relatedLocations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+            </span><span class="p">{</span><span class="w">
+              </span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w">
+              </span><span class="nl">"physicalLocation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+                </span><span class="nl">"artifactLocation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+                  </span><span class="nl">"uri"</span><span class="p">:</span><span class="w"> </span><span class="s2">"file:///home/pmd/source/pmd-core/src/test/java/net/sourceforge/pmd/cpd/XMLRendererTest.java"</span><span class="w">
+                </span><span class="p">},</span><span class="w">
+                </span><span class="nl">"region"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">"startLine"</span><span class="p">:</span><span class="w"> </span><span class="mi">96</span><span class="p">,</span><span class="w"> </span><span class="nl">"startColumn"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span class="nl">"endLine"</span><span class="p">:</span><span class="w"> </span><span class="mi">125</span><span class="p">,</span><span class="w"> </span><span class="nl">"endColumn"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="p">}</span><span class="w">
+              </span><span class="p">}</span><span class="w">
+            </span><span class="p">}</span><span class="w">
+          </span><span class="p">]</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">],</span><span class="w">
+      </span><span class="nl">"invocations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"executionSuccessful"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">
+          </span><span class="nl">"toolConfigurationNotifications"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w">
+          </span><span class="nl">"toolExecutionNotifications"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">]</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">]</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>    </div>
+  </div>
+
+
+</details>
+
 
     <div class="tags">
         
@@ -2531,7 +2619,7 @@ Found a 16 line (110 tokens) duplication in the following files:
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
             <span>Page last updated:</span>
-            September 2025 (7.17.0)<br /> Site last generated: Dec 22, 2026 <br />
+            December 2026 (7.31.0)<br /> Site last generated: Dec 22, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

@@ -2069,6 +2069,13 @@
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.</p>
 
+<h4 id="-new-cpd-report-format-sarif">✨ New CPD report format SARIF</h4>
+
+<p>CPD can now render its report in the <a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html">Static Analysis Results Interchange Format (SARIF)</a>
+with <code class="language-plaintext highlighter-rouge">--format sarif</code>. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
+as it is already possible for PMD’s report. Each duplication is reported as one result; all occurrences
+of the duplicated code are included as locations. See <a href="pmd_userdocs_cpd_report_formats.html#sarif">Report formats for CPD</a>.</p>
+
 <h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
 <h4 id="new-rules">New Rules</h4>
 <ul>
@@ -2142,6 +2149,7 @@ to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
   <li>core
     <ul>
       <li><a href="https://github.com/pmd/pmd/issues/6869">#6869</a>: [core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4632">#4632</a>: [core] CPD SARIF support</li>
       <li><a href="https://github.com/pmd/pmd/issues/7306">#7306</a>: [core] IntelliJ and DeterministicOutputListenerWrapperTest</li>
       <li><a href="https://github.com/pmd/pmd/issues/7484">#7484</a>: [core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated <code class="language-plaintext highlighter-rouge">name</code> attribute for links</li>
     </ul>
@@ -2267,6 +2275,13 @@ to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
 <h3 id="️-api-changes">🚨️ API Changes</h3>
 <h4 id="experimental-api">Experimental API</h4>
 <ul>
+  <li>core
+    <ul>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/cpd/CPDReportRenderer.html#getOutputCharset()"><code>CPDReportRenderer#getOutputCharset</code></a>: CPD renderers can now define the charset in
+which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
+the platform default charset.</li>
+    </ul>
+  </li>
   <li>kotlin
     <ul>
       <li>The new <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/kotlin/ast/KtMultiVariableDeclarationAttributes.html#"><code>KtMultiVariableDeclarationAttributes</code></a> gives

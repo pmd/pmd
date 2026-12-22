@@ -11,6 +11,7 @@ This is a minor release.
 
 * [🚀️ New and noteworthy](#new-and-noteworthy)
     * [Rule tests fail when a rule cannot be initialized](#rule-tests-fail-when-a-rule-cannot-be-initialized)
+    * [✨ New CPD report format SARIF](#new-cpd-report-format-sarif)
 * [🌟️ New and Changed Rules](#new-and-changed-rules)
     * [New Rules](#new-rules)
     * [Changed Rules](#changed-rules)
@@ -30,6 +31,13 @@ This is a minor release.
 `RuleTst` in pmd-test now fails a test when the rule under test cannot be initialized, for example
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
+
+#### ✨ New CPD report format SARIF
+
+CPD can now render its report in the [Static Analysis Results Interchange Format (SARIF)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
+with `--format sarif`. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
+as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
+of the duplicated code are included as locations. See [Report formats for CPD](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_userdocs_cpd_report_formats.html#sarif).
 
 ### 🌟️ New and Changed Rules
 #### New Rules
@@ -95,6 +103,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 ### 🐛️ Fixed Issues
 * core
     * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
+    * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD SARIF support
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
 * cli
@@ -168,6 +177,10 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 
 ### 🚨️ API Changes
 #### Experimental API
+* core
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/cpd/CPDReportRenderer.html#getOutputCharset()"><code>CPDReportRenderer#getOutputCharset</code></a>: CPD renderers can now define the charset in
+      which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
+      the platform default charset.
 * kotlin
     * The new <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/kotlin/ast/KtMultiVariableDeclarationAttributes.html#"><code>KtMultiVariableDeclarationAttributes</code></a> gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
