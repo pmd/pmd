@@ -19,6 +19,7 @@ import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
+import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.DataMap;
 
 /**
@@ -42,6 +43,8 @@ public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
 
     @Override
     public Object visit(ASTAssignmentExpression assignment, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (assignment.isCompound() || !JavaAstUtils.isRefToFieldOfThisInstance(assignment.getLeftOperand())) {
             return null;
         }
@@ -65,7 +68,7 @@ public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
         // Report once, preferring the innermost scope and then declaration order.
         for (ASTFormalParameter parameter : parameters) {
             if (sources.contains(parameter.getVarId().getSymbol())) {
-                asCtx(data).addViolation(assignment, parameter.getVarId().getName());
+                ctx.addViolation(assignment, parameter.getVarId().getName());
                 break;
             }
         }
