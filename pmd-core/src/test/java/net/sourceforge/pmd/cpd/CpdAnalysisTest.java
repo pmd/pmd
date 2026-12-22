@@ -312,6 +312,43 @@ class CpdAnalysisTest {
         assertThat(report, containsString("Größe-日本.dummy:1](1)"));
     }
 
+    @Test
+    void reportShouldUseRelativizeRoots() throws IOException {
+        Path resources = Paths.get(BASE_TEST_RESOURCE_PATH);
+        config.addRelativizeRoot(resources.getParent());
+
+        AtomicReference<CPDReport> report = new AtomicReference<>();
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            assertTrue(cpd.files().addFile(resources.resolve("dup1.txt")));
+            assertTrue(cpd.files().addFile(resources.resolve("dup2.txt")));
+            cpd.performAnalysis(report::set);
+        }
+
+        String textReport = new SimpleRenderer().renderToString(report.get());
+        assertThat(textReport, containsString(" of " + Paths.get("files", "dup1.txt") + System.lineSeparator()));
+        assertThat(textReport, containsString(" of " + Paths.get("files", "dup2.txt") + System.lineSeparator()));
+    }
+
+    @Test
+    void sarifReportShouldUseRelativizeRoots(@TempDir Path tmpDir) throws IOException {
+        Path resources = Paths.get(BASE_TEST_RESOURCE_PATH);
+        Path reportFile = tmpDir.resolve("cpd.sarif.json");
+        config.addRelativizeRoot(resources.getParent());
+        config.setRendererName("sarif");
+        config.setReportFile(reportFile);
+
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            assertTrue(cpd.files().addFile(resources.resolve("dup1.txt")));
+            assertTrue(cpd.files().addFile(resources.resolve("dup2.txt")));
+            cpd.performAnalysis();
+        }
+
+        String report = new String(Files.readAllBytes(reportFile), StandardCharsets.UTF_8);
+        assertThat(report, containsString("\"uri\": \"files/dup1.txt\""));
+        assertThat(report, containsString("\"uri\": \"files/dup2.txt\""));
+        assertThat(report, not(containsString("file://")));
+    }
+
     private String testReportFile(Path reportFile) throws IOException {
         PmdReporter reporter = mock(PmdReporter.class);
         config.setReporter(reporter);
