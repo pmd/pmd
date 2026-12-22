@@ -452,8 +452,14 @@ final class ArrayEscapeAnalysis {
         }
 
         JExecutableSymbol executable = overload.getMethodType().getSymbol();
-        if (!(executable instanceof JMethodSymbol)
-            || !rootClass.equals(executable.getEnclosingClass())) {
+        if (!(executable instanceof JMethodSymbol)) {
+            return null;
+        }
+
+        // Fields are only relevant if they belong to the analyzed class. Parameters can be
+        // passed to any helper in this file, e.g. from a nested class to its outer class.
+        JClassSymbol declaringClass = executable.getEnclosingClass();
+        if (target == Target.FIELD && !rootClass.equals(declaringClass)) {
             return null;
         }
 
@@ -461,7 +467,7 @@ final class ArrayEscapeAnalysis {
         boolean exactDispatch = executable.isStatic()
             || Modifier.isPrivate(modifiers)
             || Modifier.isFinal(modifiers)
-            || rootClass.isFinal();
+            || declaringClass.isFinal();
         if (!exactDispatch
             || target == Target.FIELD && !executable.isStatic() && !JavaAstUtils.isCallOnThisInstance(call).isTrue()) {
             return null;

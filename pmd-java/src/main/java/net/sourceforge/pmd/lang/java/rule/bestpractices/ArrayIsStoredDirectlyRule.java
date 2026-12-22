@@ -49,6 +49,7 @@ public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
             return null;
         }
 
+        // Include all enclosing methods, since local and anonymous classes can capture their parameters.
         NodeStream<ASTExecutableDeclaration> scopes = assignment.ancestors(ASTExecutableDeclaration.class);
         List<ASTFormalParameter> parameters = scopes
             .filter(method -> method.getVisibility() != Visibility.V_PRIVATE || !getProperty(ALLOW_PRIVATE))

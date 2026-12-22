@@ -910,4 +910,58 @@ class Store {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Helper methods are analyzed independently of the class that calls them</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>8,20,27,39</expected-linenumbers>
+        <code><![CDATA[
+class Outer {
+    private int[] ident(int[] x) { return x; }
+    private <T> T[] copy(T[] x) { return x.clone(); }
+
+    void outerIdent(int[] a) {
+        new Object() {
+            int[] h;
+            void m() { h = ident(a); } // report
+        };
+    }
+    void outerCopy(String[] a) {
+        new Object() {
+            String[] h;
+            void m() { h = copy(a); }
+        };
+    }
+    void initializer(int[] a) {
+        new Object() {
+            int[] h;
+            { h = own(a); } // report
+            { h = ownCopy(a); }
+            private int[] own(int[] x) { return x; }
+            private int[] ownCopy(int[] x) { return x.clone(); }
+        };
+    }
+    int[] field;
+    void otherClass(int[] a) { field = Helper.ident(a); } // report
+    void otherClassCopy(int[] a) { field = Helper.copy(a); }
+    String[] strings;
+    void otherClassGenericCopy(String[] a) { strings = Helper.genericCopy(a); }
+}
+class Helper {
+    static int[] ident(int[] x) { return x; }
+    static int[] copy(int[] x) { return x.clone(); }
+    static <T> T[] genericCopy(T[] x) { return x.clone(); }
+}
+final class FinalClass {
+    int[] field;
+    void set(int[] a) { field = ident(a); } // report
+    int[] ident(int[] x) { return x; }
+}
+class OpenClass {
+    int[] field;
+    void set(int[] a) { field = overridable(a); }
+    int[] overridable(int[] x) { return x; }
+}
+        ]]></code>
+    </test-code>
 </test-data>
