@@ -155,6 +155,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
+    * [#7538](https://github.com/pmd/pmd/pull/7538): \[kotlin] Update kotlin-type-mapper to 0.9.0
 * test
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
@@ -211,6 +212,11 @@ that expects no violations passed. If tests of your own rules now fail, see the 
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
+* kotlin
+    * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
+      kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
+      integrated into tools that ship their own Kotlin compiler, such as IDE plugins, and makes the binary
+      distribution about 18 MB smaller.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
