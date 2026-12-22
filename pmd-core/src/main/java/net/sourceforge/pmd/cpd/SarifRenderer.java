@@ -100,10 +100,7 @@ public class SarifRenderer implements CPDReportRenderer {
             relatedLocations.add(toLocation(report, mark, id));
             text.append(relatedLocations.size() == 1 ? " Duplicated at " : ", ");
             FileLocation loc = mark.getLocation();
-            // SARIF embedded link, see §3.11.6 of the specification: [text](id of related location)
-            text.append('[').append(escapeLinkText(report.getDisplayName(loc.getFileId())))
-                .append(':').append(loc.getStartLine())
-                .append("](").append(id).append(')');
+            appendLocationReference(text, report.getDisplayName(loc.getFileId()) + ":" + loc.getStartLine(), id);
             id++;
         }
         if (!relatedLocations.isEmpty()) {
@@ -120,9 +117,22 @@ public class SarifRenderer implements CPDReportRenderer {
                 .build();
     }
 
-    private static String escapeLinkText(String text) {
-        // literal square brackets must be escaped within the link text of an embedded link
-        return text.replace("[", "\\[").replace("]", "\\]");
+    /**
+     * Appends a reference to a related location to the message. Usually this is a SARIF embedded link,
+     * see §3.11.6 of the specification: {@code [text](id of related location)}.
+     *
+     * <p>The specification requires literal square brackets in the link text to be escaped with
+     * a backslash, but viewers like the SARIF web component of Microsoft don't recognize such
+     * links and display the raw text including the backslashes. Therefore, if the text contains
+     * square brackets (e.g. {@code pages/[id].tsx}), it is written as plain text. The location is
+     * still available in the related locations of the result.
+     */
+    private static void appendLocationReference(StringBuilder message, String text, int id) {
+        if (text.indexOf('[') >= 0 || text.indexOf(']') >= 0) {
+            message.append(text);
+        } else {
+            message.append('[').append(text).append("](").append(id).append(')');
+        }
     }
 
     private Location toLocation(CPDReport report, Mark mark, Integer id) {

@@ -458,7 +458,9 @@ SARIF reports can be uploaded e.g. to GitHub code scanning or Azure DevOps.
 
 Each duplication is reported as one result of the rule `DuplicatedCode`. The first occurrence of the duplicated
 code is the location of the result. All other occurrences are reported as related locations, which are
-referenced from the message. Processing errors are reported as tool execution notifications.
+referenced from the message as embedded links. If a file name contains square brackets, e.g. `pages/[id].tsx`,
+the occurrence is mentioned in the message as plain text instead, as not all SARIF viewers support escaped
+brackets in links. Processing errors are reported as tool execution notifications.
 
 This format is available since PMD 7.31.0.
 

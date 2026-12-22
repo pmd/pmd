@@ -34,7 +34,7 @@
           "ruleId": "DuplicatedCode",
           "ruleIndex": 0,
           "message": {
-            "text": "Found a 6 line (75 tokens) duplication. Duplicated at [src/Bar \\[1\\].java:73](1), [src/Foo.java:10](2)."
+            "text": "Found a 6 line (75 tokens) duplication. Duplicated at src/Bar [1].java:73, [src/Foo.java:10](2)."
           },
           "level": "warning",
           "locations": [
@@ -87,7 +87,7 @@
           "ruleId": "DuplicatedCode",
           "ruleIndex": 0,
           "message": {
-            "text": "Found a 3 line (20 tokens) duplication. Duplicated at [src/Bar \\[1\\].java:30](1)."
+            "text": "Found a 3 line (20 tokens) duplication. Duplicated at src/Bar [1].java:30."
           },
           "level": "warning",
           "locations": [
