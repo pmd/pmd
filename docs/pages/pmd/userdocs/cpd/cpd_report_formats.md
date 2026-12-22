@@ -453,7 +453,7 @@ Assert.assertEquals("self::node()[(attribute::Test1 = \"false\")][(attribute::Te
 ## sarif
 
 This report format renders the duplications in the
-[Static Analysis Results Interchange Format (SARIF)](https://sarifweb.azurewebsites.net/), version 2.1.0.
+[Static Analysis Results Interchange Format (SARIF)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html), version 2.1.0.
 SARIF reports can be uploaded e.g. to GitHub code scanning or Azure DevOps.
 
 Each duplication is reported as one result of the rule `DuplicatedCode`. The first occurrence of the duplicated
