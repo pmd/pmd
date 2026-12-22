@@ -116,14 +116,18 @@ Storing an array parameter in an instance field lets callers change the object's
 through the original array. Store a defensive copy instead. For multidimensional arrays,
 copy the nested arrays too, since `clone()` copies only the outer array.
 
-The rule follows local variables, branches, generic calls such as
-`Collections.singletonList(a).get(0)`, and helper methods with a known implementation
-in the same class. It checks for the original array itself. Storing only a row of a
-multidimensional array or a container holding the array is outside the rule's scope.
-The analysis does not distinguish individual indexes or track mutations of containers.
-It merges generic positions after 64 paths at an expression or helper, and groups
-accesses deeper than 64 levels. Both approximations can cause false positives.
-It skips static fields and, by default, private methods and constructors.
+The rule uses a simple data flow analysis to find out whether the original array
+is stored. It follows local variables, branches, and method calls. Helper methods
+in the same file are analyzed if they can't be overridden. For other methods, the
+rule only considers the generic signature, e.g. it detects that
+`Collections.singletonList(a).get(0)` returns the original array. This analysis
+is only an approximation and can cause both false positives and false negatives.
+
+Storing only a row of a multidimensional array or a container holding the array
+is not reported.
+
+Static fields are always ignored. Private methods and constructors are ignored by
+default, see the property `allowPrivate`.
         </description>
         <priority>3</priority>
         <example>
