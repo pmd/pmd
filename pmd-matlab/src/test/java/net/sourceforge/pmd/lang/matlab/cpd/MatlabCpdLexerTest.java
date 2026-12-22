@@ -51,6 +51,11 @@ class MatlabCpdLexerTest extends CpdTextComparisonTest {
     }
 
     @Test
+    void testLineContinuation() {
+        doTest("lineContinuation");
+    }
+
+    @Test
     void testTabWidth() {
         doTest("tabWidth");
     }

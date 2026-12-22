@@ -77,9 +77,6 @@ L177
     [}]                                     35        36
     [)]                                     36        37
     [&&]                                    38        40
-    [.]                                     41        42
-    [.]                                     42        43
-    [.]                                     43        44
 L178
     [all]                                   21        24
     [(]                                     24        25
@@ -115,9 +112,6 @@ L183
     [(]                                     26        27
     ['CHEBFUN:CHEBFUN:chebfun:nargin']      27        59
     [,]                                     59        60
-    [.]                                     61        62
-    [.]                                     62        63
-    [.]                                     63        64
 L184
     ['Only one input is allowed when pa[    22        80
     [)]                                     80        81
@@ -153,9 +147,6 @@ L189
     [.]                                     59        60
     [funs]                                  60        64
     [,]                                     64        65
-    [.]                                     66        67
-    [.]                                     67        68
-    [.]                                     68        69
 L190
     ['uniformOutput']                       21        36
     [,]                                     36        37
@@ -350,9 +341,6 @@ L228
     [.]                                     65        66
     [funs]                                  66        70
     [,]                                     70        71
-    [.]                                     72        73
-    [.]                                     73        74
-    [.]                                     74        75
 L229
     [f]                                     21        22
     [.]                                     22        23
@@ -1519,9 +1507,6 @@ L579
     [out]                                   56        59
     [\]]                                    59        60
     [=]                                     61        62
-    [.]                                     63        64
-    [.]                                     64        65
-    [.]                                     65        66
 L580
     [parsePlotStyle]                        13        27
     [(]                                     27        28
@@ -1586,9 +1571,6 @@ L598
     [(]                                     18        19
     ['CHEBFUN:CHEBFUN:str2op:indepvars']    19        53
     [,]                                     53        54
-    [.]                                     55        56
-    [.]                                     56        57
-    [.]                                     57        58
 L599
     ['Incorrect number of independent v[    17        77
     [)]                                     77        78
@@ -1755,9 +1737,6 @@ L626
     [(]                                     18        19
     ['CHEBFUN:parseInputs:unknown']         19        48
     [,]                                     48        49
-    [.]                                     50        51
-    [.]                                     51        52
-    [.]                                     52        53
 L627
     ['Unknown command %s.']                 17        38
     [,]                                     38        39
@@ -1872,9 +1851,6 @@ L652
     [}]                                     30        31
     [)]                                     31        32
     [&&]                                    33        35
-    [.]                                     36        37
-    [.]                                     37        38
-    [.]                                     38        39
 L653
     [(]                                     17        18
     [(]                                     18        19
@@ -2057,9 +2033,6 @@ L681
     [(]                                     22        23
     ['CHEBFUN:CHEBFUN:parseInputs:twoPr[    23        61
     [,]                                     61        62
-    [.]                                     63        64
-    [.]                                     64        65
-    [.]                                     65        66
 L682
     ['Multiple preference inputs are no[    21        66
     [)]                                     66        67
@@ -2108,9 +2081,6 @@ L688
     ['vectorize']                           35        46
     [)]                                     46        47
     [||]                                    48        50
-    [.]                                     51        52
-    [.]                                     52        53
-    [.]                                     53        54
 L689
     [strcmpi]                               18        25
     [(]                                     25        26
@@ -2259,9 +2229,6 @@ L705
     [(]                                     18        19
     ['CHEBFUN:CHEBFUN:parseInputs:coeff[    19        58
     [,]                                     58        59
-    [.]                                     60        61
-    [.]                                     61        62
-    [.]                                     62        63
 L706
     ['Cannot construct CHEBFUN from a c[    17        78
     [)]                                     78        79
@@ -2467,9 +2434,6 @@ L732
     [1]                                     56        57
     [)]                                     58        59
     [||]                                    60        62
-    [.]                                     63        64
-    [.]                                     64        65
-    [.]                                     65        66
 L733
     [strcmpi]                               25        32
     [(]                                     32        33
@@ -2530,9 +2494,6 @@ L744
     [(]                                     26        27
     ['CHEBFUN:CHEBFUN:parseInputs:badBl[    27        72
     [,]                                     72        73
-    [.]                                     74        75
-    [.]                                     75        76
-    [.]                                     76        77
 L745
     ['Invalid value for ''blowup'' opti[    25        63
     [)]                                     63        64
@@ -2726,9 +2687,6 @@ L767
     [)]                                     54        55
     [)]                                     55        56
     [||]                                    57        59
-    [.]                                     60        61
-    [.]                                     61        62
-    [.]                                     62        63
 L768
     [(]                                     22        23
     [ischar]                                23        29
@@ -2782,9 +2740,6 @@ L770
     [)]                                     58        59
     [)]                                     59        60
     [||]                                    61        63
-    [.]                                     64        65
-    [.]                                     65        66
-    [.]                                     66        67
 L771
     [(]                                     22        23
     [ischar]                                23        29
@@ -2823,9 +2778,6 @@ L774
     [(]                                     22        23
     ['CHEBFUN:CHEBFUN:parseInputs:badCh[    23        64
     [,]                                     64        65
-    [.]                                     66        67
-    [.]                                     67        68
-    [.]                                     68        69
 L775
     ['Invalid value for ''chebkind'' op[    21        61
     [)]                                     61        62
@@ -3054,9 +3006,6 @@ L801
     [(]                                     22        23
     ['CHEBFUN:CHEBFUN:parseInputs:noPre[    23        64
     [,]                                     64        65
-    [.]                                     66        67
-    [.]                                     67        68
-    [.]                                     68        69
 L802
     [\[]                                    21        22
     ['Value for ''']                        22        36
@@ -3114,20 +3063,11 @@ L808
     [(]                                     22        23
     ['CHEBFUN:CHEBFUN:parseInputs:badIn[    23        68
     [,]                                     68        69
-    [.]                                     70        71
-    [.]                                     71        72
-    [.]                                     72        73
 L809
     [\[]                                    21        22
     ['Could not parse input argument se[    22        66
-    [.]                                     67        68
-    [.]                                     68        69
-    [.]                                     69        70
 L810
     ['(Perhaps the construction domain [    22        75
-    [.]                                     76        77
-    [.]                                     77        78
-    [.]                                     78        79
 L811
     ['argument?)']                          22        34
     [\]]                                    34        35
@@ -3140,9 +3080,6 @@ L813
     [(]                                     22        23
     ['CHEBFUN:CHEBFUN:parseInputs:badIn[    23        61
     [,]                                     61        62
-    [.]                                     63        64
-    [.]                                     64        65
-    [.]                                     65        66
 L814
     ['Could not parse input argument se[    21        63
     [)]                                     63        64
@@ -3277,9 +3214,6 @@ L843
     [(]                                     18        19
     ['CHEBFUN:parseInputs:periodic']        19        49
     [,]                                     49        50
-    [.]                                     51        52
-    [.]                                     52        53
-    [.]                                     53        54
 L844
     ['''periodic'' or ''trig'' option i[    17        88
     [)]                                     88        89
@@ -3443,9 +3377,6 @@ L869
     ['fixedLength']                         42        55
     [)]                                     55        56
     [&&]                                    57        59
-    [.]                                     60        61
-    [.]                                     61        62
-    [.]                                     62        63
 L870
     [~]                                     18        19
     [isnan]                                 19        24
@@ -3600,9 +3531,6 @@ L889
     [singType]                              28        36
     [)]                                     36        37
     [&&]                                    38        40
-    [.]                                     41        42
-    [.]                                     42        43
-    [.]                                     43        44
 L890
     [(]                                     13        14
     [numel]                                 14        19
@@ -3622,9 +3550,6 @@ L893
     [(]                                     14        15
     ['CHEBFUN:CHEBFUN:parseInputs:badEx[    15        57
     [,]                                     57        58
-    [.]                                     59        60
-    [.]                                     60        61
-    [.]                                     61        62
 L894
     ['The number of the exponents is in[    13        60
     [)]                                     60        61
@@ -3751,9 +3676,6 @@ L915
     [(]                                     18        19
     ['CHEBFUN:CHEBFUN:chebfun:parseInpu[    19        56
     [,]                                     56        57
-    [.]                                     58        59
-    [.]                                     59        60
-    [.]                                     60        61
 L916
     ['Invalid length for vector of expo[    17        58
     [)]                                     58        59
@@ -4003,16 +3925,10 @@ L971
     [(]                                     24        25
     ['CHEBFUN:CHEBFUN:vectorCheck:trans[    25        64
     [,]                                     64        65
-    [.]                                     65        66
-    [.]                                     66        67
-    [.]                                     67        68
 L972
     [\[]                                    21        22
     ['Chebfun input should return a COL[    22        69
     [,]                                     69        70
-    [.]                                     71        72
-    [.]                                     72        73
-    [.]                                     73        74
 L973
     ['Attempting to transpose.']            22        48
     [\]]                                    48        49
@@ -4146,16 +4062,10 @@ L995
     [(]                                     16        17
     ['CHEBFUN:CHEBFUN:vectorCheck:trans[    17        56
     [,]                                     56        57
-    [.]                                     57        58
-    [.]                                     58        59
-    [.]                                     59        60
 L996
     [\[]                                    17        18
     ['Chebfun input should return a COL[    18        65
     [,]                                     65        66
-    [.]                                     67        68
-    [.]                                     68        69
-    [.]                                     69        70
 L997
     ['Attempting to transpose.']            18        44
     [\]]                                    44        45
@@ -4226,34 +4136,19 @@ L1015
     [(]                                     16        17
     ['CHEBFUN:CHEBFUN:vectorcheck:vecto[    17        56
     [,]                                     56        57
-    [.]                                     57        58
-    [.]                                     58        59
-    [.]                                     59        60
 L1016
     [\[]                                    9         10
     ['Function failed to evaluate on ar[    10        58
     [,]                                     58        59
-    [.]                                     59        60
-    [.]                                     60        61
-    [.]                                     61        62
 L1017
     ['Vectorizing the function may spee[    9         65
     [,]                                     65        66
-    [.]                                     66        67
-    [.]                                     67        68
-    [.]                                     68        69
 L1018
     ['and avoid the need to loop over a[    9         60
     [,]                                     60        61
-    [.]                                     61        62
-    [.]                                     62        63
-    [.]                                     63        64
 L1019
     ['Use ''vectorize'' flag in the CHE[    9         67
     [,]                                     67        68
-    [.]                                     69        70
-    [.]                                     70        71
-    [.]                                     71        72
 L1020
     ['to avoid this warning message.']      9         41
     [\]]                                    41        42
