@@ -996,4 +996,23 @@ class Example {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Only the selected branch of a constant condition is relevant</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,8</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    static final boolean COPY = true;
+    int[] data;
+    void store(int[] a) {
+        data = true ? a : a.clone(); // report
+        data = true ? a.clone() : a;
+        data = false ? a : a.clone();
+        data = false ? a.clone() : a; // report
+        data = COPY ? a.clone() : a;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
