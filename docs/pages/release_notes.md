@@ -173,6 +173,10 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
 
 ### 🚨️ API Changes
 #### Experimental API
+* core
+    * {% jdoc !!core::cpd.CPDReportRenderer#getOutputCharset() %}: CPD renderers can now define the charset in
+      which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
+      the platform default charset.
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`

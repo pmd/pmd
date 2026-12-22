@@ -6,6 +6,8 @@ package net.sourceforge.pmd.cpd;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -54,6 +56,14 @@ public class SarifRenderer implements CPDReportRenderer {
             .disableHtmlEscaping()
             .setPrettyPrinting()
             .create();
+
+    /**
+     * SARIF files are always encoded in UTF-8, regardless of the platform default charset.
+     */
+    @Override
+    public Charset getOutputCharset() {
+        return StandardCharsets.UTF_8;
+    }
 
     @Override
     public void render(CPDReport report, Writer writer) throws IOException {

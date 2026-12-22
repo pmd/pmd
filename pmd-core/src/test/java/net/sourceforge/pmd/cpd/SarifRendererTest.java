@@ -63,6 +63,11 @@ class SarifRendererTest {
         assertEquals(expected, render(builder.build(true)));
     }
 
+    @Test
+    void testOutputCharsetIsUtf8() {
+        assertEquals(StandardCharsets.UTF_8, new SarifRenderer().getOutputCharset());
+    }
+
     private static String render(CPDReport report) throws IOException {
         StringWriter writer = new StringWriter();
         new SarifRenderer().render(report, writer);
