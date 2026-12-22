@@ -66,6 +66,45 @@ class Tester {
         ]]></code>
     </test-code>
 
+
+    <test-code>
+        <description>Mix of instanceof and equality branches, instanceof ignored</description>
+        <rule-property name="includeInstanceof">false</rule-property>
+        <expected-problems>0</expected-problems>
+        <code>
+class Tester {
+    public void handle(Object i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i instanceof String) {
+        } else if (i == 3) {
+        }
+    }
+}
+        </code>
+    </test-code>
+
+
+    <test-code>
+        <description>Mix of equality and method call checks</description>
+        <expected-problems>0</expected-problems>
+        <code>
+class Tester {
+    public void handle(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (cond(i)) {
+        } else if (i == 3) {
+        }
+    }
+
+    private static boolean cond(int i) {
+        return false;
+    }
+}
+        </code>
+    </test-code>
+
     <test-code>
         <description>Many if statements, instanceof excluded</description>
         <rule-property name="onlyNullSafe">false</rule-property>
