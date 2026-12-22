@@ -71,6 +71,19 @@ import net.sourceforge.pmd.util.CollectionUtil;
  * <p>Each exact helper is evaluated in terms of its own parameters. Callers
  * receive each new source as it is discovered, including across recursive
  * calls. The queue drains when no new expression and path remain.
+ *
+ * <p>This is a may-analysis: a source is found if any reaching definition or
+ * branch provides it. The analysis has these limitations:
+ * <ul>
+ *   <li>Heap mutation is not modelled, e.g. changes to arrays or containers.
+ *   <li>Individual indexes of arrays and containers are not distinguished.
+ *   <li>Methods that can be overridden or that are declared in other files are
+ *       not analyzed. They are only followed if their generic signature
+ *       connects an input to the result. If they take and return a {@code T[]},
+ *       they are assumed to create a new array.
+ *   <li>When looking for fields, only helpers in the class of the analyzed method
+ *       are followed.
+ * </ul>
  */
 final class ArrayEscapeAnalysis {
     enum Target { PARAMETER, FIELD }

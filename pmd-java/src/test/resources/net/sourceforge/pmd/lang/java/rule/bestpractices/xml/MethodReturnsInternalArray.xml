@@ -501,7 +501,7 @@ public class Outer {
     <!-- The following tests cover #6901: the rule now follows the provenance of
          array-valued return expressions through local variables, value-producing
          branches, exact local helpers, and generic call inputs connected to the
-         returned type. See the class Javadoc in MethodReturnsInternalArrayRule. -->
+         returned type. See the class Javadoc in ArrayEscapeAnalysis. -->
 
     <test-code>
         <description>#6901 issue reproducer: array escapes through Collections.singletonList(data).get(0)</description>
