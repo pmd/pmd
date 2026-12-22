@@ -14,25 +14,16 @@ import java.util.Iterator;
 import java.util.List;
 
 import net.sourceforge.pmd.PMDVersion;
-import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.FileLocation;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifFileUris;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.ArtifactLocation;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Component;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Exception;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Invocation;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Location;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Message;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.MultiformatMessage;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.PhysicalLocation;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Region;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.ReportingConfiguration;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.ReportingDescriptor;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Result;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Run;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.Tool;
-import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.ToolExecutionNotification;
+import net.sourceforge.pmd.renderers.internal.sarif.SarifLogBuilder;
 import net.sourceforge.pmd.reporting.Report;
 
 import com.google.gson.Gson;
@@ -51,6 +42,7 @@ public class SarifRenderer implements CPDReportRenderer {
 
     static final String RULE_ID = "DuplicatedCode";
     private static final String LEVEL = "warning";
+    private static final String DOCUMENTATION_URL = "https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html";
 
     private final Gson gson = new GsonBuilder()
             .disableHtmlEscaping()
@@ -67,37 +59,27 @@ public class SarifRenderer implements CPDReportRenderer {
 
     @Override
     public void render(CPDReport report, Writer writer) throws IOException {
-        List<Result> results = new ArrayList<>();
+        SarifLogBuilder logBuilder = new SarifLogBuilder(
+            fileId -> SarifFileUris.determineFileUri(fileId, report.getDisplayName(fileId)),
+            getDriverComponent());
+
+        // the rule is always part of the log, even if there are no duplications
+        int ruleIndex = logBuilder.addRule(getRule());
         for (Match match : report.getMatches()) {
-            results.add(toResult(report, match));
+            logBuilder.addResult(toResult(report, match, ruleIndex, logBuilder));
         }
-
-        List<ToolExecutionNotification> notifications = new ArrayList<>();
         for (Report.ProcessingError error : report.getProcessingErrors()) {
-            notifications.add(toNotification(report, error));
+            logBuilder.addRunTimeError(error);
         }
 
-        Invocation invocation = Invocation.builder()
-                .toolExecutionNotifications(notifications)
-                .toolConfigurationNotifications(Collections.emptyList())
-                .executionSuccessful(notifications.isEmpty())
-                .build();
-
-        Run run = Run.builder()
-                .tool(Tool.builder().driver(getDriverComponent()).build())
-                .results(results)
-                .invocations(Collections.singletonList(invocation))
-                .build();
-
-        SarifLog log = SarifLog.builder().runs(Collections.singletonList(run)).build();
-        writer.write(gson.toJson(log));
+        writer.write(gson.toJson(logBuilder.build()));
         writer.write('\n');
         writer.flush();
     }
 
-    private Result toResult(CPDReport report, Match match) {
+    private Result toResult(CPDReport report, Match match, int ruleIndex, SarifLogBuilder logBuilder) {
         Iterator<Mark> marks = match.iterator();
-        Location location = toLocation(report, marks.next(), null);
+        Location location = logBuilder.createLocation(marks.next().getLocation());
 
         StringBuilder text = new StringBuilder();
         text.append("Found a ").append(match.getLineCount()).append(" line (")
@@ -106,10 +88,9 @@ public class SarifRenderer implements CPDReportRenderer {
         List<Location> relatedLocations = new ArrayList<>();
         int id = 1;
         while (marks.hasNext()) {
-            Mark mark = marks.next();
-            relatedLocations.add(toLocation(report, mark, id));
+            FileLocation loc = marks.next().getLocation();
+            relatedLocations.add(logBuilder.createLocation(loc).setId(id));
             text.append(relatedLocations.size() == 1 ? " Duplicated at " : ", ");
-            FileLocation loc = mark.getLocation();
             appendLocationReference(text, report.getDisplayName(loc.getFileId()) + ":" + loc.getStartLine(), id);
             id++;
         }
@@ -119,7 +100,7 @@ public class SarifRenderer implements CPDReportRenderer {
 
         return Result.builder()
                 .ruleId(RULE_ID)
-                .ruleIndex(0)
+                .ruleIndex(ruleIndex)
                 .level(LEVEL)
                 .message(Message.builder().text(text.toString()).build())
                 .locations(Collections.singletonList(location))
@@ -145,63 +126,24 @@ public class SarifRenderer implements CPDReportRenderer {
         }
     }
 
-    private Location toLocation(CPDReport report, Mark mark, Integer id) {
-        FileLocation loc = mark.getLocation();
-        Region region = Region.builder()
-                .startLine(loc.getStartLine())
-                .startColumn(loc.getStartColumn())
-                .endLine(loc.getEndLine())
-                .endColumn(loc.getEndColumn())
-                .build();
-
-        PhysicalLocation physicalLocation = PhysicalLocation.builder()
-                .artifactLocation(toArtifactLocation(report, loc.getFileId()))
-                .region(region)
-                .build();
-
-        return Location.builder()
-                .id(id)
-                .physicalLocation(physicalLocation)
-                .build();
-    }
-
-    private ArtifactLocation toArtifactLocation(CPDReport report, FileId fileId) {
-        return ArtifactLocation.builder()
-                .uri(SarifFileUris.determineFileUri(fileId, report.getDisplayName(fileId)))
-                .build();
-    }
-
-    private ToolExecutionNotification toNotification(CPDReport report, Report.ProcessingError error) {
-        Location location = Location.builder()
-                .physicalLocation(PhysicalLocation.builder()
-                        .artifactLocation(toArtifactLocation(report, error.getFileId()))
-                        .build())
-                .build();
-
-        return ToolExecutionNotification.builder()
-                .locations(Collections.singletonList(location))
-                .message(Message.builder().text(error.getMsg()).build())
-                .exception(Exception.builder().message(error.getDetail()).build())
-                .build();
-    }
-
-    private Component getDriverComponent() {
+    private static ReportingDescriptor getRule() {
         String description = "Duplicated code detected by the Copy/Paste Detector (CPD).";
-        ReportingDescriptor rule = ReportingDescriptor.builder()
+        return ReportingDescriptor.builder()
                 .id(RULE_ID)
                 .name(RULE_ID)
                 .shortDescription(new MultiformatMessage("Duplicated code"))
                 .fullDescription(new MultiformatMessage(description))
                 .help(new MultiformatMessage(description))
-                .helpUri("https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html")
+                .helpUri(DOCUMENTATION_URL)
                 .defaultConfiguration(ReportingConfiguration.builder().level(LEVEL).build())
                 .build();
+    }
 
+    private static Component getDriverComponent() {
         return Component.builder()
                 .name("CPD")
                 .version(PMDVersion.VERSION)
-                .informationUri("https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html")
-                .rules(Collections.singletonList(rule))
+                .informationUri(DOCUMENTATION_URL)
                 .build();
     }
 }
