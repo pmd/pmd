@@ -2166,18 +2166,34 @@ means that in Java 11 and above accessor classes are not generated anymore.</p>
 
 <p><strong>Priority:</strong> Medium (3)</p>
 
-<p>Constructors and methods receiving arrays should clone objects and store the copy.
-This prevents future changes from the user from affecting the original array.</p>
+<p>Storing an array parameter in an instance field lets callers change the object’s state
+through the original array. Store a defensive copy instead. For multidimensional arrays,
+copy the nested arrays too, since <code class="language-plaintext highlighter-rouge">clone()</code> copies only the outer array.</p>
+
+<p>The rule uses a simple data flow analysis to find out whether the original array
+is stored. It follows local variables, branches, and method calls. Helper methods
+in the same file are analyzed if they can’t be overridden. For other methods, the
+rule only considers the generic signature, e.g. it detects that
+<code class="language-plaintext highlighter-rouge">Collections.singletonList(a).get(0)</code> returns the original array. This analysis
+is only an approximation and can cause both false positives and false negatives.</p>
+
+<p>Storing only a row of a multidimensional array or a container holding the array
+is not reported.</p>
+
+<p>Static fields are always ignored. Private methods and constructors are ignored by
+default, see the property <code class="language-plaintext highlighter-rouge">allowPrivate</code>.</p>
 
 <p><strong>This rule is defined by the following Java class:</strong> <a href="https://github.com/pmd/pmd/blob/main/pmd-java/src/main/java/net/sourceforge/pmd/lang/java/rule/bestpractices/ArrayIsStoredDirectlyRule.java">net.sourceforge.pmd.lang.java.rule.bestpractices.ArrayIsStoredDirectlyRule</a></p>
 
 <p><strong>Example(s):</strong></p>
 
 <div class="language-java highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">public</span> <span class="kd">class</span> <span class="nc">Foo</span> <span class="o">{</span>
-    <span class="kd">private</span> <span class="nc">String</span> <span class="o">[]</span> <span class="n">x</span><span class="o">;</span>
-        <span class="kd">public</span> <span class="kt">void</span> <span class="nf">foo</span> <span class="o">(</span><span class="nc">String</span> <span class="o">[]</span> <span class="n">param</span><span class="o">)</span> <span class="o">{</span>
-        <span class="c1">// Don't do this, make a copy of the array at least</span>
-        <span class="k">this</span><span class="o">.</span><span class="na">x</span><span class="o">=</span><span class="n">param</span><span class="o">;</span>
+    <span class="kd">private</span> <span class="nc">String</span><span class="o">[]</span> <span class="n">values</span><span class="o">;</span>
+
+    <span class="kd">public</span> <span class="kt">void</span> <span class="nf">setValues</span><span class="o">(</span><span class="nc">String</span><span class="o">[]</span> <span class="n">input</span><span class="o">)</span> <span class="o">{</span>
+        <span class="k">this</span><span class="o">.</span><span class="na">values</span> <span class="o">=</span> <span class="n">input</span><span class="o">;</span> <span class="c1">// violation</span>
+        <span class="k">this</span><span class="o">.</span><span class="na">values</span> <span class="o">=</span> <span class="n">java</span><span class="o">.</span><span class="na">util</span><span class="o">.</span><span class="na">List</span><span class="o">.</span><span class="na">of</span><span class="o">(</span><span class="n">input</span><span class="o">,</span> <span class="n">input</span><span class="o">).</span><span class="na">get</span><span class="o">(</span><span class="mi">0</span><span class="o">);</span> <span class="c1">// violation</span>
+        <span class="k">this</span><span class="o">.</span><span class="na">values</span> <span class="o">=</span> <span class="n">input</span><span class="o">.</span><span class="na">clone</span><span class="o">();</span> <span class="c1">// safe</span>
     <span class="o">}</span>
 <span class="o">}</span>
 </code></pre></div></div>
@@ -3917,6 +3933,11 @@ the same as interfaces can be configured with the property <code class="language
 
 <p>Exposing internal arrays to the caller violates object encapsulation since elements can be
 removed or replaced outside of the object that owns it. It is safer to return a copy of the array.</p>
+
+<p>The rule follows local variables, branches, generic calls, and helper methods with
+a known implementation in the same class. A shallow copy of a multidimensional array
+still exposes the nested arrays. The analysis does not distinguish individual indexes
+or track mutations of containers.</p>
 
 <p>Private methods are not reported, since an array returned from a private
 method does not leave the object that owns it.</p>
@@ -5770,7 +5791,7 @@ a block <code class="language-plaintext highlighter-rouge">{}</code> is sufficie
         <div class="col-lg-12 footer">
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
-             Site last generated: Dec 21, 2026 <br />
+             Site last generated: Dec 22, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

@@ -1536,7 +1536,7 @@ let pmd_doc_search_index = [
   "tags": "",
   "keywords": "Array Is Stored Directly",
   "url": "pmd_rules_java_bestpractices.html#arrayisstoreddirectly",
-  "summary": "Constructors and methods receiving arrays should clone objects and store the copy. This prevents future..."
+  "summary": "Storing an array parameter in an instance field lets callers change the object's state through..."
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/bestpractices.md",
