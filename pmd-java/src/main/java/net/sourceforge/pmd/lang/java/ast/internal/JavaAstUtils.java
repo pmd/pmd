@@ -590,8 +590,9 @@ public final class JavaAstUtils {
     }
 
     /**
-     * Returns true for an instance field accessed without a qualifier or
-     * through unqualified `this` or `super`. Includes inherited fields.
+     * Returns true for an access to an instance field (declared or inherited)
+     * written as {@code x}, {@code this.x} or {@code super.x}, but not
+     * {@code Outer.this.x} or {@code Outer.super.x}.
      */
     public static boolean isRefToFieldOfThisInstance(ASTExpression usage) {
         if (!(usage instanceof ASTNamedReferenceExpr)) {
