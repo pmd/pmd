@@ -2254,6 +2254,7 @@ to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
   <li>kotlin
     <ul>
       <li><a href="https://github.com/pmd/pmd/pull/7345">#7345</a>: [kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration</li>
+      <li><a href="https://github.com/pmd/pmd/pull/7538">#7538</a>: [kotlin] Update kotlin-type-mapper to 0.9.0</li>
     </ul>
   </li>
   <li>test
@@ -2333,6 +2334,14 @@ custom rulesets. If a resource isn’t found under its given name, PMD also look
 <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/rule/RuleSetLoader.html#"><code>RuleSetLoader</code></a>, or if you reference the files by their source location on GitHub
 (<code class="language-plaintext highlighter-rouge">.../src/main/resources/category/...</code>).</p>
       </li>
+    </ul>
+  </li>
+  <li>kotlin
+    <ul>
+      <li>pmd-kotlin no longer depends on <code class="language-plaintext highlighter-rouge">kotlin-compiler-embeddable</code>. The Kotlin compiler is now embedded in
+kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
+integrated into tools that ship their own Kotlin compiler, such as IDE plugins, and makes the binary
+distribution about 18 MB smaller.</li>
     </ul>
   </li>
 </ul>
