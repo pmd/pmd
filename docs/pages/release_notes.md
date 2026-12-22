@@ -93,6 +93,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 
 ### 🐛️ Fixed Issues
 * core
+    * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
 * cli
@@ -104,10 +105,14 @@ that expects no violations passed. If tests of your own rules now fail, see the 
 * apex-design
     * [#6261](https://github.com/pmd/pmd/issues/6261): \[apex] AvoidBooleanMethodParameters: False positive on getter and setter
 * apex-security
+    * [#4019](https://github.com/pmd/pmd/issues/4019): \[apex] ApexCRUDViolation: False negative inside of DML inside property getter/setter
+    * [#5463](https://github.com/pmd/pmd/issues/5463): \[apex] ApexCRUDViolation: False negative for SOQL inside property getter/setter
     * [#5511](https://github.com/pmd/pmd/issues/5511): \[apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation
     * [#5633](https://github.com/pmd/pmd/issues/5633): \[apex] ApexCRUDViolation: False positive due to SObject name case sensitive check
     * [#5734](https://github.com/pmd/pmd/issues/5734): \[apex] ApexSOQLInjection: Violation range should cover the whole method call
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
+* go
+    * [#6235](https://github.com/pmd/pmd/issues/6235): \[go] Go tokenizer doesn't recognize tilde syntax for specifying underlying types
 * java
     * [#4436](https://github.com/pmd/pmd/issues/4436): \[java] \[7.0-rc1] Processing errors: Disambiguation pass should resolve everything except qualified ctor calls
     * [#5794](https://github.com/pmd/pmd/issues/5794): \[java] Error parsing Java class with 7.14.0 (Disambiguation pass...)
@@ -128,6 +133,7 @@ that expects no violations passed. If tests of your own rules now fail, see the 
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
+    * [#7341](https://github.com/pmd/pmd/issues/7341): \[java] ArrayIsStoredDirectly: False negative when arrays stored through a generic accessor
 * java-codestyle
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
