@@ -151,4 +151,53 @@ public class Singleton {
 }
 ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] SingletonClassReturningNewInstance behaving differently from documentation #5879</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+class Singleton {
+    private static Singleton instance = null;
+
+    private Singleton() {}
+
+    public static Singleton getInstance() {
+        synchronized (Singleton.class) {
+            instance = new Singleton();
+            return instance;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5879 new instance assigned to the field only when there is none yet</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Singleton {
+    private static Singleton instance;
+    private static volatile Singleton other;
+
+    private Singleton() {}
+
+    public static Singleton getInstance() {
+        if (instance == null)
+            instance = new Singleton();
+        return instance;
+    }
+
+    public static Singleton getInstance(boolean unused) {
+        if (other == null) {
+            synchronized (Singleton.class) {
+                if (other == null) {
+                    other = new Singleton();
+                }
+            }
+        }
+        return other;
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
