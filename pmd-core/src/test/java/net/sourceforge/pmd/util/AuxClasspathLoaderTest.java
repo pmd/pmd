@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemErr;
@@ -317,6 +318,19 @@ class AuxClasspathLoaderTest {
             }
             assertTrue(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is deprecated since Java 9");
         }
+    }
+
+    @Test
+    void closeShouldCloseCtSym() throws IOException {
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+
+        InputStream stream;
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, classPath)) {
+            stream = loader.findResource("java/lang/Object.class");
+            assertNotNull(stream);
+        }
+        // closing a zip file closes all input streams that were opened from it
+        assertThrows(IOException.class, stream::read, "ct.sym is still open");
     }
 
     @Test

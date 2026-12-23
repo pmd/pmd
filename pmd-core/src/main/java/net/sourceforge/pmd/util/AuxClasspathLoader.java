@@ -835,8 +835,12 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         synchronized (this) {
+            List<ZipFile> toBeClosed = new ArrayList<>(zipFiles.values());
+            if (ctSymZip != null) {
+                toBeClosed.add(ctSymZip);
+            }
             try {
-                IOUtil.ensureClosed(new ArrayList<>(zipFiles.values()), null);
+                IOUtil.ensureClosed(toBeClosed, null);
             } catch (Exception e) {
                 throw new IOException(e);
             }
