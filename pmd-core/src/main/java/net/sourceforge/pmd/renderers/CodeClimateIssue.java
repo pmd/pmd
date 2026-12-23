@@ -65,6 +65,10 @@ public class CodeClimateIssue {
     public static class Content {
         public String body;
 
+        Content() {
+            // The renderer supplies formatted Markdown with line breaks.
+        }
+
         /**
          * Strip out all newlines from the body
          *
