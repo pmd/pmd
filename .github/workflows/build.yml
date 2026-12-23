@@ -165,6 +165,8 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - name: Export JAVA_HOME_<version> without architecture
+        # only under linux all these java versions are installed, see above
+        if: ${{ runner.os == 'Linux' }}
         shell: bash
         run: |
           for v in 8 11 17 21 25; do
