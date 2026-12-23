@@ -120,6 +120,12 @@ class KotlinAnnotationSuppressorTest {
     }
 
     @Test
+    void doNotSuppressBlankValue() {
+        assertReported("//FunctionDeclaration",
+                "@Suppress(\"\")\nfun f() {}");
+    }
+
+    @Test
     void doNotSuppressWithoutAnnotation() {
         assertReported("//FunctionDeclaration", "fun f() {}");
     }
