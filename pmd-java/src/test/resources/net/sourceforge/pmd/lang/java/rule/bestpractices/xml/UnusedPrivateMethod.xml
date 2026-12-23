@@ -3051,4 +3051,24 @@ class OuterTest {
 }
         ]]></code>
     </test-code>
+    <test-code>
+        <description>#7579 UnusedPrivateMethod false positive for Outer::method used in a nested class with unresolved types</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import missing.Box;
+import missing.Node;
+
+final class Outer {
+    private static int size(Node n) {
+        return 1;
+    }
+
+    static final class Nested {
+        Object sizes(Box box) {
+            return box.map(Outer::size);
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
