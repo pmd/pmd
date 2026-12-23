@@ -226,7 +226,8 @@ public class Foo {
 
     <test-code>
         <description>#1199 PMD CheckResultSet gives false positive in a do/while loop</description>
-        <expected-problems>0</expected-problems>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>17</expected-linenumbers>
         <code><![CDATA[
 import java.sql.ResultSet;
 import java.util.*;
@@ -689,7 +690,7 @@ public class ResultSetTesting {
     </test-code>
 
     <test-code>
-        <description>#5031: navigation cached before a while with an extra condition is not reported</description>
+        <description>Navigation cached before a while with an extra condition is not reported</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import java.sql.ResultSet;
@@ -707,4 +708,74 @@ public class ResultSetTesting {
         ]]></code>
     </test-code>
 
+    <test-code>
+        <description>#5031: navigation result in a do-while condition is checked</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+public class ResultSetTesting {
+    public void foo(ResultSet resultSet) throws SQLException {
+        do {
+            resultSet.getString(1);
+        } while (resultSet.next());
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5209: navigation result passed as a method argument is checked</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.sql.*;
+
+public class ResultSetTesting {
+    public void foo(ResultSet rs) throws SQLException {
+        checkState(rs.next(), "expecting single row");
+        checkState(!rs.next(), "expecting single row");
+    }
+
+    private static void checkState(boolean condition, String message) {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Navigation calls in for initializers and updates are reported</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,8</expected-linenumbers>
+        <code><![CDATA[
+import java.sql.*;
+
+public class ResultSetTesting {
+    public void foo(ResultSet rs) throws SQLException {
+        for (rs.next(); ; ) {
+            break;
+        }
+        for (; ; rs.next()) {
+            break;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Navigation result in a void expression lambda is reported</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+import java.sql.ResultSet;
+import java.util.function.Consumer;
+
+public class ResultSetTesting {
+    public void foo(ResultSet rs) {
+        Consumer<ResultSet> action = resultSet -> resultSet.next();
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
