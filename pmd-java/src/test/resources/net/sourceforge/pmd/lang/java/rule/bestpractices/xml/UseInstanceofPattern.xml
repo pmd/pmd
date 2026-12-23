@@ -71,7 +71,7 @@
     </test-code>
 
     <test-code>
-        <description>positive guard in logical and chain</description>
+        <description>negated guard in logical and negated chain</description>
         <expected-problems>1</expected-problems>
         <code><![CDATA[
             class Foo {
@@ -98,6 +98,18 @@
                 }
                 void bar(Foo f) {}
             }
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>check in chain after the cast</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+   boolean check(Oject obj) {
+       return ((Foo) obj).toString() != null && obj instanceof Foo;
+   }
+}
         ]]></code>
     </test-code>
 

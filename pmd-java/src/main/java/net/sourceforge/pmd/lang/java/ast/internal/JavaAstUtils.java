@@ -897,34 +897,6 @@ public final class JavaAstUtils {
     }
 
 
-    public static OptionalBool checksPresent(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck) {
-        return checksPresent(condition, leafCheck, false);
-    }
-
-
-    public static OptionalBool checksPresent(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck, boolean negated) {
-        if (condition instanceof ASTInfixExpression) {
-            ASTInfixExpression expression = (ASTInfixExpression) condition;
-            if (expression.getOperator() == BinaryOp.CONDITIONAL_AND) {
-                return OptionalBool.max(checksPresent(expression.getLeftOperand(), leafCheck, negated),
-                        checksPresent(expression.getRightOperand(), leafCheck, negated));
-            } else if (expression.getOperator() == BinaryOp.CONDITIONAL_OR) {
-                return OptionalBool.min(checksPresent(expression.getLeftOperand(), leafCheck, negated),
-                        checksPresent(expression.getRightOperand(), leafCheck, negated));
-            } else {
-                return leafCheck.apply(condition, negated);
-            }
-        } else if (condition instanceof ASTUnaryExpression) {
-            ASTUnaryExpression expression = (ASTUnaryExpression) condition;
-            if (expression.getOperator() == UnaryOp.NEGATION) {
-                return checksPresent(expression.getOperand(), leafCheck, !negated).complement();
-            }
-        } else {
-            return leafCheck.apply(condition, negated);
-        }
-        return OptionalBool.UNKNOWN;
-    }
-
     /**
      * Return true if this switch is total with respect to the scrutinee
      * type. This means, one of the branches will always be taken, and the
@@ -959,6 +931,33 @@ public final class JavaAstUtils {
             return varId != null && JavaAstUtils.isEffectivelyFinal(varId);
         }
         return false;
+    }
+
+    public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck) {
+        return evaluateGuard(condition, leafCheck, true);
+    }
+
+    public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck, boolean positive) {
+        if (condition instanceof ASTInfixExpression) {
+            ASTInfixExpression expression = (ASTInfixExpression) condition;
+            if (expression.getOperator() == BinaryOp.CONDITIONAL_AND) {
+                return OptionalBool.max(evaluateGuard(expression.getLeftOperand(), leafCheck, positive),
+                        evaluateGuard(expression.getRightOperand(), leafCheck, positive));
+            } else if (expression.getOperator() == BinaryOp.CONDITIONAL_OR) {
+                return OptionalBool.min(evaluateGuard(expression.getLeftOperand(), leafCheck, positive),
+                        evaluateGuard(expression.getRightOperand(), leafCheck, positive));
+            } else {
+                return leafCheck.apply(condition, positive);
+            }
+        } else if (condition instanceof ASTUnaryExpression) {
+            ASTUnaryExpression expression = (ASTUnaryExpression) condition;
+            if (expression.getOperator() == UnaryOp.NEGATION) {
+                return evaluateGuard(expression.getOperand(), leafCheck, !positive).complement();
+            }
+        } else {
+            return leafCheck.apply(condition, positive);
+        }
+        return OptionalBool.UNKNOWN;
     }
 
 }

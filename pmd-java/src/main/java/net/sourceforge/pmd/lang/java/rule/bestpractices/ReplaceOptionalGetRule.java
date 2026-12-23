@@ -4,8 +4,6 @@
 
 package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
-import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.checksPresent;
-
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
@@ -63,7 +61,7 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == ifStatement.getCondition()) {
                 continue;
             }
-            OptionalBool condition = checksPresent(ifStatement.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+            OptionalBool condition = JavaAstUtils.evaluateGuard(ifStatement.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
                 return condition == OptionalBool.definitely(intermediate == ifStatement.getThenBranch());
             }
@@ -74,15 +72,15 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == conditionalExpression.getCondition()) {
                 continue;
             }
-            OptionalBool condition = checksPresent(conditionalExpression.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+            OptionalBool condition = JavaAstUtils.evaluateGuard(conditionalExpression.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
                 return condition == OptionalBool.definitely(intermediate == conditionalExpression.getThenBranch());
             }
         }
         for (ASTInfixExpression infixExpression : getCall.ancestors(ASTInfixExpression.class)) {
             if (BinaryOp.CONDITIONAL_OPS.contains(infixExpression.getOperator())
-                    && infixExpression.getRightOperand().descendantsOrSelf().any(d -> d == getCall)) {
-                OptionalBool condition = checksPresent(infixExpression.getLeftOperand(), (c, negated) -> checkMethodCall(c, getQualifier));
+                    && getCall.ancestorsOrSelf().any(ancestor -> ancestor == infixExpression.getRightOperand())) {
+                OptionalBool condition = JavaAstUtils.evaluateGuard(infixExpression.getLeftOperand(), (c, negated) -> checkMethodCall(c, getQualifier));
                 // a.isPresent() && a.get().foo() and !a.isPresent() || a.get().foo() are both safe
                 if (condition.isKnown()) {
                     return condition == OptionalBool.definitely(infixExpression.getOperator() == BinaryOp.CONDITIONAL_AND);

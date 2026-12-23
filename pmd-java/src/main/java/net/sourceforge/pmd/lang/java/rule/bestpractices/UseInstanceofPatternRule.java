@@ -233,6 +233,9 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             if (crossesFindBoundary(cast, chain)) {
                 break;
             }
+            if (isDescendant(chain.getLeftOperand(), cast)) {
+                continue;
+            }
             boolean positive = chain.getOperator() == CONDITIONAL_AND;
             GuardInfo guardInfo = findMatchingGuard(chain, positive, cast, castType);
             if (guardInfo != null) {
@@ -249,16 +252,16 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             JTypeMirror castType
     ) {
         AtomicReference<String> reference = new AtomicReference<>();
-        OptionalBool result = JavaAstUtils.checksPresent(condition, (leaf, negated) -> {
+        OptionalBool result = JavaAstUtils.evaluateGuard(condition, (leaf, positiveLeaf) -> {
             ASTInfixExpression guard = extractInstanceofCondition(leaf, cast.getOperand(), castType);
             if (guard != null) {
-                if (!negated && reference.get() == null) {
+                if (positiveLeaf && reference.get() == null) {
                     reference.set(getVariableName(guard));
                 }
                 return OptionalBool.YES;
             }
             return OptionalBool.UNKNOWN;
-        }, !positive);
+        }, positive);
         return result == OptionalBool.definitely(positive) ? new GuardInfo(reference.get()) : null;
     }
 

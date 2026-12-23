@@ -137,6 +137,21 @@ class Foo {
         ]]></code>
     </test-code>
 
+
+    <test-code>
+        <description>check in chain after get()</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+   boolean check(Optional<String> optional) {
+       return optional.get().toString() != null && optional.isPresent();
+   }
+}
+        ]]></code>
+    </test-code>
+
     <test-code>
         <description>reports get not guarded by isPresent</description>
         <expected-problems>2</expected-problems>
