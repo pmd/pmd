@@ -341,4 +341,66 @@ public class Foo2 {
         ]]>
         </code>
     </test-code>
+    <test-code>
+        <description>[java] UnsynchronizedStaticFormatter - false positive with Lombok @Synchronized #4034</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>16,21</expected-linenumbers>
+        <code><![CDATA[
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import lombok.Synchronized;
+
+public class Foo {
+    private static final SimpleDateFormat sdf = new SimpleDateFormat();
+    private final Object lock = new Object();
+
+    @Synchronized("sdf")
+    void foo(Date d) {
+        sdf.format(d);
+    }
+
+    @Synchronized("lock")
+    void bar(Date d) {
+        sdf.format(d); // locks on another object
+    }
+
+    @Synchronized
+    void baz(Date d) {
+        sdf.format(d); // locks on a per-instance object
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4034 Lombok @Synchronized and @Locked on static methods with allowMethodLevelSynchronization</description>
+        <rule-property name="allowMethodLevelSynchronization">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>21</expected-linenumbers>
+        <code><![CDATA[
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import lombok.Locked;
+import lombok.Synchronized;
+
+public class Foo {
+    private static final SimpleDateFormat sdf = new SimpleDateFormat();
+
+    @Synchronized
+    static void foo(Date d) {
+        sdf.format(d);
+    }
+
+    @Locked
+    static void bar(Date d) {
+        sdf.format(d);
+    }
+
+    @Synchronized
+    void baz(Date d) {
+        sdf.format(d);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

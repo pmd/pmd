@@ -8,6 +8,7 @@ import java.text.Format;
 import java.util.Arrays;
 import java.util.List;
 
+import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTClassType;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
@@ -15,6 +16,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTStringLiteral;
 import net.sourceforge.pmd.lang.java.ast.ASTSynchronizedStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTType;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
@@ -96,12 +98,19 @@ public class UnsynchronizedStaticFormatterRule extends AbstractJavaRulechainRule
                 }
             }
 
+            ASTMethodDeclaration method = ref.ancestors(ASTMethodDeclaration.class).first();
+
+            // lombok's @Synchronized("name") is a synchronized block on that field
+            if (method != null && isLombokSynchronizedOn(method, var.getName())) {
+                continue;
+            }
+
             // method level synch enabled and used?
-            if (getProperty(ALLOW_METHOD_LEVEL_SYNC)) {
-                ASTMethodDeclaration method = ref.ancestors(ASTMethodDeclaration.class).first();
-                if (method != null && method.hasModifiers(JModifier.SYNCHRONIZED, JModifier.STATIC)) {
-                    continue;
-                }
+            if (getProperty(ALLOW_METHOD_LEVEL_SYNC) && method != null && method.hasModifiers(JModifier.STATIC)
+                && (method.hasModifiers(JModifier.SYNCHRONIZED)
+                    || method.isAnnotationPresent("lombok.Synchronized")
+                    || method.isAnnotationPresent("lombok.Locked"))) {
+                continue;
             }
 
             boolean hasStaticInit = ref.ancestors(ASTInitializer.class).any(ASTInitializer::isStatic);
@@ -112,5 +121,13 @@ public class UnsynchronizedStaticFormatterRule extends AbstractJavaRulechainRule
             ctx.addViolation(ref);
         }
         return null;
+    }
+
+    private static boolean isLombokSynchronizedOn(ASTMethodDeclaration method, String fieldName) {
+        ASTAnnotation synchronizedAnnot = method.getAnnotation("lombok.Synchronized");
+        return synchronizedAnnot != null
+            && synchronizedAnnot.getFlatValue("value")
+                                .filterIs(ASTStringLiteral.class)
+                                .any(it -> fieldName.equals(it.getConstValue()));
     }
 }
