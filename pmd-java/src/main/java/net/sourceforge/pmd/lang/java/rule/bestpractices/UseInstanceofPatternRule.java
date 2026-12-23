@@ -240,8 +240,7 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             }
 
             BinaryOp op = chain.getOperator();
-            List<ASTExpression> leaves = new ArrayList<>();
-            collectLeaves(chain, op, leaves);
+            List<ASTExpression> leaves = JavaAstUtils.flattenOperands(chain, op);
 
             int castIndex = indexOfContaining(leaves, cast);
             for (int i = 0; i < castIndex; i++) {
@@ -275,8 +274,7 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
 
     private static List<GuardInfo> guardsFromCondition(ASTExpression condition, boolean thenBranch) {
         BinaryOp op = thenBranch ? CONDITIONAL_AND : CONDITIONAL_OR;
-        List<ASTExpression> leaves = new ArrayList<>();
-        collectLeaves(condition, op, leaves);
+        List<ASTExpression> leaves = JavaAstUtils.flattenOperands(condition, op);
 
         List<GuardInfo> result = new ArrayList<>();
         for (ASTExpression leaf : leaves) {
@@ -388,16 +386,6 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             }
         }
         throw new IllegalArgumentException(ancestor + " is not an ancestor of " + node);
-    }
-
-    private static void collectLeaves(ASTExpression expr, BinaryOp op, List<ASTExpression> leaves) {
-        if (JavaAstUtils.isInfixExprWithOperator(expr, op)) {
-            ASTInfixExpression infix = (ASTInfixExpression) expr;
-            collectLeaves(infix.getLeftOperand(), op, leaves);
-            collectLeaves(infix.getRightOperand(), op, leaves);
-            return;
-        }
-        leaves.add(expr);
     }
 
     private static final class GuardInfo {
