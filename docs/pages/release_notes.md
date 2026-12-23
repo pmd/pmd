@@ -163,6 +163,7 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
     * [#7309](https://github.com/pmd/pmd/issues/7309): \[java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked
 * java-performance
     * [#3775](https://github.com/pmd/pmd/issues/3775): \[java] ConsecutiveAppendsShouldReuse: False negative when .append is wrapped by brace
+    * [#3832](https://github.com/pmd/pmd/issues/3832): \[java] AvoidInstantiatingObjectsInLoops: Instantiation and then Loop Exit
     * [#7271](https://github.com/pmd/pmd/issues/7271): \[java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda
     * [#7276](https://github.com/pmd/pmd/issues/7276): \[java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block
 * java-security
