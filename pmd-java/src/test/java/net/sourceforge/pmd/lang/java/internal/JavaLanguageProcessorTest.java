@@ -72,7 +72,7 @@ class JavaLanguageProcessorTest {
                 assertNotNull(processor.getTypeSystem());
             }
         });
-        assertThat(log, containsString("Adding current platform"));
+        assertThat(log, containsString("Please add the correct jrt-fs.jar explicitly to the auxClasspath"));
     }
 
     @Test
@@ -104,7 +104,7 @@ class JavaLanguageProcessorTest {
     void classpathListWithoutJrtFs() throws Exception {
         String auxClasspath = writeClasspathFile("classpath-without-jrtfs.txt", false);
         String log = tapSystemErr(() -> assertPlatformClassesFound(auxClasspath));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     @Test
@@ -157,7 +157,7 @@ class JavaLanguageProcessorTest {
     void auxClasspathWithoutJrtFs() throws Exception {
         String auxClasspath = createRawClasspath(false);
         String log = tapSystemErr(() -> assertPlatformClassesFound(auxClasspath));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     /**
@@ -168,7 +168,7 @@ class JavaLanguageProcessorTest {
     @Test
     void emptyClasspathWithoutJrtFs() throws Exception {
         String log = tapSystemErr(() -> assertPlatformClassesFound(""));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     /**
@@ -320,6 +320,7 @@ class JavaLanguageProcessorTest {
     private void assertPlatformClassesFound(String auxClasspath) throws Exception {
         LanguagePropertyBundle properties = JavaLanguageModule.getInstance().newPropertyBundle();
         properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, auxClasspath);
+        properties.setLanguageVersion("21");
         try (JavaLanguageProcessor processor = new JavaLanguageProcessor((JavaLanguageProperties) properties)) {
             JClassSymbol classSymbol = processor.getTypeSystem().getClassSymbol("java.lang.Object");
             assertNotNull(classSymbol);

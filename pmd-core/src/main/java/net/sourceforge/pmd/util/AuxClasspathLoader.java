@@ -71,7 +71,7 @@ import net.sourceforge.pmd.util.log.internal.LogUtil;
  * Java 8 code, as long as JDK 25 supports cross-version compilation for Java 8
  * using {@code --release} flag. This is only supported with JDK 11+.</p>
  *
- * <p>To create a new instance, use {@link #create(String)}. Because verifying the classpath and
+ * <p>To create a new instance, use {@link #create(int, String)}. Because verifying the classpath and
  * opening the platform classloader via the jrt-fs filesystem is expensive, it supports a simple
  * caching mechanism. See {@link #enableReuse(int)} and {@link #disableReuse()}.</p>
  *
@@ -163,8 +163,8 @@ public class AuxClasspathLoader implements AutoCloseable {
     // The resulting map is not modifiable and doesn't need extra synchronization.
     private Map<String, ZipFile> moduleNameToZipFile;
 
-    AuxClasspathLoader(String rawAuxClasspath) {
-        this(0, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+    AuxClasspathLoader(int majorJavaVersion, String rawAuxClasspath) {
+        this(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
     AuxClasspathLoader(int majorJavaVersion, String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {

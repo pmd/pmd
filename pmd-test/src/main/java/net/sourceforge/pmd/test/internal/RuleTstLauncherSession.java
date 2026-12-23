@@ -32,7 +32,7 @@ public class RuleTstLauncherSession implements LauncherSessionListener {
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#emptyClasspathWithoutJrtFs
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#expectWarningForCorruptJar
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#closeShouldCloseClassFilesFromAuxClasspathThatWereNeverParsed
-        AuxClasspathLoader.enableReuse(5);
+        AuxClasspathLoader.enableReuse(50);
     }
 
     @Override

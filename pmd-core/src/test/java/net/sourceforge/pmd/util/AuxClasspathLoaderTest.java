@@ -60,7 +60,7 @@ class AuxClasspathLoaderTest {
         Path lib1 = createLib1();
         Path lib2 = createLib2();
 
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(lib1 + File.pathSeparator + lib2)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, lib1 + File.pathSeparator + lib2)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
             assertResource(classpathLoader, "my/package/Other.class", "my.package.Other in lib2.jar");
@@ -74,7 +74,7 @@ class AuxClasspathLoaderTest {
         Path lib1 = createLib1();
 
         // first directory "classes", then lib1
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(classesDir + File.pathSeparator + lib1)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, classesDir + File.pathSeparator + lib1)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in classes");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -82,7 +82,7 @@ class AuxClasspathLoaderTest {
         }
 
         // the other way round: lib1 first, then directory "classes"
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(lib1 + File.pathSeparator + classesDir)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, lib1 + File.pathSeparator + classesDir)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -97,7 +97,7 @@ class AuxClasspathLoaderTest {
         Files.write(nativeLib, "not a zip archive".getBytes(StandardCharsets.UTF_8));
 
         String log = tapSystemErr(() -> {
-            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(
+            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0,
                     nativeLib + File.pathSeparator + lib1)) {
                 assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
                 assertNull(classpathLoader.findResource("does/not/exist.class"));
@@ -114,7 +114,7 @@ class AuxClasspathLoaderTest {
         Files.write(corruptLib2, "PK\003\004 Corrupt ZIP".getBytes(StandardCharsets.US_ASCII));
 
         String log = tapSystemErr(() -> {
-            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(
+            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0,
                     corruptLib2 + File.pathSeparator + lib1)) {
                 assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
                 assertNull(classpathLoader.findResource("does/not/exist.class"));
@@ -139,7 +139,7 @@ class AuxClasspathLoaderTest {
                 classesDir.toString()
         ));
 
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(classPathList.toUri().toString())) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, classPathList.toUri().toString())) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -156,7 +156,7 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
         String classPath = jrtfsPath.toString();
 
-        try (AuxClasspathLoader loader = new AuxClasspathLoader(classPath)) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, classPath)) {
             assertEquals(javaHome.toString(), loader.getJavaHome());
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -174,7 +174,7 @@ class AuxClasspathLoaderTest {
 
     @Test
     void findModuleInfoFromJar() throws IOException {
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(toRawClasspath(getRuntimeClasspath()))) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, toRawClasspath(getRuntimeClasspath()))) {
             // search for module org.junit.platform.suite.api, which should be on the test-classpath in pmd-core...
             // inside a jar
             String junitPlatformSuiteApiModule = "org.junit.platform.suite.api/module-info.class";
@@ -195,7 +195,7 @@ class AuxClasspathLoaderTest {
 
     @Test
     void findJavaBaseModule() throws IOException {
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(AuxClasspathUtil.getPlatformClasspath().toString())) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, AuxClasspathUtil.getPlatformClasspath().toString())) {
             try (InputStream resource = loader.findResource("java.base/module-info.class")) {
                 assertNotNull(resource);
                 byte[] fromAuxClasspathLoader = readBytes(resource);
@@ -244,7 +244,7 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
         String classPath = jrtfsPath.toString();
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(classPath)) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(javaVersion, classPath)) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -270,7 +270,7 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.exists(ctSym), "Couldn't find ct.sym at " + ctSym);
         int javaVersion = Integer.parseInt(System.getProperty("java.vm.specification.version"));
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(8, jrtfsPath.toString())) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, jrtfsPath.toString())) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -300,7 +300,7 @@ class AuxClasspathLoaderTest {
             assertFalse(deprecatedFound.get(), "Deprecated annotation found (should not be there for Java 8)");
         }
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(9, jrtfsPath.toString())) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(9, jrtfsPath.toString())) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
