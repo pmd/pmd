@@ -45,4 +45,66 @@ class Foo {        // perfect, both methods provided
         </example>
     </rule>
 
+    <rule name="ReplaceJavaUtilDate"
+          language="kotlin"
+          since="7.31.0"
+          message="Usage of java.util.Date should be replaced with classes from java.time"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_kotlin_errorprone.html#replacejavautildate">
+        <description>
+The legacy `java.util.Date` class is mutable, not thread-safe, and has a confusing API. Many of its methods
+are deprecated, it doesn't handle timezones properly, and it represents both date and time even when only
+one is needed. The constructor parameters are particularly error-prone: year is "years since 1900" and
+month is 0-based (January = 0). The modern java.time API (introduced in Java 8) provides better type safety,
+immutability, and clearer semantics.
+Use `LocalDate` (date only), `LocalTime` (time only), `LocalDateTime` (date and time), `Instant` (timestamp),
+or `ZonedDateTime` (date-time with timezone) from `java.time` package instead.
+
+Note: This includes subtypes such as `java.sql.Date`, `java.sql.Time` and `java.sql.Timestamp`.
+
+Like the Java rule, this rule reports declarations with an explicit type (properties, function parameters,
+constructor parameters) and constructor calls. Types that are only inferred, return types, type arguments
+and `is` checks are not reported. A primary constructor parameter without `val` or `var` is not reported
+yet, as its type is not available.
+
+This rule needs type information, so the `auxClasspath` has to be configured.
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value><![CDATA[
+(
+    //PropertyDeclaration[VariableDeclaration/Type]
+    | //ClassParameter
+    | //FunctionValueParameter
+)[pmd-kotlin:typeIs('java.util.Date')]
+|
+//PostfixUnaryExpression[pmd-kotlin:matchesSig('java.util.Date#<init>(*)')]
+                ]]></value>
+            </property>
+        </properties>
+        <example>
+<![CDATA[
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Date
+
+class Foo {
+    fun problematic() {
+        // Problematic - using the legacy Date API
+        val now: Date = Date()
+        val epoch = Date(0L)
+    }
+
+    fun preferred() {
+        // Preferred - using the modern java.time API
+        val now = Instant.now() // for timestamps
+        val today = LocalDate.now() // for a date only
+        val tomorrow = today.plusDays(1) // immutable operations are safer
+    }
+}
+]]>
+        </example>
+    </rule>
+
 </ruleset>

@@ -6,7 +6,7 @@ package net.sourceforge.pmd.lang.kotlin.types.internal;
 
 import java.util.List;
 
-import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinNode;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameter;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameters;
 import net.sourceforge.pmd.lang.kotlin.types.InternalApiBridge;
@@ -29,10 +29,10 @@ final class FunctionParameterAnnotator {
 
     /**
      * Sets type data on each {@code KtFunctionValueParameter} child of the given
-     * function declaration, matching by position against the {@code parameters}
+     * function or secondary constructor, matching by position against the {@code parameters}
      * list from the kotlin-type-mapper {@link nl.stokpop.typemapper.model.DeclarationAst}.
      */
-    static void setFunctionParameterTypes(KtFunctionDeclaration funcNode, List<ParameterAst> parameters) {
+    static void setFunctionParameterTypes(KotlinNode funcNode, List<ParameterAst> parameters) {
         List<KtFunctionValueParameter> functionValueParameters = funcNode.children(KtFunctionValueParameters.class)
                 .take(1).children(KtFunctionValueParameter.class).toList();
         if (functionValueParameters.size() != parameters.size()) {
