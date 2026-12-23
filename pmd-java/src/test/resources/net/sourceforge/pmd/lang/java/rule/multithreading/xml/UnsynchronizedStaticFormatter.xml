@@ -5,6 +5,83 @@
     xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
 
     <test-code>
+        <description>#3163 A formatter accessible from another class may be used without synchronization</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.text.SimpleDateFormat;
+
+class Constants {
+    static final SimpleDateFormat FORMAT = new SimpleDateFormat();
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3163 Report an exposed formatter once at its declaration even with local calls</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+import java.text.DateFormat;
+
+class Dates {
+    public static final DateFormat FORMAT = DateFormat.getInstance();
+
+    static void print(java.util.Date date) {
+        FORMAT.format(date);
+        FORMAT.format(date);
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3163 Implicitly public static fields in interfaces</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+interface Formats {
+    java.text.NumberFormat FORMAT = java.text.NumberFormat.getInstance();
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3163 Private static and non-static formatters are not exposed static fields</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Formats {
+    private static final java.text.NumberFormat PRIVATE = java.text.NumberFormat.getInstance();
+    public final java.text.NumberFormat instance = java.text.NumberFormat.getInstance();
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3163 Synchronizing local calls does not protect callers in other classes</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class Formats {
+    protected static final java.text.NumberFormat FORMAT = java.text.NumberFormat.getInstance();
+
+    static String format(int value) {
+        synchronized (FORMAT) {
+            return FORMAT.format(value);
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#3163 Report each exposed formatter but not array declarators</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>2,4</expected-linenumbers>
+        <code><![CDATA[
+class Formats {
+    static java.text.NumberFormat first,
+        array[],
+        second;
+}
+        ]]></code>
+    </test-code>
+    <test-code>
         <description>Format called from non-synchronized block</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>6</expected-linenumbers>

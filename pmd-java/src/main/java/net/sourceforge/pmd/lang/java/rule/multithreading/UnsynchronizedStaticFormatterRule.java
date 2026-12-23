@@ -71,12 +71,22 @@ public class UnsynchronizedStaticFormatterRule extends AbstractJavaRulechainRule
             return null;
         }
 
-        ASTVariableId var = node.getVarIds().firstOrThrow();
         for (String formatter: THREAD_SAFE_FORMATTER) {
-            if (TypeTestUtil.isA(formatter, var)) {
+            if (TypeTestUtil.isA(formatter, cit)) {
                 return null;
             }
         }
+        if (!node.hasModifiers(JModifier.PRIVATE)) {
+            // Callers in other files may access the formatter without taking the same lock.
+            for (ASTVariableId id : node.getVarIds()) {
+                if (!id.getTypeMirror().isArray()) {
+                    ctx.addViolationWithMessage(id, "Keep static formatters private to control synchronization");
+                }
+            }
+            return null;
+        }
+
+        ASTVariableId var = node.getVarIds().firstOrThrow();
         for (ASTNamedReferenceExpr ref : var.getLocalUsages()) {
             ASTMethodCall methodCall = null;
             if (ref.getParent() instanceof ASTMethodCall) {
