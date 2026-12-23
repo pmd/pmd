@@ -43,6 +43,7 @@ The annotation suppresses the given rules for the annotated declaration and ever
 Use `"PMD.RuleName"` for a single rule, `"PMD"` or `"all"` for all rules.
 `@file:Suppress("PMD.RuleName")` suppresses a rule for the whole file.
 Only string literals are evaluated, constants and string templates are not.
+Unused `@Suppress("PMD...")` annotations are reported by the rule `UnnecessaryPmdSuppression`.
 
 The `// NOPMD` comment is not supported for Kotlin.
 Ruleset exclusions and `violationSuppressXPath` can be used as well.

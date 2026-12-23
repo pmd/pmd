@@ -51,13 +51,12 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         }
         return NodeStream.union(
                 NodeStream.fromIterable(KotlinAstUtil.directAnnotationsOf((KotlinNode) node)),
-                // written directly on the node: expression statements ("@Suppress(...) a.b().c()")
-                // and variable declarations such as lambda parameters
+                // expression statements and lambda parameters
                 node.children(KtAnnotation.class).descendants(KtUnescapedAnnotation.class),
-                // function and type parameters keep their annotations in their own modifiers nodes
+                // function and type parameters
                 node.children(KtParameterModifiers.class).descendants(KtUnescapedAnnotation.class),
                 node.children(KtTypeParameterModifiers.class).descendants(KtUnescapedAnnotation.class),
-                // only the root node has file annotations
+                // file annotations, only on the root node
                 node.children(KtFileAnnotation.class).descendants(KtUnescapedAnnotation.class));
     }
 
@@ -86,10 +85,7 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         return StringUtil.substringAfterLast(KotlinAstUtil.getAnnotationSourceText(annotation), '.');
     }
 
-    /**
-     * Uses the resolved type of the annotation when type information is available. Otherwise
-     * falls back to the simple name as written in the source.
-     */
+    /** Uses the resolved type if available, else the simple name as written in the source. */
     private static boolean isSuppressAnnotation(KtUnescapedAnnotation annotation) {
         KotlinTypeName type = KotlinNodeTypeData.getType(annotation);
         if (type != null) {
@@ -99,7 +95,7 @@ public final class KotlinAnnotationSuppressor extends AbstractAnnotationSuppress
         return "Suppress".equals(name) || "SuppressWarnings".equals(name);
     }
 
-    /** Returns the content of a string literal without templates, or null if it has any. */
+    /** Returns the content of a string literal, or null if it contains a template. */
     private static String plainStringValue(KtStringLiteral literal) {
         String text = literal.getTextDocument().sliceOriginalText(literal.getTextRegion()).toString();
         if (text.indexOf('$') >= 0) {

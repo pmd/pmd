@@ -237,20 +237,9 @@ public final class KotlinAstUtil {
     }
 
     /**
-     * Returns the annotations declared directly on {@code declNode}: its (optional)
-     * {@code Modifiers} child's {@code Annotation} children, each unwrapped down to
-     * their {@code UnescapedAnnotation} node(s) ({@code SingleAnnotation} has one,
-     * {@code MultiAnnotation} has one or more). This shape ({@code declNode ->
-     * Modifiers -> Annotation -> SingleAnnotation|MultiAnnotation ->
-     * UnescapedAnnotation}) is fixed by the grammar for every kind of declaration
-     * that carries modifiers, so no recursive search or body-boundary guard is
-     * needed: nested declarations (e.g. a local function in a {@code FunctionBody})
-     * have their own {@code Modifiers} child and are never reached from here.
-     *
-     * <p>For a <em>local</em> declaration (one nested inside a function body), the
-     * grammar instead attaches the annotation to the enclosing {@code Statement} as
-     * a preceding sibling ({@code statement : (label | annotation)* (declaration |
-     * ...)}), so {@link #annotationsOnEnclosingStatement} is also checked.
+     * Returns the annotations declared directly on {@code declNode}: those in its {@code Modifiers}
+     * child and, for a local declaration, those on the enclosing {@code Statement}.
+     * Nested declarations are never reached.
      */
     public static List<KtUnescapedAnnotation> directAnnotationsOf(KotlinNode declNode) {
         List<KtUnescapedAnnotation> result = new ArrayList<>();
@@ -271,10 +260,8 @@ public final class KotlinAstUtil {
     }
 
     /**
-     * For a local declaration ({@code declNode -> Declaration -> Statement}), returns
-     * the {@code Statement}'s {@code Annotation} children (its preceding siblings).
-     * Returns an empty list for member/top-level declarations, which aren't wrapped
-     * this way.
+     * For a local declaration ({@code declNode -> Declaration -> Statement}), returns the annotations
+     * on the {@code Statement}. Empty for member and top-level declarations.
      */
     private static List<KtAnnotation> annotationsOnEnclosingStatement(KotlinNode declNode) {
         Node parent = declNode.getParent();
@@ -285,13 +272,11 @@ public final class KotlinAstUtil {
     }
 
     /**
-     * Returns the annotation type name as written in source (e.g. {@code "Column"}
-     * or {@code "javax.persistence.Column"}) from the {@code KtUserType} inside the
-     * given {@code UnescapedAnnotation} node.
+     * Returns the annotation type name as written in the source, for example {@code "Column"}
+     * or {@code "javax.persistence.Column"}.
      *
-     * @throws IllegalStateException if {@code annNode} has neither a direct
-     *     {@code KtUserType} nor a {@code KtConstructorInvocation} containing one —
-     *     see {@link KotlinAstUtil#findUserTypeInAnnotation(KtUnescapedAnnotation)}.
+     * @throws IllegalStateException if the annotation has no type name, see
+     *     {@link #findUserTypeInAnnotation(KtUnescapedAnnotation)}
      */
     public static String getAnnotationSourceText(KtUnescapedAnnotation annNode) {
         KtUserType userType = KotlinAstUtil.findUserTypeInAnnotation(annNode);
