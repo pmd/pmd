@@ -6,6 +6,7 @@ package net.sourceforge.pmd.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.spy;
@@ -82,6 +83,21 @@ class RuleTstTest {
         testDescriptor.recordExpectedViolations(2, Arrays.asList(1, 2), Arrays.asList(1, 2), Collections.emptyList());
 
         ruleTester.runTest(testDescriptor);
+    }
+
+    @Test
+    void shouldFailWhenRuleCannotBeInitialized() {
+        when(rule.getLanguage()).thenReturn(dummyLanguage.getLanguage());
+        when(rule.getName()).thenReturn("test rule");
+        when(rule.getTargetSelector()).thenReturn(RuleTargetSelector.forRootOnly());
+        when(rule.deepCopy()).thenReturn(rule);
+        Mockito.doThrow(new IllegalStateException("cannot initialize")).when(rule).initialize(any(LanguageProcessor.class));
+
+        AssertionFailedError error = assertThrows(AssertionFailedError.class,
+                () -> ruleTester.runTestFromString("the code", rule, dummyLanguage));
+
+        assertTrue(error.getMessage().contains("test rule"), error.getMessage());
+        verify(rule, Mockito.never()).apply(any(Node.class), any(RuleContext.class));
     }
 
     private void setupRuleWithSuppression() {
