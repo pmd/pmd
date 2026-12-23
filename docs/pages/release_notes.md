@@ -30,13 +30,6 @@ This is a {{ site.pmd.release_type }} release.
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
 
-#### ✨ New CPD report format SARIF
-
-CPD can now render its report in the [Static Analysis Results Interchange Format (SARIF)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
-with `--format sarif`. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
-as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
-of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
-
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -101,7 +94,6 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
 ### 🐛️ Fixed Issues
 * core
     * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
-    * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD SARIF support
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
 * cli
@@ -141,7 +133,6 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
-    * [#7341](https://github.com/pmd/pmd/issues/7341): \[java] ArrayIsStoredDirectly: False negative when arrays stored through a generic accessor
     * [#7579](https://github.com/pmd/pmd/issues/7579): \[java] UnusedPrivateMethod: false positive for Outer::method used in a nested class when the enclosing call is unresolved
 * java-codestyle
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
@@ -170,16 +161,11 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
-    * [#7538](https://github.com/pmd/pmd/pull/7538): \[kotlin] Update kotlin-type-mapper to 0.9.0
 * test
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
 ### 🚨️ API Changes
 #### Experimental API
-* core
-    * {% jdoc !!core::cpd.CPDReportRenderer#getOutputCharset() %}: CPD renderers can now define the charset in
-      which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
-      the platform default charset.
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
@@ -231,11 +217,6 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
-* kotlin
-    * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
-      kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
-      integrated into tools that ship their own Kotlin compiler, such as IDE plugins, and makes the binary
-      distribution about 18 MB smaller.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
