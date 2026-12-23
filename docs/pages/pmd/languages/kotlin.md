@@ -30,8 +30,7 @@ Examples of newer language features that are supported:
 
 ## Suppressing warnings
 
-Violations can be suppressed with a `// NOPMD` comment, with ruleset exclusions, with `violationSuppressXPath`,
-and with the `@Suppress` annotation, like `@SuppressWarnings` in Java:
+Violations are suppressed with the `@Suppress` annotation, like `@SuppressWarnings` in Java:
 
 ```kotlin
 class Foo {
@@ -40,11 +39,13 @@ class Foo {
 }
 ```
 
-The annotation suppresses all violations inside the annotated declaration (also constructor parameters
-and local variables) for the values `"PMD"` (all rules), `"PMD.RuleName"` and `"all"`.
-A file annotation `@file:Suppress("PMD.RuleName")` suppresses the rule for the whole file.
-`@SuppressWarnings` is accepted as well. Only string literals are considered: constants and string templates
-are not resolved. Unused PMD suppressions are reported by the rule `UnnecessaryPmdSuppression`.
+The annotation suppresses the given rules for the annotated declaration and everything inside it.
+Use `"PMD.RuleName"` for a single rule, `"PMD"` or `"all"` for all rules.
+`@file:Suppress("PMD.RuleName")` suppresses a rule for the whole file.
+Only string literals are evaluated, constants and string templates are not.
+
+The `// NOPMD` comment is not supported for Kotlin.
+Ruleset exclusions and `violationSuppressXPath` can be used as well.
 See also [Suppressing warnings]({{ baseurl }}pmd_userdocs_suppressing_warnings.html).
 
 ## Providing the auxiliary classpath
