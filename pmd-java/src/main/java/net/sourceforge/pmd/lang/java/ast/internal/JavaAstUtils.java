@@ -933,10 +933,35 @@ public final class JavaAstUtils {
         return false;
     }
 
+    /**
+     * Evaluates a guard condition expression by recursively processing logical operators
+     * and delegating leaf expressions to a custom check function.
+     *
+     * @see #evaluateGuard(ASTExpression, BiFunction, boolean)
+     */
     public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck) {
         return evaluateGuard(condition, leafCheck, true);
     }
 
+    /**
+     * Evaluates a guard condition expression by recursively processing logical operators
+     * and delegating leaf expressions to a custom check function.
+     *
+     * <p>This method handles compound boolean expressions composed of logical operators
+     * (AND, OR, and NOT) by recursively evaluating their operands. For non-compound
+     * expressions, the provided {@code leafCheck} function is applied.
+     *
+     * @param condition      the guard condition expression to evaluate
+     * @param leafCheck      a function to evaluate non-compound expressions; receives the
+     *                       expression and a boolean indicating whether the expression appears
+     *                       in a positive (true) or negated (false) context
+     * @param positive       indicates whether the condition appears in a positive (true) or
+     *                       negated (false) context; affects how negation operators are handled
+     *
+     * @return an {@link OptionalBool} representing the evaluation result:
+     *         - UNKNOWN if the guard evaluation is indeterminate
+     *         - TRUE or FALSE if the guard condition can be definitively evaluated
+     */
     public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck, boolean positive) {
         if (condition instanceof ASTInfixExpression) {
             ASTInfixExpression expression = (ASTInfixExpression) condition;
