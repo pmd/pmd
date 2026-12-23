@@ -83,8 +83,8 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
                     "Set env var PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true to disable this warning.");
             if (!AuxClasspathUtil.containsPlatformClasspath(auxClasspath)) {
                 Path platformClasspath = AuxClasspathUtil.getPlatformClasspath();
-                LOG.debug("Adding current platform {} to auxClasspath, which could be the wrong java version.",
-                        platformClasspath);
+                // The current runtime could be the wrong java version, but this is checked later.
+                LOG.debug("Adding current platform {} to auxClasspath", platformClasspath);
                 auxClasspath.add(platformClasspath);
             }
             String expandedAuxClasspath = AuxClasspathUtil.toRawClasspath(auxClasspath);

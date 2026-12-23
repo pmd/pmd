@@ -109,9 +109,15 @@ If neither `${JAVA_HOME}/jre/lib/rt.jar` nor `${JAVA_HOME}/lib/jrt-fs.jar` is ad
 back to load the Java runtime classes **from the current runtime**, that is the runtime that was used to
 execute PMD. This might not be the correct version, e.g. you might run PMD with Java 8, but analyze code
 written for Java 21. In that case, you have to provide "jrt-fs.jar" on the auxClasspath.
-If this happens, a warning "Adding current platform ... Please add the correct jrt-fs.jar explicitly to the auxClasspath."
+If this happens, a warning "The provided auxClasspath doesn't support requested java version ...
+Please add the correct jrt-fs.jar explicitly to the auxClasspath."
 is logged. To disable this warning, set the environment variable `PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true`
 when you are sure, that you are using the correct version anyway.
+
+Since PMD 7.31.0 the other combination, e.g. running PMD with Java 21 but analyzing older code written
+for Java 8 is supported without extra configuration: PMD reuses the cross-version symbols in `ct.sym`
+in the Java installation to resolve the types of the correct Java version. Only if this is not possible
+(e.g. because the use Java runtime doesn't support the older version anymore) a warning is logged.
 
 For examples, refer to [Gradle Integration](pmd_userdocs_tools_gradle.html) and [Ant Integration](pmd_userdocs_tools_ant.html).
 

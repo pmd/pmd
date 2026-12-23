@@ -248,6 +248,7 @@ public class AuxClasspathLoader implements AutoCloseable {
                     .filter(i -> i == majorJavaVersion)
                     .findAny();
             if (found.isPresent()) {
+                LOG.debug("Using {} from Java {} which supports Java {}", ctSym, nativeMajorJavaVersion, majorJavaVersion);
                 return zipFile;
             }
             zipFile.close();
