@@ -31,6 +31,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -233,9 +234,11 @@ class AuxClasspathLoaderTest {
     @ParameterizedTest
     @ValueSource(ints = {11, 17, 21, 25})
     void loadFromJava(int javaVersion) throws IOException {
-        // TODO: Consider using env variables like JAVA_HOME_17_X64 (e.g. setup automatically by actions/setup-java)
-        Path javaHome = Paths.get(System.getProperty("user.home"), "openjdk" + javaVersion);
-        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation at " + javaHome);
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+                + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
 
         Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
@@ -256,7 +259,7 @@ class AuxClasspathLoaderTest {
             }
         }
     }
-    
+
     @Test
     void loadFromJavaSymbols() throws IOException {
         Path javaHome = Paths.get(System.getProperty("java.home"));
@@ -267,7 +270,7 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.exists(ctSym), "Couldn't find ct.sym at " + ctSym);
         int javaVersion = Integer.parseInt(System.getProperty("java.vm.specification.version"));
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(jrtfsPath.toString(), 8)) {
+        try (AuxClasspathLoader loader = AuxClasspathLoader.create(8, jrtfsPath.toString())) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -297,7 +300,7 @@ class AuxClasspathLoaderTest {
             assertFalse(deprecatedFound.get(), "Deprecated annotation found (should not be there for Java 8)");
         }
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(jrtfsPath.toString(), 9)) {
+        try (AuxClasspathLoader loader = AuxClasspathLoader.create(9, jrtfsPath.toString())) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -335,9 +338,11 @@ class AuxClasspathLoaderTest {
     @ParameterizedTest
     @ValueSource(ints = {11, 17, 21, 25})
     void checkThatCtSymIsExisting(int javaVersion) {
-        // TODO: Consider using env variables like JAVA_HOME_17_X64 (e.g. setup automatically by actions/setup-java)
-        Path javaHome = Paths.get(System.getProperty("user.home"), "openjdk" + javaVersion);
-        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation at " + javaHome);
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+            + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
 
         Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");

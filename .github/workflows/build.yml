@@ -164,6 +164,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - name: Export JAVA_HOME_<version> without architecture
+        shell: bash
+        run: |
+          for v in 8 11 17 21 25; do
+            var="JAVA_HOME_${v}_${RUNNER_ARCH}"
+            echo "JAVA_HOME_${v}=${!var:?$var is not set}" >> "$GITHUB_ENV"
+          done
       # only restore the cache, don't create a new cache
       # Note: this works under Windows only if pom.xml files use LF, so that hashFiles('**/pom.xml')
       # gives the same result (line endings...).

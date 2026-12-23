@@ -6,6 +6,7 @@ package net.sourceforge.pmd.util;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URL;
@@ -27,8 +28,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.jar.JarFile;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -59,6 +65,11 @@ import net.sourceforge.pmd.util.log.internal.LogUtil;
  * <p>This classpath loader also supports loading platform classes (e.g. {@code java.lang}) from
  * the jrt-fs filesystem. All zip files and the jrt-fs are kept open, until this classpath loader
  * is closed.</p>
+ * 
+ * <p>Since 7.31.0 it also supports loading cross-version symbols from {@code ct.sym}
+ * from the JDK installation. This allows to use e.g. JDK 25 to correctly analyze
+ * Java 8 code, as long as JDK 25 supports cross-version compilation for Java 8
+ * using {@code --release} flag. This is only supported with JDK 11+.</p>
  *
  * <p>To create a new instance, use {@link #create(String)}. Because verifying the classpath and
  * opening the platform classloader via the jrt-fs filesystem is expensive, it supports a simple
@@ -84,7 +95,7 @@ public class AuxClasspathLoader implements AutoCloseable {
     private static @GuardedBy("LOCK") Map<String, AuxClasspathLoader> cache;
 
     private final AtomicBoolean closeRequested = new AtomicBoolean(false);
-    private int majorJavaVersion;
+    private final int majorJavaVersion;
 
     private static final class Entry {
         private final Path path;
@@ -141,7 +152,7 @@ public class AuxClasspathLoader implements AutoCloseable {
     private final String javaHome;
     private final FileSystem fileSystem;
     private final Map<String, Set<String>> packagesDirsToModules;
-    private ZipFile ctSymZip;
+    private final ZipFile ctSymZip;
 
     // this is lazily initialized on first query of a module-info.class
     // Note: access to this field is not synchronized. It might therefore happen, that this field is still null,
@@ -153,12 +164,13 @@ public class AuxClasspathLoader implements AutoCloseable {
     private Map<String, ZipFile> moduleNameToZipFile;
 
     AuxClasspathLoader(String rawAuxClasspath) {
-        this(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+        this(0, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
-    AuxClasspathLoader(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
-        LOG.debug("Creating new AuxClasspathLoader for {}", rawAuxClasspath);
+    AuxClasspathLoader(int majorJavaVersion, String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
+        LOG.debug("Creating new AuxClasspathLoader for {} (Java {})", rawAuxClasspath, majorJavaVersion);
         this.warnOrDebugLogger = Objects.requireNonNull(warnOrDebugLogger);
+        this.majorJavaVersion = majorJavaVersion;
         this.auxClasspath = expandAuxClasspath(rawAuxClasspath);
 
         List<Path> jrtJars = new ArrayList<>();
@@ -183,35 +195,179 @@ public class AuxClasspathLoader implements AutoCloseable {
             javaHome = jrtJarPath.getParent().getParent().toString();
             fileSystem = initializeJrtFilesystem(javaHome, jrtJarPath);
             packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
-            ctSymZip = null;
+            ctSymZip = resolveCtSymZip();
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
     }
-    
-    private void setMajorJavaVersion(int majorJavaVersion) {
-        this.majorJavaVersion = majorJavaVersion;
+
+    private ZipFile resolveCtSymZip() {
+        if (majorJavaVersion <= 0) {
+            LOG.debug("Required Java version is not known");
+            return null;
+        }
+        
+        int nativeMajorJavaVersion = determineNativeMajorJavaVersion();
+        if (nativeMajorJavaVersion == majorJavaVersion) {
+            LOG.debug("Exact match for Java Version: {} (javaHome: {})", nativeMajorJavaVersion, javaHome);
+            // we don't need ct.sym
+            return null;
+        }
+
+        if (nativeMajorJavaVersion < 9) {
+            throw new IllegalStateException("ct.sym is only available for Java 9+");
+        }
+
+        if (nativeMajorJavaVersion < majorJavaVersion) {
+            warnOrDebugLogger.log(LOG, "Provided Java Platform {} is too old to support Java {} (javaHome: {})",
+                    nativeMajorJavaVersion, majorJavaVersion, javaHome);
+            return null;
+        }
+        
         Path ctSym = Paths.get(javaHome, "lib", "ct.sym");
-        if (majorJavaVersion > 0 && Files.exists(ctSym)) {
-            // TODO: optimization: we don't need to load ct.sym, if the major version is the same as jrt-fs.jar
-            try {
-                ctSymZip = new ZipFile(ctSym.toFile());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+        if (!Files.isRegularFile(ctSym)) {
+            warnOrDebugLogger.log(LOG, "Provided Java Platform {} in javaHome {} doesn't contain ct.sym to support Java {}",
+                    nativeMajorJavaVersion, javaHome, majorJavaVersion);
+            return null;
+        }
+
+        try {
+            ZipFile zipFile = new ZipFile(ctSym.toFile());
+            // is majorJavaVersion supported in this file?
+            // it contains entries like
+            // 89ABCDEFGHI/java.base/java/lang/ref/ReferenceQueue.sig
+            // 89ABCDEFGHI/java.base/java/time/chrono/JapaneseChronology.sig
+            // 89ABCDEFGHI/java.base/java/time/chrono/MinguoChronology.sig
+            // 89ABCDEFGHI/java.base/java/time/chrono/ThaiBuddhistChronology.sig
+            // ...
+            OptionalInt found = zipFile.stream()
+                    .map(e -> e.getName().split("/")[0])
+                    .filter(dir -> dir.matches("[0-9A-Z]+"))
+                    .flatMapToInt(String::chars)
+                    .map(c -> Character.digit(c, 36))
+                    .filter(i -> i == majorJavaVersion)
+                    .findAny();
+            if (found.isPresent()) {
+                return zipFile;
             }
-        } else {
-            ctSymZip = null;
+            zipFile.close();
+            warnOrDebugLogger.log(LOG, "Java version {} is not supported by {}",
+                    majorJavaVersion, javaHome);
+            return null;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+    
+    private int determineNativeMajorJavaVersion() {
+        if (javaHome == null) {
+            throw new IllegalStateException("Missing javaHome");
+        }
+        Path javaHomePath = Paths.get(javaHome);
+        if (!Files.isDirectory(javaHomePath)) {
+            throw new IllegalStateException("javaHome directory " + javaHome + " does not exist or is not accessible");
+        }
+
+        OptionalInt majorJavaVersion = javaVersionFromReleaseFile(javaHomePath);
+        if (majorJavaVersion.isPresent()) {
+            return majorJavaVersion.getAsInt();
+        }
+
+        majorJavaVersion = javaVersionFromJar(javaHomePath);
+        if (majorJavaVersion.isPresent()) {
+            return majorJavaVersion.getAsInt();
+        }
+
+        throw new IllegalStateException("Could not determine javaVersion from " + javaHome);
+    }
+    
+    static OptionalInt javaVersionFromReleaseFile(Path javaHome) {
+        Path release = javaHome.resolve("release");
+        if (!Files.isRegularFile(release)) {
+            return OptionalInt.empty();
+        }
+        
+        
+        Properties props = new Properties();
+        try (Reader reader = Files.newBufferedReader(release)) {
+            props.load(reader);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        String javaVersion = props.getProperty("JAVA_VERSION");
+        if (javaVersion == null) {
+            return OptionalInt.empty();
+        }
+        Pattern majorVersionPattern = Pattern.compile("^\"?(?:1\\.)?(\\d+)");
+        Matcher matcher = majorVersionPattern.matcher(javaVersion);
+        return matcher.find()
+                ? OptionalInt.of(Integer.parseInt(matcher.group(1)))
+                : OptionalInt.empty();
+    }
+    
+    static OptionalInt javaVersionFromJar(Path javaHome) {
+        Path jarFile = javaHome.resolve("lib/jrt-fs.jar");
+        if (!Files.isRegularFile(jarFile)) {
+            jarFile = javaHome.resolve("lib/rt.jar");
+        }
+        if (!Files.isRegularFile(jarFile)) {
+            jarFile = javaHome.resolve("jre/lib/rt.jar");
+        }
+        if (!Files.isRegularFile(jarFile)) {
+            return OptionalInt.empty();
+        }
+        try (JarFile jar = new JarFile(jarFile.toFile())) {
+            String v = jar.getManifest().getMainAttributes().getValue("Specification-Version");
+            if (v != null && v.startsWith("1.")) {
+                v = v.substring(2);
+            }
+            return v != null
+                    ? OptionalInt.of(Integer.parseInt(v))
+                    : OptionalInt.empty();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
-    public static AuxClasspathLoader create(String rawAuxClasspath) {
-        return create(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""), 0);
+    /**
+     * @since 7.31.0
+     * @experimental See class level comment.
+     */
+    @Experimental
+    public boolean verifyJavaVersion() {
+        if (majorJavaVersion <= 0) {
+            // can't verify
+            return true;
+        }
+
+        int nativeMajorJavaVersion = determineNativeMajorJavaVersion();
+        // either the java version matches exactly or we found a valid ctSymZip in javaHome.
+        // in any other cases, either the nativeMajorJavaVersion is too old to support
+        // majorJavaVersion or the ct.sym file doesn't contain majorJavaVersion anymore
+        // or doesn't exist at all.
+        return nativeMajorJavaVersion == majorJavaVersion || ctSymZip != null;
     }
 
-    static AuxClasspathLoader create(String rawAuxClasspath, int majorJavaVersion) {
-        AuxClasspathLoader auxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
-        auxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
-        return auxClasspathLoader;
+    /**
+     * @deprecated Since 7.31.0. Use {@link #create(int, String)} instead.
+     */
+    @Deprecated
+    public static AuxClasspathLoader create(String rawAuxClasspath) {
+        return create(0, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+    }
+
+    /**
+     * @param majorJavaVersion Used to verify, that the Java platform is the correct, expected Java version.
+     *                         If possible, this version is used to load cross-version symbols for the correct
+     *                         Java version from the JDK installation.
+     * @param rawAuxClasspath The classpath including Java platform
+     * @since 7.31.0
+     * @experimental Verifies Java version and supports loading cross-version symbols.
+     */
+    @Experimental
+    public static AuxClasspathLoader create(int majorJavaVersion, String rawAuxClasspath) {
+        return new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
     /**
@@ -219,24 +375,22 @@ public class AuxClasspathLoader implements AutoCloseable {
      * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
      */
     @InternalApi // LogUtil.WarnOrDebugLogger is internal...
-    public static AuxClasspathLoader create(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger, int majorJavaVersion) {
+    public static AuxClasspathLoader create(int majorJavaVersion, String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
         synchronized (LOCK) {
             if (cache == null) {
-                AuxClasspathLoader auxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
-                auxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
-                return auxClasspathLoader;
+                return new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, warnOrDebugLogger);
             }
 
-            AuxClasspathLoader cachedAuxClasspathLoader = cache.get(rawAuxClasspath);
+            final String cacheKey = majorJavaVersion + ":" + rawAuxClasspath;
+            AuxClasspathLoader cachedAuxClasspathLoader = cache.get(cacheKey);
             if (cachedAuxClasspathLoader != null) {
                 LOG.debug("Reusing previously cached AuxClasspathLoader");
                 return cachedAuxClasspathLoader;
             }
 
             LOG.debug("Creating new AuxClasspathLoader");
-            AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
-            newAuxClasspathLoader.setMajorJavaVersion(majorJavaVersion);
-            cache.put(rawAuxClasspath, newAuxClasspathLoader);
+            AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, warnOrDebugLogger);
+            cache.put(cacheKey, newAuxClasspathLoader);
             return newAuxClasspathLoader;
         }
     }
@@ -481,14 +635,10 @@ public class AuxClasspathLoader implements AutoCloseable {
             }
         }
 
+        // if we have a ct.sym file, we use this to find old versions of a given Java platform class
         if (ctSymZip != null) {
             String symName = name.replace(".class", ".sig");
-            final String javaMajorSym;
-            if (majorJavaVersion < 10) {
-                javaMajorSym = String.valueOf(majorJavaVersion);
-            } else {
-                javaMajorSym = String.valueOf((char) ('A' + (majorJavaVersion - 10)));
-            }
+            final String javaMajorSym = String.valueOf(Character.toUpperCase(Character.forDigit(majorJavaVersion, 36)));
             Optional<? extends ZipEntry> any = ctSymZip.stream()
                     .filter(entry -> {
                         // name e.g. "9A/java.base/java/lang/Object.sig"
@@ -496,8 +646,9 @@ public class AuxClasspathLoader implements AutoCloseable {
                         //             |- majorVersionPart
                         // we ignore the module, as the full class name includes the package
                         // and a package can be contained in only one module
-                        String majorVersionPart = entry.getName().substring(0, entry.getName().indexOf('/'));
-                        String classPart = entry.getName().substring(1 + entry.getName().indexOf('/', majorVersionPart.length() + 1));
+                        String[] parts = entry.getName().split("/", 3);
+                        String majorVersionPart = parts[0];
+                        String classPart = parts[2];
                         return classPart.equals(symName) && majorVersionPart.contains(javaMajorSym);
                     })
                     .findAny();

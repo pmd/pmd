@@ -83,21 +83,29 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
                     "Set env var PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true to disable this warning.");
             if (!AuxClasspathUtil.containsPlatformClasspath(auxClasspath)) {
                 Path platformClasspath = AuxClasspathUtil.getPlatformClasspath();
-
-                warnOrDebugLogger.log(LOG, "Adding current platform {} to auxClasspath, which could be the wrong java version. "
-                                + "Please add the correct jrt-fs.jar explicitly to the auxClasspath. "
-                                + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath",
+                LOG.debug("Adding current platform {} to auxClasspath, which could be the wrong java version.",
                         platformClasspath);
                 auxClasspath.add(platformClasspath);
             }
             String expandedAuxClasspath = AuxClasspathUtil.toRawClasspath(auxClasspath);
             LOG.debug("Using auxClasspath as analysis classloader: {}", expandedAuxClasspath);
-            // TODO: determine language version from language property
-            LanguageVersion languageVersion = properties.getLanguageVersion();
-            int majorJavaVersion = JavaLanguageProperties.getInternalJdkVersion(languageVersion);
 
-            this.auxClasspathLoader = AuxClasspathLoader.create(expandedAuxClasspath, warnOrDebugLogger, majorJavaVersion);
+            // Note: this is the default language version, which is usually fine: all Java files are parsed
+            // with the same version. And CLI can only configure the default version.
+            // But programmatically, one could call PMD and adding Java files with mixed versions, which
+            // is not supported.
+            LanguageVersion defaultLanguageVersion = properties.getLanguageVersion();
+            int requestedMajorJavaVersion = JavaLanguageProperties.getInternalJdkVersion(defaultLanguageVersion);
+
+            this.auxClasspathLoader = AuxClasspathLoader.create(requestedMajorJavaVersion, expandedAuxClasspath, warnOrDebugLogger);
             this.typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
+
+            if (!auxClasspathLoader.verifyJavaVersion()) {
+                warnOrDebugLogger.log(LOG, "The provided auxClasspath doesn't support requested java version {}. "
+                                + "Please add the correct jrt-fs.jar explicitly to the auxClasspath. "
+                                + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath",
+                        requestedMajorJavaVersion);
+            }
         }
     }
 
