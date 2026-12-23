@@ -31,12 +31,17 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import org.apache.commons.io.IOUtils;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -270,64 +275,181 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.exists(ctSym), "Couldn't find ct.sym at " + ctSym);
         int javaVersion = Integer.parseInt(System.getProperty("java.vm.specification.version"));
 
-        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, jrtfsPath.toString())) {
+        assertCrossVersionSymbols(javaHome, javaVersion);
+    }
+
+    /**
+     * The layout of ct.sym differs between the JDK versions, so test this not only with the current runtime.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {11, 17, 21, 25})
+    void loadFromJavaSymbolsOfOtherJdk(int javaVersion) throws IOException {
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+                + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
+
+        assertCrossVersionSymbols(javaHome, javaVersion);
+    }
+
+    private void assertCrossVersionSymbols(Path javaHome, int javaVersion) throws IOException {
+        String classPath = javaHome.resolve("lib/jrt-fs.jar").toString();
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, classPath)) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
+            assertTrue(loader.verifyJavaVersion());
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
             }
-
-            AtomicBoolean deprecatedFound = new AtomicBoolean(false);
-            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
-                ClassReader classReader = new ClassReader(stream);
-                classReader.accept(new ClassVisitor(Opcodes.ASM9) {
-                    @Override
-                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                        if ("finalize".equals(name)) {
-                            return new MethodVisitor(Opcodes.ASM9) {
-                                @Override
-                                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
-                                    if ("Ljava/lang/Deprecated;".equals(descriptor)) {
-                                        deprecatedFound.set(true);
-                                    }
-                                    return super.visitAnnotation(descriptor, visible);
-                                }
-                            };
-                        }
-                        return super.visitMethod(access, name, descriptor, signature, exceptions);
-                    }
-                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES | ClassReader.EXPAND_FRAMES);
+            assertFalse(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is not deprecated in Java 8");
+            assertFalse(hasMethod(loader, "java/lang/String.class", "isBlank"), "String#isBlank was added in Java 11");
+            assertNull(loader.findResource("does/not/Exist.class"));
+            try (InputStream stream = loader.findResource("java.base/module-info.class")) {
+                assertNotNull(stream);
             }
-            assertFalse(deprecatedFound.get(), "Deprecated annotation found (should not be there for Java 8)");
         }
 
-        try (AuxClasspathLoader loader = new AuxClasspathLoader(9, jrtfsPath.toString())) {
-            assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(9, classPath)) {
+            assertTrue(loader.verifyJavaVersion());
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
             }
+            assertTrue(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is deprecated since Java 9");
+        }
+    }
 
-            AtomicBoolean deprecatedFound = new AtomicBoolean(false);
-            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
-                ClassReader classReader = new ClassReader(stream);
-                classReader.accept(new ClassVisitor(Opcodes.ASM9) {
-                    @Override
-                    public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                        if ("finalize".equals(name)) {
-                            return new MethodVisitor(Opcodes.ASM9) {
-                                @Override
-                                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
-                                    if ("Ljava/lang/Deprecated;".equals(descriptor)) {
-                                        deprecatedFound.set(true);
-                                    }
-                                    return super.visitAnnotation(descriptor, visible);
-                                }
-                            };
-                        }
-                        return super.visitMethod(access, name, descriptor, signature, exceptions);
-                    }
-                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES | ClassReader.EXPAND_FRAMES);
+    @Test
+    void indexCtSymWithoutModules() throws IOException {
+        // layout of JDK 11
+        Path ctSym = createZip("ct.sym", "META-INF/", "META-INF/MANIFEST.MF", "B/system-modules",
+                "876/java/lang/Object.sig", "9A/java/lang/Object.sig", "9A/java/lang/Module.sig",
+                "9-modules/java.base/module-info.sig");
+
+        try (ZipFile zip = new ZipFile(ctSym.toFile())) {
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "876/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 8));
+            Map<String, String> java9 = new HashMap<>();
+            java9.put("java/lang/Object.class", "9A/java/lang/Object.sig");
+            java9.put("java/lang/Module.class", "9A/java/lang/Module.sig");
+            assertEquals(java9, AuxClasspathLoader.indexCtSym(zip, 9));
+            // 10 = A, 22 = M: must not match META-INF
+            assertEquals(java9, AuxClasspathLoader.indexCtSym(zip, 10));
+            assertEquals(Collections.emptyMap(), AuxClasspathLoader.indexCtSym(zip, 22));
+        }
+    }
+
+    @Test
+    void indexCtSymWithModules() throws IOException {
+        // layout of JDK 12+
+        Path ctSym = createZip("ct.sym", "H/", "H/system-modules", "87/java.base/java/lang/Object.sig",
+                "9A/java.base/java/lang/Object.sig", "9/java.base/module-info.sig");
+
+        try (ZipFile zip = new ZipFile(ctSym.toFile())) {
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "87/java.base/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 8));
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "9A/java.base/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 9));
+            assertEquals(Collections.emptyMap(), AuxClasspathLoader.indexCtSym(zip, 17));
+        }
+    }
+
+    @Test
+    void javaVersionNotSupportedByCtSym() throws Exception {
+        // the maven build is running java 21+ (enforced), which doesn't support Java 7 anymore
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+
+        String log = tapSystemErr(() -> {
+            try (AuxClasspathLoader loader = new AuxClasspathLoader(7, classPath)) {
+                assertFalse(loader.verifyJavaVersion());
+                // falls back to the classes of the platform
+                assertTrue(hasMethod(loader, "java/lang/String.class", "isBlank"));
             }
-            assertTrue(deprecatedFound.get(), "Deprecated annotation not found (should be there for Java 9+)");
+        });
+        assertThat(log, containsString("Java version 7 is not supported by"));
+    }
+
+    @Test
+    void verifyJavaVersionWithRtJar() throws IOException {
+        String rtJar = createRtJar("1.8").toString();
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, rtJar)) {
+            assertTrue(loader.verifyJavaVersion());
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(17, rtJar)) {
+            assertFalse(loader.verifyJavaVersion());
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, rtJar)) {
+            assertTrue(loader.verifyJavaVersion(), "requested version is unknown");
+        }
+    }
+
+    @Test
+    void verifyJavaVersionWithUnknownPlatform() throws IOException {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, createRtJar(null).toString())) {
+            assertTrue(loader.verifyJavaVersion(), "rt.jar without version");
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, createLib1().toString())) {
+            assertTrue(loader.verifyJavaVersion(), "no platform classpath");
+        }
+    }
+
+    private Path createRtJar(@Nullable String specificationVersion) throws IOException {
+        Path rtJar = Files.createDirectories(tempDir.resolve("jre/lib")).resolve("rt.jar");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(rtJar))) {
+            if (specificationVersion != null) {
+                writeEntry(zip, "META-INF/MANIFEST.MF",
+                        "Manifest-Version: 1.0\r\nSpecification-Version: " + specificationVersion + "\r\n\r\n");
+            }
+            writeEntry(zip, "java/lang/Object.class", "java.lang.Object in rt.jar");
+        }
+        return rtJar;
+    }
+
+    private Path createZip(String name, String... entries) throws IOException {
+        Path file = tempDir.resolve(name);
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+            for (String entry : entries) {
+                writeEntry(zip, entry, "");
+            }
+        }
+        return file;
+    }
+
+    private static boolean hasMethod(AuxClasspathLoader loader, String resource, String methodName) throws IOException {
+        AtomicBoolean found = new AtomicBoolean(false);
+        visitMethods(loader, resource, methodName, new MethodVisitor(Opcodes.ASM9) {
+            @Override
+            public void visitEnd() {
+                found.set(true);
+            }
+        });
+        return found.get();
+    }
+
+    private static boolean isDeprecated(AuxClasspathLoader loader, String resource, String methodName) throws IOException {
+        AtomicBoolean found = new AtomicBoolean(false);
+        visitMethods(loader, resource, methodName, new MethodVisitor(Opcodes.ASM9) {
+            @Override
+            public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                if ("Ljava/lang/Deprecated;".equals(descriptor)) {
+                    found.set(true);
+                }
+                return null;
+            }
+        });
+        return found.get();
+    }
+
+    private static void visitMethods(AuxClasspathLoader loader, String resource, String methodName, MethodVisitor visitor) throws IOException {
+        try (InputStream stream = loader.findResource(resource)) {
+            assertNotNull(stream);
+            new ClassReader(stream).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    return methodName.equals(name) ? visitor : null;
+                }
+            }, ClassReader.SKIP_CODE);
         }
     }
 
