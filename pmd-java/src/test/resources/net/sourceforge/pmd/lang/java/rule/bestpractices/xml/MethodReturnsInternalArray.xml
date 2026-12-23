@@ -501,7 +501,7 @@ public class Outer {
     <!-- The following tests cover #6901: the rule now follows the provenance of
          array-valued return expressions through local variables, value-producing
          branches, exact local helpers, and generic call inputs connected to the
-         returned type. See the class Javadoc in MethodReturnsInternalArrayRule. -->
+         returned type. See the class Javadoc in ArrayEscapeAnalysis. -->
 
     <test-code>
         <description>#6901 issue reproducer: array escapes through Collections.singletonList(data).get(0)</description>
@@ -980,4 +980,150 @@ class Identity {
         ]]></code>
     </test-code>
 
+    <test-code>
+        <description>Accessors select the corresponding type parameter of an aliased generic value</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Map;
+class Example {
+    private int[] data;
+    int[] read(boolean copy) {
+        Map.Entry<int[], int[]> pair = Map.entry(data.clone(), data);
+        if (!copy) return pair.getValue();
+        return java.util.List.of(pair).get(0).getKey();
+    }
+}
+        ]]></code>
+        <source-type>java 9</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Only the outer dimension determines if a shared array is empty</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <code><![CDATA[
+class Example {
+    private static final int[][] DATA = new int[2][0];
+    private static final int[][] EMPTY = new int[0][2];
+    int[][] empty() { return this.EMPTY; }
+    int[][] data() { return this.DATA; }
+    int[][] shallow() { return DATA.clone(); }
+    int[] row() { return DATA[0]; }
+    int[] copy() { return DATA[0].clone(); }
+    int[][] slice() { return java.util.Arrays.copyOfRange(DATA, 0, 0); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>An array argument can itself be the result of a generic array call</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Store {
+    String[] data;
+    String[] read() { return java.util.Collections.emptyList().toArray(data); }
+    String[] copy() { return java.util.Collections.emptyList().toArray(data.clone()); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>An array held as Object can escape after selection and a cast</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,4</expected-linenumbers>
+        <code><![CDATA[
+class Store {
+    private final Object[] rows = {new int[3]};
+    int[] read() { return (int[]) rows[0]; }
+    int[] wrapped() { return (int[]) java.util.Arrays.asList(rows).get(0); }
+    int[] copy() { return ((int[]) rows[0]).clone(); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Inner and enclosing type parameters select different arrays</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>14,17</expected-linenumbers>
+        <code><![CDATA[
+class Box<T> {
+    T value;
+    Box(T t) { value = t; }
+    class Cell<U> {
+        U other;
+        Cell(U u) { other = u; }
+        T first() { return value; }
+        U second() { return other; }
+    }
+    <U> Cell<U> pair(U u) { return new Cell<>(u); }
+}
+class Store {
+    int[] data;
+    int[] first() { return new Box<>(data).new Cell<>(data.clone()).first(); }
+    int[] secondCopy() { return new Box<>(data).new Cell<>(data.clone()).second(); }
+    int[] firstCopy() { return new Box<>(data.clone()).pair(data).first(); }
+    int[] second() { return new Box<>(data.clone()).pair(data).second(); }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A fresh array can expose shared rows and containers while copying ordinary values safely</description>
+        <expected-problems>7</expected-problems>
+        <expected-linenumbers>13,14,15,16,17,18,19</expected-linenumbers>
+        <code><![CDATA[
+final class Value {}
+class Store {
+    Value[] data;
+    int[][] grid;
+    Cloneable[] clones;
+    java.io.Serializable[] serials;
+    java.util.List<int[]>[] lists;
+    java.util.List<Value>[] groups;
+    Value[] direct() { return new Value[] { data[0] }; }
+    Value[] cloned() { return new Value[] { data.clone()[0] }; }
+    Value[] copied() { return new Value[] { java.util.Arrays.copyOf(data, 1)[0] }; }
+    Value[] selected() { return new Value[] { groups[0].get(0) }; }
+    int[][] row() { return new int[][] { grid.clone()[0] }; }
+    Object[] cloneable() { return new Object[] { clones[0] }; }
+    Object[] serializable() { return new Object[] { serials[0] }; }
+    int[] nested() { return lists[0].get(0); }
+    Object[] wrapped() { return new Object[] { lists[0] }; }
+    Object[] view() { return new Object[] { java.util.Arrays.asList(data) }; }
+    Object[] cast() { return new Object[] { (Cloneable & java.io.Serializable) data }; }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Generic methods that take and return an array usually create a shallow copy</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>17,18,19,20,21</expected-linenumbers>
+        <code><![CDATA[
+import java.util.*;
+import org.apache.commons.lang3.ArrayUtils;
+final class Value {}
+class Store {
+    private String[] names;
+    private Value[] values;
+    private Object[] objects;
+    private int[][] grid;
+    String[] names() { return ArrayUtils.clone(names); }
+    String[] moreNames() { return ArrayUtils.add(names, "x"); }
+    Value[] values() { return ArrayUtils.clone(values); }
+    Value[] moreValues() { return ArrayUtils.addAll(values, values); }
+    Value[] twice() { return ArrayUtils.clone(values).clone(); }
+    Value[] twiceReversed() { return ArrayUtils.clone(values.clone()); }
+    Object[] objects() { return ArrayUtils.clone(objects); }
+    int[] row() { return ArrayUtils.clone(grid)[0].clone(); }
+    int[][] grid() { return ArrayUtils.clone(grid); } // report: the rows are shared
+    int[] sharedRow() { return ArrayUtils.clone(grid)[0]; } // report
+    int[][] added() { return ArrayUtils.add(new int[0][], grid[0]); } // report
+    String[] original(List<String> list) { return list.toArray(names); } // report
+    Value[] nonNull() { return Objects.requireNonNull(values); } // report
+}
+        ]]></code>
+    </test-code>
 </test-data>

@@ -708,14 +708,16 @@ public final class SarifLog {
         private Message message;
         private String level;
         private List<Location> locations;
+        private List<Location> relatedLocations;
         private PropertyBag properties;
 
-        private Result(final String ruleId, final Integer ruleIndex, final Message message, final String level, final List<Location> locations, final PropertyBag properties) {
+        private Result(final String ruleId, final Integer ruleIndex, final Message message, final String level, final List<Location> locations, final List<Location> relatedLocations, final PropertyBag properties) {
             this.ruleId = ruleId;
             this.ruleIndex = ruleIndex;
             this.message = message;
             this.level = level;
             this.locations = locations;
+            this.relatedLocations = relatedLocations;
             this.properties = properties;
         }
 
@@ -726,6 +728,7 @@ public final class SarifLog {
             private Message message;
             private String level;
             private List<Location> locations;
+            private List<Location> relatedLocations;
             private PropertyBag properties;
 
             private ResultBuilder() {
@@ -786,6 +789,18 @@ public final class SarifLog {
             }
 
             /**
+             * A set of locations relevant to this result, which are not the locations where the result
+             * was detected. Each related location should have an {@code id}, so that it can be referenced
+             * from the message.
+             *
+             * @return {@code this}.
+             */
+            public SarifLog.Result.ResultBuilder relatedLocations(final List<Location> relatedLocations) {
+                this.relatedLocations = relatedLocations;
+                return this;
+            }
+
+            /**
              * Key/value pairs that provide additional information about the address.
              *
              * @return {@code this}.
@@ -796,12 +811,12 @@ public final class SarifLog {
             }
 
             public SarifLog.Result build() {
-                return new SarifLog.Result(this.ruleId, this.ruleIndex, this.message, this.level, this.locations, this.properties);
+                return new SarifLog.Result(this.ruleId, this.ruleIndex, this.message, this.level, this.locations, this.relatedLocations, this.properties);
             }
 
             @Override
             public String toString() {
-                return "SarifLog.Result.ResultBuilder(ruleId=" + this.ruleId + ", ruleIndex=" + this.ruleIndex + ", message=" + this.message + ", level=" + this.level + ", locations=" + this.locations + ", properties=" + this.properties + ")";
+                return "SarifLog.Result.ResultBuilder(ruleId=" + this.ruleId + ", ruleIndex=" + this.ruleIndex + ", message=" + this.message + ", level=" + this.level + ", locations=" + this.locations + ", relatedLocations=" + this.relatedLocations + ", properties=" + this.properties + ")";
             }
         }
 
@@ -846,6 +861,14 @@ public final class SarifLog {
          */
         public List<Location> getLocations() {
             return this.locations;
+        }
+
+        /**
+         * A set of locations relevant to this result, which are not the locations where the result
+         * was detected.
+         */
+        public List<Location> getRelatedLocations() {
+            return this.relatedLocations;
         }
 
         /**
@@ -909,6 +932,17 @@ public final class SarifLog {
         }
 
         /**
+         * A set of locations relevant to this result, which are not the locations where the result
+         * was detected.
+         *
+         * @return {@code this}.
+         */
+        public SarifLog.Result setRelatedLocations(final List<Location> relatedLocations) {
+            this.relatedLocations = relatedLocations;
+            return this;
+        }
+
+        /**
          * Key/value pairs that provide additional information about the address.
          *
          * @return {@code this}.
@@ -924,17 +958,17 @@ public final class SarifLog {
                 return false;
             }
             Result result = (Result) o;
-            return Objects.equals(ruleId, result.ruleId) && Objects.equals(ruleIndex, result.ruleIndex) && Objects.equals(message, result.message) && Objects.equals(level, result.level) && Objects.equals(locations, result.locations) && Objects.equals(properties, result.properties);
+            return Objects.equals(ruleId, result.ruleId) && Objects.equals(ruleIndex, result.ruleIndex) && Objects.equals(message, result.message) && Objects.equals(level, result.level) && Objects.equals(locations, result.locations) && Objects.equals(relatedLocations, result.relatedLocations) && Objects.equals(properties, result.properties);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(ruleId, ruleIndex, message, level, locations, properties);
+            return Objects.hash(ruleId, ruleIndex, message, level, locations, relatedLocations, properties);
         }
 
         @Override
         public String toString() {
-            return "SarifLog.Result(ruleId=" + this.getRuleId() + ", ruleIndex=" + this.getRuleIndex() + ", message=" + this.getMessage() + ", level=" + this.getLevel() + ", locations=" + this.getLocations() + ", properties=" + this.getProperties() + ")";
+            return "SarifLog.Result(ruleId=" + this.getRuleId() + ", ruleIndex=" + this.getRuleIndex() + ", message=" + this.getMessage() + ", level=" + this.getLevel() + ", locations=" + this.getLocations() + ", relatedLocations=" + this.getRelatedLocations() + ", properties=" + this.getProperties() + ")";
         }
     }
 
