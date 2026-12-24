@@ -13,6 +13,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -73,6 +74,22 @@ class JavaLanguageProcessorTest {
             }
         });
         assertThat(log, containsString("Please add the correct jrt-fs.jar explicitly to the auxClasspath"));
+    }
+
+    @Test
+    void newerPlatformClassesShouldNotBeVisible() throws Exception {
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        // the maven build is running java 21+ (enforced)
+        properties.setLanguageVersion("1.8");
+        try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+            assertNotNull(processor.getTypeSystem().getClassSymbol("java.lang.Object"));
+            assertNull(processor.getTypeSystem().getClassSymbol("java.lang.Record"));
+        }
+        properties.setLanguageVersion("17");
+        try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+            assertNotNull(processor.getTypeSystem().getClassSymbol("java.lang.Record"));
+        }
     }
 
     @Test

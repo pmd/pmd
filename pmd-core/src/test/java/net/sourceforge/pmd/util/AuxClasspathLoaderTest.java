@@ -308,6 +308,12 @@ class AuxClasspathLoaderTest {
             assertFalse(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is not deprecated in Java 8");
             assertFalse(hasMethod(loader, "java/lang/String.class", "isBlank"), "String#isBlank was added in Java 11");
             assertNull(loader.findResource("does/not/Exist.class"));
+            assertNull(loader.findResource("java/lang/Module.class"), "Module was added in Java 9");
+            assertNull(loader.findResource("java/lang/Record.class"), "Record was added in Java 16");
+            assertNull(loader.findResource("java/net/http/HttpClient.class"), "package java.net.http was added in Java 11");
+            try (InputStream stream = loader.findResource("sun/misc/Unsafe.class")) {
+                assertNotNull(stream, "sun.misc is not part of ct.sym for Java 8, but it exists");
+            }
             try (InputStream stream = loader.findResource("java.base/module-info.class")) {
                 assertNotNull(stream);
             }
@@ -319,6 +325,9 @@ class AuxClasspathLoaderTest {
                 assertClassFile(stream, javaVersion);
             }
             assertTrue(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is deprecated since Java 9");
+            try (InputStream stream = loader.findResource("java/lang/Module.class")) {
+                assertNotNull(stream, "Module was added in Java 9");
+            }
         }
     }
 

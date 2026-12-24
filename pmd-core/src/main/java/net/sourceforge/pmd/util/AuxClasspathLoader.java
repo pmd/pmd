@@ -69,7 +69,8 @@ import net.sourceforge.pmd.util.log.internal.LogUtil;
  * <p>Since 7.31.0 it also supports loading cross-version symbols from {@code ct.sym}
  * from the JDK installation. This allows to use e.g. JDK 25 to correctly analyze
  * Java 8 code, as long as JDK 25 supports cross-version compilation for Java 8
- * using {@code --release} flag. This is only supported with JDK 11+.</p>
+ * using {@code --release} flag. This is only supported with JDK 11+. Classes, that have been
+ * added to the Java API after the requested version, are not found in that case.</p>
  *
  * <p>To create a new instance, use {@link #create(int, String)}. Because verifying the classpath and
  * opening the platform classloader via the jrt-fs filesystem is expensive, it supports a simple
@@ -161,6 +162,8 @@ public class AuxClasspathLoader implements AutoCloseable {
     private final ZipFile ctSymZip;
     /** Maps e.g. {@code java/lang/Object.class} to the entry in {@link #ctSymZip} for the requested Java version. */
     private final Map<String, String> ctSymEntries;
+    /** All packages of {@link #ctSymEntries}, e.g. {@code java/lang}. */
+    private final Set<String> ctSymPackages;
 
     // this is lazily initialized on first query of a module-info.class
     // Note: access to this field is not synchronized. It might therefore happen, that this field is still null,
@@ -199,6 +202,7 @@ public class AuxClasspathLoader implements AutoCloseable {
             packagesDirsToModules = null;
             platformJavaVersion = determineJavaVersionFromRtJar(auxClasspath);
             ctSymEntries = Collections.emptyMap();
+            ctSymPackages = Collections.emptySet();
             ctSymZip = null;
         } else if (jrtJars.size() == 1) {
             Path jrtJarPath = jrtJars.get(0);
@@ -208,6 +212,9 @@ public class AuxClasspathLoader implements AutoCloseable {
             platformJavaVersion = determineJavaVersion(Paths.get(javaHome));
             ctSymEntries = new HashMap<>();
             ctSymZip = resolveCtSymZip();
+            ctSymPackages = ctSymEntries.keySet().stream()
+                    .map(AuxClasspathLoader::getPackageName)
+                    .collect(Collectors.toSet());
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
@@ -701,6 +708,12 @@ public class AuxClasspathLoader implements AutoCloseable {
             }
         }
 
+        String packageName = getPackageName(name);
+        if (ctSymZip != null && isPackageCoveredByCtSym(packageName)) {
+            // the class exists only in a different Java version
+            return null;
+        }
+
         // then search in jrt-fs, if available
         if (fileSystem != null) {
             if (moduleName != null) {
@@ -711,8 +724,6 @@ public class AuxClasspathLoader implements AutoCloseable {
                 }
             }
 
-            int lastSlash = name.lastIndexOf('/');
-            String packageName = name.substring(0, Math.max(lastSlash, 0));
             Set<String> moduleNames = packagesDirsToModules.get(packageName);
             if (moduleNames != null) {
                 LOG.trace("Trying to find {} in jrt-fs with packageName={} and modules={}",
@@ -728,6 +739,22 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         return null;
+    }
+
+    private static String getPackageName(String resourceName) {
+        return resourceName.substring(0, Math.max(resourceName.lastIndexOf('/'), 0));
+    }
+
+    /**
+     * Whether we can rely on {@code ct.sym} to contain all accessible classes of the given package. In that case,
+     * a missing class doesn't exist in the requested Java version.
+     *
+     * <p>Some packages are not part of {@code ct.sym}, although they exist in the requested Java version. These are
+     * internal packages, but also e.g. {@code sun.misc} or {@code javax.smartcardio} for Java 8. If a package is
+     * completely missing, we only know for {@code java.*}, that it really doesn't exist.</p>
+     */
+    private boolean isPackageCoveredByCtSym(String packageName) {
+        return ctSymPackages.contains(packageName) || packageName.startsWith("java/");
     }
 
     private @Nullable ZipFile openJarFile(Path path) {
