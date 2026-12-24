@@ -1,7 +1,7 @@
 ---
 title: Merging pull requests
 permalink: pmd_projectdocs_committers_merging_pull_requests.html
-last_updated: June 2026 (7.27.0)
+last_updated: December 2026 (7.31.0)
 author: Andreas Dangel <andreas.dangel@adangel.org>
 ---
 
@@ -18,6 +18,10 @@ author: Andreas Dangel <andreas.dangel@adangel.org>
         should be used.
     *   Add the PR to the appropriate milestone:
         If the PR fixes a bug, make sure, that the bug issue is added to the same milestone.
+
+        > **🛈 Note:** This is done automatically by the [PR Automation](pmd_devdocs_github_actions_workflows.html#pr-automation)
+        > when the PR is merged: The milestone of the PR is set (if missing) and all issues, that are
+        > referenced as fixed in the PR description or title, get the same milestone.
     *   Make sure the target branch is set to `main`
 
 2.  Checkout the branch locally:
@@ -48,6 +52,10 @@ author: Andreas Dangel <andreas.dangel@adangel.org>
     *   If the PR fixes a bug, make sure, it is listed under the section "Fixed Issues".
         Also make sure, that the PR description mentions this (e.g. "- Fixes #issue-number") and
         that the PR is linked with the issue. Merging this PR will then automatically close the issue.
+        The title of the PR should then be e.g. "[java] Fix #issue-number: PR title" - this is
+        adjusted automatically, when the PR is opened or its description is changed.
+        Issues, that are only obsolete and not fixed, should be referenced e.g. as "obsoletes #issue-number",
+        so that they don't count as fixed.
     *   Commit these changes with the message:
         
         ```
