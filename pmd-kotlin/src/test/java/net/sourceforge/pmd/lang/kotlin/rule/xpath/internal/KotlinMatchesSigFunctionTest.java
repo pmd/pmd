@@ -212,4 +212,30 @@ class KotlinMatchesSigFunctionTest extends BaseKotlinXPathFunctionTest {
         assertViolationAt(report, 4, 17, "Expected match at list1.size (col 17)");
         assertNoViolationAt(report, 4, 30, "str.length (col 30) must not match List#size()");
     }
+
+    @Test
+    void matchesSigDoesNotMatchCallSiteBeforeMultiLineBodyOnSameLine() {
+        // 'if (d.before(java.util.Date())) throw RuntimeException(\n"expired"\n)':
+        // the Date() constructor call site on line 3 lies outside the multi-line
+        // RuntimeException expression, it must not be matched by that expression too.
+        Report report = runXPath(
+                "//PostfixUnaryExpression[pmd-kotlin:matchesSig('java.util.Date#<init>(*)')]",
+                getResource(RESOURCE_DIR + "/MultiLineBodyUsage.kt"));
+        assertNoErrors(report);
+        assertEquals(2, report.getViolations().size(),
+                "Expected exactly one match for each java.util.Date() call, got: " + report.getViolations());
+        assertViolationAtLine(report, 3, "Expected violation at line 3 (java.util.Date())");
+        assertViolationAtLine(report, 9, "Expected violation at line 9 (java.util.Date())");
+    }
+
+    @Test
+    void matchesSigStillMatchesMultiLineBodyCallItself() {
+        Report report = runXPath(
+                "//PostfixUnaryExpression[pmd-kotlin:matchesSig('java.lang.RuntimeException#<init>(*)')]",
+                getResource(RESOURCE_DIR + "/MultiLineBodyUsage.kt"));
+        assertNoErrors(report);
+        assertEquals(1, report.getViolations().size(),
+                "Expected exactly one RuntimeException constructor match, got: " + report.getViolations());
+        assertViolationAtLine(report, 3, "Expected violation at line 3 (RuntimeException(...))");
+    }
 }
