@@ -32,6 +32,8 @@ import net.sourceforge.pmd.lang.document.InternalApiBridge;
 import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.ConfigurableFileNameRenderer;
+import net.sourceforge.pmd.reporting.FileNameRenderer;
 import net.sourceforge.pmd.reporting.Report;
 import net.sourceforge.pmd.util.log.PmdReporter;
 
@@ -155,7 +157,7 @@ public final class CpdAnalysis implements AutoCloseable {
     }
 
     public void performAnalysis(Consumer<CPDReport> consumer) {
-        try (SourceManager sourceManager = new SourceManager(files.getCollectedFiles())) {
+        try (SourceManager sourceManager = new SourceManager(files.getCollectedFiles(), createFileNameRenderer())) {
             if (sourceManager.isEmpty()) {
                 reporter.warn("No files to analyze. Check input paths and exclude parameters, use --debug to see file collection traces.");
             }
@@ -181,6 +183,18 @@ public final class CpdAnalysis implements AutoCloseable {
             reporter.errorEx("Exception while running CPD", e);
         }
         // source manager is closed and closes all text files now.
+    }
+
+    private FileNameRenderer createFileNameRenderer() {
+        List<Path> relativizeRoots = configuration.getRelativizeRoots();
+        if (relativizeRoots.isEmpty()) {
+            // unlike PMD, CPD reports absolute paths by default
+            return FileId::getAbsolutePath;
+        }
+
+        ConfigurableFileNameRenderer fileNameRenderer = new ConfigurableFileNameRenderer();
+        relativizeRoots.forEach(fileNameRenderer::relativizeWith);
+        return fileNameRenderer;
     }
 
     private boolean shouldAbortEarlyBecauseOfProcessingErrors() {

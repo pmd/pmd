@@ -37,6 +37,12 @@ with `--format sarif`. This allows to upload the found duplications e.g. to GitH
 as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
 of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
 
+#### CPD respects `--relativize-paths-with`
+
+CPD accepted the option `--relativize-paths-with` (`-z`), but ignored it and always reported absolute paths.
+Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
+Without this option, CPD still reports absolute paths.
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -106,6 +112,7 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
     * [#7482](https://github.com/pmd/pmd/issues/7482): \[core] XPath: declare the standard prefix map
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
+    * [#7570](https://github.com/pmd/pmd/issues/7570): \[core] CPD ignores --relativize-paths-with
 * cli
     * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
 * doc
