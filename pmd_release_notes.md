@@ -106,6 +106,9 @@ Without this option, CPD still reports absolute paths.
     *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
         `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
         `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
+*   The Java rule [`ReplaceJavaUtilDate`](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_rules_java_errorprone.html#replacejavautildate) has a new property `reportSqlTypes`.
+    By default, the rule still reports `java.sql.Date`, `java.sql.Time`, `java.sql.Timestamp` and their
+    subtypes. Set the property to `false` to allow these types, e.g. in JDBC code.
 
 ### 🐛️ Fixed Issues
 * core
@@ -176,6 +179,7 @@ Without this option, CPD still reports absolute paths.
     * [#7270](https://github.com/pmd/pmd/issues/7270): \[java] CloseResource: False negative when a resource declared inside a lambda body
     * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False negative when super.finalize() is inside a bare block
     * [#7309](https://github.com/pmd/pmd/issues/7309): \[java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked
+    * [#7554](https://github.com/pmd/pmd/pull/7554): \[java] ReplaceJavaUtilDate: Make JDBC date type reports configurable
 * java-performance
     * [#3775](https://github.com/pmd/pmd/issues/3775): \[java] ConsecutiveAppendsShouldReuse: False negative when .append is wrapped by brace
     * [#7271](https://github.com/pmd/pmd/issues/7271): \[java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda
