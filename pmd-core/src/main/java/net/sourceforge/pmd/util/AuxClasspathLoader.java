@@ -98,6 +98,8 @@ public class AuxClasspathLoader implements AutoCloseable {
 
     private final AtomicBoolean closeRequested = new AtomicBoolean(false);
     private final int majorJavaVersion;
+    /** Number of callers that got this instance via the cache and didn't close it yet. */
+    private @GuardedBy("LOCK") int users;
 
     private static final class Entry {
         private final Path path;
@@ -410,7 +412,7 @@ public class AuxClasspathLoader implements AutoCloseable {
      */
     @Experimental
     public static AuxClasspathLoader create(int majorJavaVersion, String rawAuxClasspath) {
-        return new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+        return create(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
     /**
@@ -428,11 +430,13 @@ public class AuxClasspathLoader implements AutoCloseable {
             AuxClasspathLoader cachedAuxClasspathLoader = cache.get(cacheKey);
             if (cachedAuxClasspathLoader != null) {
                 LOG.debug("Reusing previously cached AuxClasspathLoader");
+                cachedAuxClasspathLoader.users++;
                 return cachedAuxClasspathLoader;
             }
 
             LOG.debug("Creating new AuxClasspathLoader");
             AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, warnOrDebugLogger);
+            newAuxClasspathLoader.users++;
             cache.put(cacheKey, newAuxClasspathLoader);
             return newAuxClasspathLoader;
         }
@@ -441,6 +445,10 @@ public class AuxClasspathLoader implements AutoCloseable {
     /**
      * Enables caching of AuxClasspathLoader instances. This is useful for unit tests or IDE plugins,
      * when PMD is executed multiple times within one JVM instance.
+     *
+     * <p>Every instance created while caching is enabled must be closed exactly once by each caller of
+     * {@link #create(int, String)}. An evicted instance that is still in use stays open until its last
+     * user closes it.</p>
      *
      * @param count Maximum number of instances to be cached. The oldest instances are
      *              evicted first.
@@ -463,6 +471,10 @@ public class AuxClasspathLoader implements AutoCloseable {
                         boolean remove = size() > count;
                         if (remove) {
                             this.remove(eldest.getKey());
+                            if (eldest.getValue().users > 0) {
+                                LOG.debug("Evicted AuxClasspathLoader is still in use, it is closed later");
+                                return false;
+                            }
                             try {
                                 eldest.getValue().close();
                             } catch (IOException e) {
@@ -495,6 +507,7 @@ public class AuxClasspathLoader implements AutoCloseable {
 
             List<AuxClasspathLoader> toBeClosed = new ArrayList<>(cache.values());
             cache = null; // disable reuse, make sure, we actually close (see #close())
+            toBeClosed.forEach(loader -> loader.users = 0);
             try {
                 IOUtil.ensureClosed(toBeClosed, null);
             } catch (Exception e) {
@@ -824,8 +837,13 @@ public class AuxClasspathLoader implements AutoCloseable {
     @Override
     public void close() throws IOException {
         synchronized (LOCK) {
+            users = Math.max(0, users - 1);
             if (cache != null && cache.containsValue(this)) {
                 LOG.debug("Not closing AuxClasspathLoader as it is cached and might be reused");
+                return;
+            }
+            if (users > 0) {
+                LOG.debug("Not closing evicted AuxClasspathLoader as it is still in use");
                 return;
             }
         }

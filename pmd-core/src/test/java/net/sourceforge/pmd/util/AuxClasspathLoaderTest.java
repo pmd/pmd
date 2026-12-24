@@ -13,7 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -331,6 +333,59 @@ class AuxClasspathLoaderTest {
         }
         // closing a zip file closes all input streams that were opened from it
         assertThrows(IOException.class, stream::read, "ct.sym is still open");
+    }
+
+    @Test
+    @SuppressWarnings("PMD.CloseResource") // closed via disableReuse
+    void createShouldUseCache() throws IOException {
+        String lib1 = createLib1().toString();
+
+        AuxClasspathLoader.enableReuse(5);
+        try {
+            AuxClasspathLoader loader = AuxClasspathLoader.create(8, lib1);
+            assertSame(loader, AuxClasspathLoader.create(8, lib1));
+            assertNotSame(loader, AuxClasspathLoader.create(9, lib1), "different java version");
+
+            loader.close();
+            loader.close();
+            assertResource(loader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            assertSame(loader, AuxClasspathLoader.create(8, lib1), "should still be cached after close");
+
+            AuxClasspathLoader.disableReuse();
+            assertClosed(loader); // even if it is in use
+        } finally {
+            AuxClasspathLoader.disableReuse();
+        }
+    }
+
+    @Test
+    @SuppressWarnings("PMD.CloseResource") // closed explicitly to test the eviction
+    void evictionShouldNotCloseLoaderInUse() throws IOException {
+        String lib1 = createLib1().toString();
+        String lib2 = createLib2().toString();
+
+        AuxClasspathLoader.enableReuse(1);
+        try {
+            AuxClasspathLoader inUse = AuxClasspathLoader.create(0, lib1);
+            assertSame(inUse, AuxClasspathLoader.create(0, lib1)); // second user
+
+            AuxClasspathLoader unused = AuxClasspathLoader.create(0, lib2); // evicts "inUse"
+            unused.close();
+            assertResource(inUse, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            inUse.close();
+            assertResource(inUse, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            inUse.close();
+            assertClosed(inUse);
+
+            assertNotSame(inUse, AuxClasspathLoader.create(0, lib1)); // evicts "unused"
+            assertClosed(unused);
+        } finally {
+            AuxClasspathLoader.disableReuse();
+        }
+    }
+
+    private static void assertClosed(AuxClasspathLoader loader) {
+        assertThrows(IllegalStateException.class, () -> loader.findResource("my/package/MyClass.class"));
     }
 
     @Test
