@@ -216,4 +216,22 @@ class EcmascriptParserTest extends EcmascriptParserTestBase {
         ASTAstRoot rootNode = js.parse("(``\n);");
         assertNotNull(rootNode);
     }
+
+    /**
+     * https://github.com/pmd/pmd/issues/7585
+     * Rhino reports code point offsets, so a supplementary character
+     * must not shift the location of the following nodes.
+     */
+    @Test
+    void testLocationAfterEmoji() {
+        String source = "var a = \"\uD83D\uDE00\";\nvar x = tryIt();\n";
+        ASTAstRoot root = js.parse(source);
+
+        Node call = root.descendants(ASTFunctionCall.class).first();
+        assertEquals(2, call.getBeginLine());
+        assertEquals(9, call.getBeginColumn());
+        assertEquals(source.indexOf("tryIt"), call.getTextRegion().getStartOffset());
+        assertEquals("tryIt()", root.getTextDocument().sliceTranslatedText(call.getTextRegion()).toString());
+    }
+
 }
