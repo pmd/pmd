@@ -44,6 +44,13 @@ PARSER_END(MatlabParserImpl)
 <DEFAULT, TRANSPOSE> SPECIAL_TOKEN:
 { <SINGLE_LINE_COMMENT: "%"~["{"](~["\n","\r"])* ("\n"|"\r"|"\r\n")?> }
 
+/*
+ * Matlab ignores the rest of the line after the three dots.
+ * See https://www.mathworks.com/help/matlab/ref/ellipsis.html
+ */
+<DEFAULT, TRANSPOSE> SPECIAL_TOKEN:
+{ <LINE_CONTINUATION: "..." (~["\n","\r"])*> : DEFAULT }
+
 <IN_COMMENT> SPECIAL_TOKEN:
 { <MULTI_LINE_COMMENT: "%}">: DEFAULT }
 
@@ -125,6 +132,14 @@ PARSER_END(MatlabParserImpl)
 <DEFAULT, TRANSPOSE> TOKEN :
 {
     < INT: ( <DIGIT> )+ > : DEFAULT
+|   < INT_BEFORE_LINE_CONTINUATION: <INT> "..." >
+    {
+        // "1..." is the integer "1" and a line continuation, not the float "1." and two dots
+        input_stream.backup(3);
+        Token number = matchedToken.replaceImage(input_stream).withKind(INT);
+        number.specialToken = matchedToken.specialToken;
+        matchedToken = number;
+    } : DEFAULT
 |   < FLOAT:
       <INT> "." ( <INT> )* ( <EXPONENT> )?
     | "." ( <INT> )+ ( <EXPONENT> )?

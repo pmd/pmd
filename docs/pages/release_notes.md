@@ -174,6 +174,8 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
     * [#7538](https://github.com/pmd/pmd/pull/7538): \[kotlin] Update kotlin-type-mapper to 0.9.0
+* matlab
+    * [#4098](https://github.com/pmd/pmd/issues/4098): \[matlab] Lexical error when a comment starts with '#' after `...`
 * test
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
