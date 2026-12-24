@@ -24,6 +24,7 @@ import net.sourceforge.pmd.lang.ast.AstInfo;
 import net.sourceforge.pmd.lang.ast.FileAnalysisException;
 import net.sourceforge.pmd.lang.ast.ParseException;
 import net.sourceforge.pmd.lang.ast.RootNode;
+import net.sourceforge.pmd.lang.ast.impl.CodePointOffsetMapper;
 import net.sourceforge.pmd.lang.ast.impl.SuppressionCommentImpl;
 import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.FileLocation;
@@ -74,8 +75,9 @@ public final class EcmascriptParser implements net.sourceforge.pmd.lang.ast.Pars
 
         List<ParseProblem> errors = parseProblems.stream().filter(p -> p.getType() == ParseProblem.Type.Error).collect(Collectors.toList());
         if (!errors.isEmpty()) {
+            CodePointOffsetMapper offsetMapper = CodePointOffsetMapper.of(task.getTextDocument().getText());
             String errorMessage = errors.stream().map(p -> {
-                TextPos2d textPos2d = task.getTextDocument().lineColumnAtOffset(p.getFileOffset());
+                TextPos2d textPos2d = task.getTextDocument().lineColumnAtOffset(offsetMapper.toUtf16Offset(p.getFileOffset()));
                 FileLocation caret = FileLocation.caret(task.getFileId(), textPos2d.getLine(), textPos2d.getColumn());
                 return caret.startPosToStringWithFile() + ": " + p.getMessage();
             }).collect(Collectors.joining(System.lineSeparator()));

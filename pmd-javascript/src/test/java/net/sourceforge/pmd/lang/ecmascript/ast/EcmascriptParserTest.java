@@ -216,4 +216,21 @@ class EcmascriptParserTest extends EcmascriptParserTestBase {
         ASTAstRoot rootNode = js.parse("(``\n);");
         assertNotNull(rootNode);
     }
+
+    /**
+     * See [core] Wrong line and column after an emoji in languages that use ANTLR #7585
+     */
+    @Test
+    void testLineAndColumnAfterEmoji() {
+        String source = "var a = \"\uD83D\uDE00\uD83D\uDE00\";\nvar b = 1;\n";
+        ASTAstRoot root = js.parse(source);
+        List<ASTVariableDeclaration> decls = root.descendants(ASTVariableDeclaration.class).toList();
+        assertEquals(2, decls.size());
+
+        ASTVariableDeclaration second = decls.get(1);
+        assertEquals(2, second.getBeginLine());
+        assertEquals(1, second.getBeginColumn());
+        assertEquals(2, second.getEndLine());
+        assertEquals(11, second.getEndColumn());
+    }
 }
