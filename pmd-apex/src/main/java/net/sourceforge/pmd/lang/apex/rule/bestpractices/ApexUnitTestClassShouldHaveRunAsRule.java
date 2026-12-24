@@ -4,37 +4,34 @@
 
 package net.sourceforge.pmd.lang.apex.rule.bestpractices;
 
-import java.util.List;
-
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTRunAsBlockStatement;
-import net.sourceforge.pmd.lang.apex.ast.ApexNode;
+import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
- * Apex unit tests should have System.runAs methods in them
+ * Apex unit test classes should have at least one System.runAs call in them
  *
  * @author t.prouvot
  */
 public class ApexUnitTestClassShouldHaveRunAsRule extends AbstractApexUnitTestRule {
 
     @Override
+    public Object visit(ASTUserClass node, Object data) {
+        // A single call anywhere in the class is enough, including helper methods and inner classes
+        if (node.descendants(ASTRunAsBlockStatement.class).crossFindBoundaries().nonEmpty()) {
+            return null;
+        }
+        return super.visit(node, data);
+    }
+
+    @Override
     public Object visit(ASTMethod node, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (!isTestMethodOrClass(node)) {
-            return null;
-        }
-
-        checkForRunAsStatements(node, ctx);
-        return null;
-    }
-
-    private void checkForRunAsStatements(ApexNode<?> node, RuleContext ctx) {
-        final List<ASTRunAsBlockStatement> runAsStatements = node.descendants(ASTRunAsBlockStatement.class).toList();
-
-        if (runAsStatements.isEmpty()) {
+        if (isTestMethodOrClass(node)) {
             ctx.addViolation(node);
         }
+        return null;
     }
 }
