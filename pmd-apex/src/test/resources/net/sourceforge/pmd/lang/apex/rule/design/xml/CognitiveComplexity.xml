@@ -450,13 +450,13 @@ public class StaticRecursion {
     </test-code>
 
     <test-code>
-        <description>A field named after its type is not a class-qualified recursive call (#7294)</description>
+        <description>A field named like the enclosing class is not a class-qualified recursive call (#7294)</description>
         <rule-property name="classReportLevel">1</rule-property>
         <rule-property name="methodReportLevel">1</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 public class Node {
-    Node node;
+    Visitor node;
     public void visit() {
         node.visit();
     }
@@ -476,6 +476,21 @@ public class Overload {
         if (a != null) { add(a, a); }
     }
     public void add(String a, String b) { }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls to another object in a trigger are not recursion (#7294)</description>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>The trigger 'AccountTrigger' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+trigger AccountTrigger on Account (before insert) {
+    TriggerHandler handler = new TriggerHandler();
+    if (Trigger.isBefore) { handler.invoke(); }
 }
 ]]></code>
     </test-code>
