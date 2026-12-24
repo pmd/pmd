@@ -4,124 +4,105 @@
 
 package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
-import static net.sourceforge.pmd.util.CollectionUtil.setOf;
-
-import java.sql.ResultSet;
-import java.util.List;
-import java.util.Set;
-
-import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
-import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
-import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTExpressionStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
-import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTStatementExpressionList;
+import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableDeclarator;
-import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
-import net.sourceforge.pmd.lang.java.ast.ASTWhileStatement;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
-import net.sourceforge.pmd.lang.java.ast.ReturnScopeNode;
-import net.sourceforge.pmd.lang.java.rule.AbstractJavaRule;
-import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
-import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
+import net.sourceforge.pmd.lang.java.ast.UnaryOp;
+import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
+import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass;
+import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass.AssignmentEntry;
+import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
- * Rule that verifies, that the return values of next(), first(), last(), etc.
+ * Rule that verifies, that the return values of next(), previous(), first(), last(),
  * calls to a java.sql.ResultSet are actually verified.
  */
-public class CheckResultSetRule extends AbstractJavaRule {
+public class CheckResultSetRule extends AbstractJavaRulechainRule {
 
-    private static final Set<String> METHODS = setOf("next", "previous", "last", "first");
+    private static final InvocationMatcher.CompoundInvocationMatcher RESULT_SET_NAVIGATION = InvocationMatcher.parseAll(
+            "java.sql.ResultSet#next()",
+            "java.sql.ResultSet#previous()",
+            "java.sql.ResultSet#last()",
+            "java.sql.ResultSet#first()"
+    );
 
-    @Override
-    public Object visit(ASTWhileStatement node, Object data) {
-        // Keep skipping checked navigation conditions and their bodies to avoid existing false positives.
-        if (containsNavigationCall(node.getCondition())) {
-            return null;
-        }
-        // A cached navigation result used as the loop condition also checks the navigation call.
-        if (isCheckedNavigationVariable(node.getCondition())) {
-            return null;
-        }
-        return super.visit(node, data);
-    }
-
-    // Intentionally broad: if any variable in the condition was declared with a navigation
-    // call, the whole body is skipped, so `boolean h = rs.next(); while (h && cond) { rs.next(); }`
-    // is not reported.
-    private boolean isCheckedNavigationVariable(ASTExpression condition) {
-        return condition.descendantsOrSelf().filterIs(ASTAssignableExpr.ASTNamedReferenceExpr.class).any(reference -> {
-            JVariableSymbol symbol = reference.getReferencedSym();
-            if (symbol == null) {
-                return false;
-            }
-            ASTVariableId variableId = symbol.tryGetNode();
-            if (variableId == null) {
-                return false;
-            }
-            ASTExpression initializer = variableId.getInitializer();
-            return initializer != null
-                && initializer.descendantsOrSelf().filterIs(ASTMethodCall.class).any(this::isResultSetMethod);
-        });
-    }
-
-    private boolean containsNavigationCall(ASTExpression condition) {
-        return condition.descendantsOrSelf().filterIs(ASTMethodCall.class).any(this::isResultSetMethod);
+    public CheckResultSetRule() {
+        super(ASTMethodCall.class);
     }
 
     @Override
-    public Object visit(ASTReturnStatement node, Object data) {
-        return null;
-    }
-
-    @Override
-    public Object visit(ASTIfStatement node, Object data) {
-        // Keep skipping checked navigation conditions and their bodies to avoid existing false positives.
-        if (containsNavigationCall(node.getCondition())) {
-            return null;
-        }
-        return super.visit(node, data);
-    }
-
-    @Override
-    public Object visit(ASTMethodCall node, Object data) {
+    public RuleContext visit(ASTMethodCall call, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (isResultSetMethod(node) && !isInConditionOfTernary(node) && !isCheckedIndirectly(node)) {
-            ctx.addViolation(node);
+        if (isResultSetMethod(call) && isResultIgnored(call)) {
+            ctx.addViolation(call);
         }
-        return super.visit(node, data);
+
+        return ctx;
     }
 
     private boolean isResultSetMethod(ASTMethodCall node) {
-        return METHODS.contains(node.getMethodName())
-            && TypeTestUtil.isDeclaredInClass(ResultSet.class, node.getMethodType());
+        return RESULT_SET_NAVIGATION.anyMatch(node);
     }
 
-    private boolean isInConditionOfTernary(ASTMethodCall node) {
-        JavaNode child = node;
-        for (JavaNode parent : node.ancestors().takeWhile(n -> !(n instanceof ReturnScopeNode))) {
-            if (parent instanceof ASTConditionalExpression
-                && ((ASTConditionalExpression) parent).getCondition() == child) {
-                return true;
-            }
-            child = parent;
+    private boolean isResultIgnored(ASTMethodCall call) {
+        if (isDiscardedExpression(call)) {
+            return true;
+        }
+
+        ASTExpression storedValue = skipNegations(call);
+        JavaNode parent = storedValue.getParent();
+
+        if (parent instanceof ASTVariableDeclarator
+                && ((ASTVariableDeclarator) parent).getInitializer() == storedValue
+        ) {
+            return isUnusedStorageExpression(call, storedValue);
+        }
+
+        if (parent instanceof ASTAssignmentExpression
+                && ((ASTAssignmentExpression) parent).getRightOperand() == storedValue
+                && isDiscardedExpression((ASTAssignmentExpression) parent)
+        ) {
+            return isUnusedStorageExpression(call, storedValue);
+        }
+
+        return false;
+    }
+
+    private static ASTExpression skipNegations(ASTExpression expression) {
+        ASTExpression result = expression;
+        while (result.getParent() instanceof ASTUnaryExpression
+                && ((ASTUnaryExpression) result.getParent()).getOperator() == UnaryOp.NEGATION
+        ) {
+            result = (ASTUnaryExpression) result.getParent();
+        }
+        return result;
+    }
+
+    private static boolean isDiscardedExpression(ASTExpression expression) {
+        JavaNode parent = expression.getParent();
+        if (parent instanceof ASTExpressionStatement || parent instanceof ASTStatementExpressionList) {
+            return true;
+        }
+        if (parent instanceof ASTLambdaExpression) {
+            ASTLambdaExpression lambda = (ASTLambdaExpression) parent;
+            return lambda.getExpressionBody() == expression
+                    && lambda.getFunctionalMethod().getReturnType().isVoid();
         }
         return false;
     }
 
-    private boolean isCheckedIndirectly(ASTMethodCall node) {
-        final ASTVariableDeclarator variableDeclarator = node.ancestors()
-                .takeWhile(n -> !(n instanceof ReturnScopeNode))
-                .first(ASTVariableDeclarator.class);
-
-        if (variableDeclarator == null) {
-            return false;
-        }
-
-        final List<ASTAssignableExpr.ASTNamedReferenceExpr> usages = variableDeclarator.getVarId().getLocalUsages();
-        //check that the result is used and its first usage is not overwriting the result
-        return !usages.isEmpty() && usages.get(0).getAccessType() == ASTAssignableExpr.AccessType.READ;
+    private static boolean isUnusedStorageExpression(ASTMethodCall call, ASTExpression storedValue) {
+        return DataflowPass.getDataflowResult(call.getRoot()).getUnusedAssignments().stream()
+                .filter(entry -> !entry.isField())
+                .map(AssignmentEntry::getRhsAsExpression)
+                .anyMatch(expression -> expression == storedValue);
     }
 }
