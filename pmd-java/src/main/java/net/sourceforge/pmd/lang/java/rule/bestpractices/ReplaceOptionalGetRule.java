@@ -24,12 +24,11 @@ import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
 import net.sourceforge.pmd.util.OptionalBool;
 
-
 public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
 
     private static final PropertyDescriptor<Boolean> ALLOW_GUARDED =
             PropertyFactory.booleanProperty("allowGuarded")
-                    .desc("Allow calls to Optional.get() when guarded by a matching Optional.isPresent() check")
+                    .desc("Allow calls to Optional.get() when guarded by a matching Optional.isPresent() or Optional.isEmpty() check")
                     .defaultValue(true)
                     .build();
 
@@ -67,7 +66,7 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == ifStatement.getCondition()) {
                 continue;
             }
-            OptionalBool condition = JavaAstUtils.evaluateGuard(ifStatement.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+            OptionalBool condition = JavaAstUtils.evaluateGuard(ifStatement.getCondition(), (c, positive) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
                 return condition == OptionalBool.definitely(intermediate == ifStatement.getThenBranch());
             }
@@ -85,7 +84,7 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
             if (intermediate == conditionalExpression.getCondition()) {
                 continue;
             }
-            OptionalBool condition = JavaAstUtils.evaluateGuard(conditionalExpression.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+            OptionalBool condition = JavaAstUtils.evaluateGuard(conditionalExpression.getCondition(), (c, positive) -> checkMethodCall(c, getQualifier));
             if (condition.isKnown()) {
                 return condition == OptionalBool.definitely(intermediate == conditionalExpression.getThenBranch());
             }
@@ -95,7 +94,7 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
         for (ASTInfixExpression infixExpression : getCall.ancestors(ASTInfixExpression.class)) {
             if (BinaryOp.CONDITIONAL_OPS.contains(infixExpression.getOperator())
                     && isDescendant(infixExpression.getRightOperand(), getCall)) {
-                OptionalBool condition = JavaAstUtils.evaluateGuard(infixExpression.getLeftOperand(), (c, negated) -> checkMethodCall(c, getQualifier));
+                OptionalBool condition = JavaAstUtils.evaluateGuard(infixExpression.getLeftOperand(), (c, positive) -> checkMethodCall(c, getQualifier));
                 // a.isPresent() && a.get().foo() and !a.isPresent() || a.get().foo() are both safe
                 if (condition.isKnown()) {
                     return condition == OptionalBool.definitely(infixExpression.getOperator() == BinaryOp.CONDITIONAL_AND);
@@ -117,14 +116,14 @@ public class ReplaceOptionalGetRule extends AbstractJavaRulechainRule {
                 ASTIfStatement ifStmt = (ASTIfStatement) statements.get(i);
 
                 if (isAbrupt(ifStmt.getThenBranch())) {
-                    OptionalBool guard = JavaAstUtils.evaluateGuard(ifStmt.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+                    OptionalBool guard = JavaAstUtils.evaluateGuard(ifStmt.getCondition(), (c, positive) -> checkMethodCall(c, getQualifier));
                     if (guard == OptionalBool.definitely(false)) {
                         return true;
                     }
                 }
 
                 if (ifStmt.getElseBranch() != null && isAbrupt(ifStmt.getElseBranch())) {
-                    OptionalBool guard = JavaAstUtils.evaluateGuard(ifStmt.getCondition(), (c, negated) -> checkMethodCall(c, getQualifier));
+                    OptionalBool guard = JavaAstUtils.evaluateGuard(ifStmt.getCondition(), (c, positive) -> checkMethodCall(c, getQualifier));
                     if (guard == OptionalBool.definitely(true)) {
                         return true;
                     }

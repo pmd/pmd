@@ -67,7 +67,7 @@ Without this option, CPD still reports absolute paths.
     Empty strings needed to convert a value to a string, e.g. `"" + 1`, are not reported.
 *   The new Java rule {% rule java/bestpractices/ReplaceOptionalGet %}
     reports usages of `Optional#get()`, since the method is not transparent about possibly throwing exceptions.
-    Such usages should be either replaced by the more explicit `Optional#orElseThrow()`, or refactored using 
+    Such usages should be either replaced by the more explicit `Optional#orElseThrow()`, or refactored using
     safer APIs such as `Optional#ifPresent()`. The rule can be configured to report only usages not guarded by
     `Optional#isPresent()` (default behavior) or all usages.
 #### Changed Rules
@@ -121,8 +121,7 @@ Without this option, CPD still reports absolute paths.
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
     * [#7570](https://github.com/pmd/pmd/issues/7570): \[core] CPD ignores --relativize-paths-with
 * cli
-    * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
-* doc
+    * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil)* doc
     * [#7470](https://github.com/pmd/pmd/issues/7470): \[doc] Use html-proofer for the website
 * apex-bestpractices
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
@@ -174,7 +173,7 @@ Without this option, CPD still reports absolute paths.
     * [#4570](https://github.com/pmd/pmd/issues/4570): \[java] CommentRequired: Private classes and members should not be flagged by default
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
-    * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops 
+    * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops
     * [#4469](https://github.com/pmd/pmd/issues/4469): \[java] DoNotTerminateVM: False negative when system exit in lambda
     * [#6562](https://github.com/pmd/pmd/issues/6562): \[java] CloseResource: Disallow allowedResourceTypes classes returned by certain methods
     * [#6629](https://github.com/pmd/pmd/issues/6629): \[java] ImplicitSwitchFallThrough: Improve documentation of fallthrough comment behavior

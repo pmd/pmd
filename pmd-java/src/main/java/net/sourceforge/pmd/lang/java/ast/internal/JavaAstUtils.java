@@ -791,7 +791,6 @@ public final class JavaAstUtils {
         return false;
     }
 
-
     /**
      * Tests if the node is an {@link ASTAssignmentExpression} with the given operator.
      */
@@ -862,7 +861,6 @@ public final class JavaAstUtils {
         return stmt.ancestors().first(ReturnScopeNode.class);
     }
 
-
     /**
      * Return true if the variable is effectively final. This means
      * the variable is never reassigned.
@@ -895,7 +893,6 @@ public final class JavaAstUtils {
         return !(loop instanceof ASTForeachStatement)
                 && (loop.getCondition() == null || isBooleanLiteral(loop.getCondition(), true));
     }
-
 
     /**
      * Return true if this switch is total with respect to the scrutinee

@@ -106,7 +106,8 @@
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Foo {
-   boolean check(Oject obj) {
+   boolean check(Object obj) {
+       boolean compound = true && (((Foo) obj).toString() != null && obj instanceof Foo);
        return ((Foo) obj).toString() != null && obj instanceof Foo;
    }
 }

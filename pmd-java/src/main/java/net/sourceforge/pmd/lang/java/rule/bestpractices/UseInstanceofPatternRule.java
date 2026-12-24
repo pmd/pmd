@@ -7,6 +7,7 @@ package net.sourceforge.pmd.lang.java.rule.bestpractices;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_AND;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_OPS;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.INSTANCEOF;
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isSameReference;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -26,13 +27,9 @@ import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTType;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTTypePattern;
-import net.sourceforge.pmd.lang.java.ast.ASTVariableAccess;
-import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
-import net.sourceforge.pmd.lang.java.symbols.JLocalVariableSymbol;
-import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.table.internal.AbruptCompletionAnalysis;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.lang.java.types.TypeOps;
@@ -237,7 +234,7 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
                 continue;
             }
             boolean positive = chain.getOperator() == CONDITIONAL_AND;
-            GuardInfo guardInfo = findMatchingGuard(chain, positive, cast, castType);
+            GuardInfo guardInfo = findMatchingGuard(chain.getLeftOperand(), positive, cast, castType);
             if (guardInfo != null) {
                 return guardInfo;
             }
@@ -283,12 +280,9 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
         ASTInfixExpression infix = (ASTInfixExpression) expr;
 
         JTypeMirror type = testedType(infix.getRightOperand());
-        if (type == null || !type.equals(castType) || !isSameSubject(infix.getLeftOperand(), castOperand)) {
+        if (type == null || !type.equals(castType) || !isSameReference(infix.getLeftOperand(), castOperand)) {
             return null;
         }
-
-
-
         return infix;
     }
 
@@ -307,25 +301,6 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             return null;
         }
         return mirror;
-    }
-
-    private static boolean isSameSubject(ASTExpression guardSubject, ASTExpression castOperand) {
-        if (JavaAstUtils.isUnqualifiedThis(guardSubject) && JavaAstUtils.isUnqualifiedThis(castOperand)) {
-            return true;
-        }
-        if (JavaAstUtils.isUnqualifiedSuper(guardSubject) && JavaAstUtils.isUnqualifiedSuper(castOperand)) {
-            return true;
-        }
-        if (guardSubject instanceof ASTVariableAccess && castOperand instanceof ASTVariableAccess) {
-            JVariableSymbol s1 = ((ASTVariableAccess) guardSubject).getReferencedSym();
-            JVariableSymbol s2 = ((ASTVariableAccess) castOperand).getReferencedSym();
-            if (!(s1 instanceof JLocalVariableSymbol) || !s1.equals(s2)) {
-                return false;
-            }
-            ASTVariableId varId = s1.tryGetNode();
-            return varId != null && JavaAstUtils.isEffectivelyFinal(varId);
-        }
-        return false;
     }
 
     private static boolean isDescendant(JavaNode ancestor, JavaNode node) {

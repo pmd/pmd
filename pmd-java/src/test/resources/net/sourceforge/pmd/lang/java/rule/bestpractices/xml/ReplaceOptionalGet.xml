@@ -191,8 +191,8 @@ class Foo {
         <code><![CDATA[
 import java.util.Optional;
 class Foo {
-	public void optionalHeaders(@Header("foo") Optional<String> foo2) {
-		this.arguments.put("foo2", (foo2.isPresent() ? foo2.get() : null));
+	public void optionalHeaders(Optional<String> foo2) {
+		System.out.println(foo2.isPresent() ? foo2.get() : null);
 	}
 }
         ]]>
@@ -249,4 +249,194 @@ class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>allows get guarded by early throw</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (!value.isPresent()) {
+            throw new IllegalArgumentException("Value is empty");
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get guarded by abrupt else with throw</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (value.isPresent()) {
+            // normal flow
+        } else {
+            throw new IllegalArgumentException("Value is empty");
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get guarded by abrupt else with return</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (value.isPresent()) {
+            // normal flow
+        } else {
+            return "default";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get with early exit and AND condition</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (!value.isPresent() || false) {
+            return "empty";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get with early exit and OR condition</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (value.isEmpty() || false) {
+            return "empty";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>reports get with non-guarding early exit</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (true) {
+            return "other condition";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get guarded by early exit with break in loop</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        for (int i = 0; i < 10; i++) {
+            if (!value.isPresent()) {
+                break;
+            }
+            System.out.println(value.get());
+        }
+        return "ok";
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get guarded by early exit with continue in loop</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        for (int i = 0; i < 10; i++) {
+            if (!value.isPresent()) {
+                continue;
+            }
+            System.out.println(value.get());
+        }
+        return "ok";
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>reports get not guarded by mismatched early exit</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (value.isPresent()) {
+            return "has value";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get with multiple early exits</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (!value.isPresent()) {
+            return "empty";
+        }
+        if (value.get().length() == 0) {
+            return "blank";
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>allows get with isPresent check and early exit</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Optional;
+class Foo {
+    String foo(Optional<String> value) {
+        if (!value.isPresent()) {
+            throw new RuntimeException();
+        }
+        return value.get();
+    }
+}
+        ]]></code>
+    </test-code>
+
 </test-data>
