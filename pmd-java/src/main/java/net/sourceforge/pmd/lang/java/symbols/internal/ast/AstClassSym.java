@@ -19,7 +19,6 @@ import org.pcollections.PSet;
 
 import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
-import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTClassDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTClassType;
@@ -194,11 +193,11 @@ final class AstClassSym
                     int accessModifier = -1;
 
                     if (fieldGetter != null) {
-                        accessModifier = getLombokAccessModifier(fieldGetter);
+                        accessModifier = LombokUtil.getAccessModifier(fieldGetter, ASTMemberValuePair.VALUE_ATTR);
                     } else {
                         ASTAnnotation classGetter = node.getAnnotation(LOMBOK_GETTER);
                         if (classGetter != null) {
-                            accessModifier = getLombokAccessModifier(classGetter);
+                            accessModifier = LombokUtil.getAccessModifier(classGetter, ASTMemberValuePair.VALUE_ATTR);
                         } else if (JavaAstUtils.hasAnyAnnotation(node, setOf(LOMBOK_DATA, LOMBOK_VALUE))) {
                             accessModifier = Modifier.PUBLIC;
                         }
@@ -213,6 +212,8 @@ final class AstClassSym
                         }
                     }
                 });
+
+        LombokUtil.addConstructors(this, node, declaredFields, declaredCtors);
 
         return addLombokBuilders();
     }
@@ -247,7 +248,7 @@ final class AstClassSym
         if (builder == null) {
             return;
         }
-        int visibility = getLombokAccessModifier(builder, "access");
+        int visibility = LombokUtil.getAccessModifier(builder, "access");
         if (visibility == -1) {
             return; // AccessLevel.NONE is not valid for @Builder
         }
@@ -376,36 +377,6 @@ final class AstClassSym
         ASTMemberValue value = annot.getAttribute(attrName);
         return value == null ? null : value.getConstValue();
     }
-
-    private int getLombokAccessModifier(ASTAnnotation annot) {
-        return getLombokAccessModifier(annot, ASTMemberValuePair.VALUE_ATTR);
-    }
-
-    private int getLombokAccessModifier(ASTAnnotation annot, String attrName) {
-        return annot.getFlatValue(attrName)
-                .filter(v -> v instanceof ASTNamedReferenceExpr)
-                .toStream()
-                .map(ASTNamedReferenceExpr.class::cast)
-                .map(ASTNamedReferenceExpr::getName)
-                .findFirst()
-                .map(accessLevel -> {
-                    switch (accessLevel) {
-                    case "PROTECTED":
-                        return Modifier.PROTECTED;
-                    case "PACKAGE":
-                        return 0;
-                    case "PRIVATE":
-                        return Modifier.PRIVATE;
-                    case "NONE":
-                        return -1; // special value for NONE, we'll use -1 as a flag or handle it
-                    case "PUBLIC":
-                    default:
-                        return Modifier.PUBLIC;
-                    }
-                })
-                .orElse(Modifier.PUBLIC); // lombok generates by default public members
-    }
-
 
     private List<JRecordComponentSymbol> mapComponentsToMutableList(AstSymFactory factory,
                                                           ASTRecordComponentList components,

@@ -149,6 +149,7 @@ of the duplicated code are included as locations. See [Report formats for CPD]({
 * java-design
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
+    * [#7214](https://github.com/pmd/pmd/issues/7214): \[java] ClassWithOnlyPrivateConstructorsShouldBeFinal: False negative for Lombok generated private constructor
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
     * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records
