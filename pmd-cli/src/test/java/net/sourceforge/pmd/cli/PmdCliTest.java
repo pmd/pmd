@@ -199,7 +199,7 @@ class PmdCliTest extends BaseCliTest {
             runCli(OK,
                     "--dir", srcDir.toString(), "--rulesets", DUMMY_RULESET_WITH_VIOLATIONS, "--exclude", srcDir.toString(), "--debug")
                     .verify(r -> {
-                        r.checkStdErr(containsString("No files to analyze"));
+                        r.checkStdErr(containsString("[INFO] No files to analyze"));
                         r.checkStdOut(emptyString());
                     });
         });

@@ -31,6 +31,7 @@ class CPDConfigurationTest {
         renderersToTest.put("vs", VSRenderer.class);
         renderersToTest.put("text", SimpleRenderer.class);
         renderersToTest.put("markdown", MarkdownRenderer.class);
+        renderersToTest.put("sarif", SarifRenderer.class);
 
         for (Map.Entry<String, Class<? extends CPDReportRenderer>> entry : renderersToTest.entrySet()) {
             CPDReportRenderer r = CPDConfiguration.createRendererByName(entry.getKey(), StandardCharsets.UTF_8);
