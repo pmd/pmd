@@ -37,6 +37,12 @@ with `--format sarif`. This allows to upload the found duplications e.g. to GitH
 as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
 of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
 
+#### CPD respects `--relativize-paths-with`
+
+CPD accepted the option `--relativize-paths-with` (`-z`), but ignored it and always reported absolute paths.
+Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
+Without this option, CPD still reports absolute paths.
+
 #### Analyzing older Java versions with a newer JDK
 
 When an auxClasspath is configured, PMD now resolves the classes of the Java platform for the Java version
@@ -115,10 +121,13 @@ See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#pro
 
 ### 🐛️ Fixed Issues
 * core
-    * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
     * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD SARIF support
+    * [#6236](https://github.com/pmd/pmd/issues/6236): \[core] Log "No files to analyze." message on INFO instead of warning
+    * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
+    * [#7482](https://github.com/pmd/pmd/issues/7482): \[core] XPath: declare the standard prefix map
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
+    * [#7570](https://github.com/pmd/pmd/issues/7570): \[core] CPD ignores --relativize-paths-with
 * cli
     * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
 * doc
@@ -145,6 +154,7 @@ See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#pro
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
     * [#7394](https://github.com/pmd/pmd/issues/7394): \[java] ParseException for a record declared in an annotation interface
     * [#7475](https://github.com/pmd/pmd/issues/7475): \[java] Processing error "Disambiguation pass should resolve everything except qualified ctor calls" for a class with a static on-demand import of itself and an implements clause
+    * [#7565](https://github.com/pmd/pmd/issues/7565): \[java] Error for record with Lombok Builder and annotated component
 * java-bestpractices
     * [#2132](https://github.com/pmd/pmd/issues/2132): \[java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
@@ -157,11 +167,13 @@ See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#pro
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
     * [#7341](https://github.com/pmd/pmd/issues/7341): \[java] ArrayIsStoredDirectly: False negative when arrays stored through a generic accessor
+    * [#7425](https://github.com/pmd/pmd/issues/7425): \[java] UnusedAssignment: False negative when a variable is reassigned in every branch of a total switch
 * java-codestyle
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
+    * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
