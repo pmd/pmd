@@ -275,4 +275,48 @@ public class ReproducerFor5084 {
 }
 ]]></code>
     </test-code>
+    <test-code>
+        <description>[java] CognitiveComplexity: False negative for mixed or separate &amp;&amp; / || sequences in one statement #7555</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>5</expected-problems>
+        <expected-messages>
+            <message>The method 'alternatingOperators(boolean, boolean, boolean, boolean)' has a cognitive complexity of 3, current threshold is 1</message>
+            <message>The method 'sonarExample(boolean, boolean, boolean, boolean, boolean, boolean)' has a cognitive complexity of 3, current threshold is 1</message>
+            <message>The method 'sequencesInTwoArguments(boolean, boolean, boolean, boolean)' has a cognitive complexity of 2, current threshold is 1</message>
+            <message>The method 'lambdaInsideChain(boolean, boolean, List)' has a cognitive complexity of 2, current threshold is 1</message>
+            <message>The method 'negatedOperand(boolean, boolean, boolean)' has a cognitive complexity of 2, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+import java.util.List;
+
+public class Foo {
+    // three sequences (&&, ||, &&) = 3
+    boolean alternatingOperators(boolean a, boolean b, boolean c, boolean d) {
+        return a && b || c && d;
+    }
+
+    // the example from the SonarSource documentation: three sequences = 3
+    boolean sonarExample(boolean a, boolean b, boolean c, boolean d, boolean e, boolean f) {
+        return a && b && c || d || e && f;
+    }
+
+    // two separate && sequences = 2
+    void sequencesInTwoArguments(boolean a, boolean b, boolean c, boolean d) {
+        take(a && b, c && d);
+    }
+
+    // the lambda holds its own && sequence = 2
+    boolean lambdaInsideChain(boolean a, boolean b, List<Boolean> flags) {
+        return a && flags.stream().anyMatch(x -> x && b);
+    }
+
+    // a negated operand starts its own sequence = 2
+    boolean negatedOperand(boolean a, boolean b, boolean c) {
+        return a && !(b && c);
+    }
+
+    void take(boolean x, boolean y) {}
+}
+            ]]></code>
+    </test-code>
 </test-data>

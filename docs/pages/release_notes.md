@@ -164,6 +164,7 @@ Without this option, CPD still reports absolute paths.
     * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
+    * [#7555](https://github.com/pmd/pmd/issues/7555): \\[java] CognitiveComplexity: False negative for mixed or separate && / || sequences in one statement
 * java-documentation
     * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records
     * [#4570](https://github.com/pmd/pmd/issues/4570): \[java] CommentRequired: Private classes and members should not be flagged by default

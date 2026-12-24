@@ -7,13 +7,13 @@ package net.sourceforge.pmd.lang.java.metrics.internal;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTBreakStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTCatchClause;
 import net.sourceforge.pmd.lang.java.ast.ASTClassBody;
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTContinueStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTDoStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTForStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
@@ -23,12 +23,10 @@ import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTSwitchExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTSwitchStatement;
-import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTWhileStatement;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.JavaVisitorBase;
-import net.sourceforge.pmd.lang.java.ast.UnaryOp;
 import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JMethodSymbol;
 
@@ -44,15 +42,12 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
     /** Instance. */
     public static final CognitiveComplexityVisitor INSTANCE = new CognitiveComplexityVisitor();
 
-    public enum BooleanOp { AND, OR }
-
     public static class State {
 
 
         private int complexity = 0;
         private int nestingLevel = 0;
 
-        private BooleanOp currentBooleanOperation = null;
         private final Deque<ASTMethodDeclaration> methodStack;
 
         public State(JavaNode topNode) {
@@ -90,16 +85,6 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
 
         void decreaseNestingLevel() {
             nestingLevel--;
-        }
-
-        void booleanOperation(BooleanOp op) {
-            if (currentBooleanOperation != op) {
-                if (op != null) {
-                    fundamentalComplexity();
-                }
-
-                currentBooleanOperation = op;
-            }
         }
 
         void pushMethod(ASTMethodDeclaration calledMethod) {
@@ -142,8 +127,7 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
         @Override
         public String toString() {
             return "State{complexity=" + complexity
-                + ", nestingLevel=" + nestingLevel
-                + ", currentBooleanOperation=" + currentBooleanOperation + '}';
+                + ", nestingLevel=" + nestingLevel + '}';
         }
     }
 
@@ -197,37 +181,51 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
 
     @Override
     public Void visit(ASTInfixExpression node, State state) {
-        BinaryOp op = node.getOperator();
-        if (op == BinaryOp.CONDITIONAL_AND) {
-            state.booleanOperation(BooleanOp.AND);
-        } else if (op == BinaryOp.CONDITIONAL_OR) {
-            state.booleanOperation(BooleanOp.OR);
+        if (isConditional(node) && !isConditional(node.getParent())) {
+            // Count one fundamental increment per sequence of like operators
+            // in the whole && / || expression, in source order. Counting the
+            // operators as the visitor meets them in tree order instead
+            // undercounts alternating operators (a && b || c && d has three
+            // sequences, but both && nodes are visited in a row under the ||)
+            // and lets a sequence in a second argument, a ternary branch or
+            // a lambda continue the previous one (#7555). A negated operand
+            // is not a && / || node, so a && !(b && c) still counts as two
+            // sequences: the inner expression is visited on its own below.
+            countBooleanSequences(node, state);
         }
         return visitChildren(node, state);
     }
 
-    @Override
-    public Void visit(ASTUnaryExpression node, State state) {
-
-        if (node.getOperator() == UnaryOp.NEGATION) {
-            state.booleanOperation(null);
+    private static boolean isConditional(JavaNode node) {
+        if (!(node instanceof ASTInfixExpression)) {
+            return false;
         }
-
-        return visitChildren(node, state);
+        BinaryOp op = ((ASTInfixExpression) node).getOperator();
+        return op == BinaryOp.CONDITIONAL_AND || op == BinaryOp.CONDITIONAL_OR;
     }
 
-    @Override
-    public Void visit(ASTBlock node, State state) {
-
-        for (JavaNode child : node.children()) {
-            // This needs to happen because the current 'run' of boolean operations is terminated
-            // once we finish a statement.
-            state.booleanOperation(null);
-
-            child.acceptVisitor(this, state);
+    private static void countBooleanSequences(ASTInfixExpression node, State state) {
+        BinaryOp previous = collectOperators(node.getLeftOperand(), null, state);
+        if (previous != node.getOperator()) {
+            state.fundamentalComplexity();
         }
+        collectOperators(node.getRightOperand(), node.getOperator(), state);
+    }
 
-        return null;
+    // Walks a && / || expression in source order, adding one fundamental
+    // increment whenever the operator changes, and returns the last
+    // operator seen (or the incoming one if the operand holds none).
+    private static BinaryOp collectOperators(ASTExpression operand, BinaryOp previous, State state) {
+        if (!isConditional(operand)) {
+            return previous;
+        }
+        ASTInfixExpression infix = (ASTInfixExpression) operand;
+        previous = collectOperators(infix.getLeftOperand(), previous, state);
+        if (previous != infix.getOperator()) {
+            state.fundamentalComplexity();
+            previous = infix.getOperator();
+        }
+        return collectOperators(infix.getRightOperand(), previous, state);
     }
 
     @Override
