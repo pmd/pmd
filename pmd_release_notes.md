@@ -153,6 +153,7 @@ of the duplicated code are included as locations. See [Report formats for CPD](h
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
+    * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation

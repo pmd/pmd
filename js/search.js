@@ -2840,7 +2840,7 @@ let pmd_doc_search_index = [
   "tags": "",
   "keywords": "Immutable Field",
   "url": "pmd_rules_java_design.html#immutablefield",
-  "summary": "Reports non-final fields whose value never changes once object initialization ends, and hence may be..."
+  "summary": "Reports non-final fields, including static fields, whose value never changes after initialization, and hence may..."
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/design.md",
