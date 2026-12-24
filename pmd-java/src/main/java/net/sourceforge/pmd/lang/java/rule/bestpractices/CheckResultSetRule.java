@@ -48,6 +48,15 @@ public class CheckResultSetRule extends AbstractJavaRule {
         return super.visit(node, data);
     }
 
+    @Override
+    public Object visit(ASTDoStatement node, Object data) {
+        if (containsNavigationCall(node.getCondition())) {
+            // Checked navigation in the guard still leaves the loop body to inspect.
+            return node.getBody().acceptVisitor(this, data);
+        }
+        return super.visit(node, data);
+    }
+
     // Intentionally broad: if any variable in the condition was declared with a navigation
     // call, the whole body is skipped, so `boolean h = rs.next(); while (h && cond) { rs.next(); }`
     // is not reported.
@@ -89,7 +98,7 @@ public class CheckResultSetRule extends AbstractJavaRule {
     public Object visit(ASTMethodCall node, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (isResultSetMethod(node) && !isInTernaryOrDoWhileCondition(node) && !isCheckedIndirectly(node)) {
+        if (isResultSetMethod(node) && !isInConditionOfTernary(node) && !isCheckedIndirectly(node)) {
             ctx.addViolation(node);
         }
         return super.visit(node, data);
@@ -100,11 +109,11 @@ public class CheckResultSetRule extends AbstractJavaRule {
             && TypeTestUtil.isDeclaredInClass(ResultSet.class, node.getMethodType());
     }
 
-    private boolean isInTernaryOrDoWhileCondition(ASTMethodCall node) {
+    private boolean isInConditionOfTernary(ASTMethodCall node) {
         JavaNode child = node;
         for (JavaNode parent : node.ancestors().takeWhile(n -> !(n instanceof ReturnScopeNode))) {
-            if ((parent instanceof ASTConditionalExpression && ((ASTConditionalExpression) parent).getCondition() == child)
-                || (parent instanceof ASTDoStatement && ((ASTDoStatement) parent).getCondition() == child)) {
+            if (parent instanceof ASTConditionalExpression
+                && ((ASTConditionalExpression) parent).getCondition() == child) {
                 return true;
             }
             child = parent;
