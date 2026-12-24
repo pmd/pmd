@@ -21,4 +21,28 @@ func a() throws {}
 try! a()
         ]]></code>
    </test-code>
+
+   <test-code>
+      <description>#7585 Wrong line after emoji</description>
+      <expected-problems>1</expected-problems>
+      <expected-linenumbers>4</expected-linenumbers>
+      <code><![CDATA[
+let a = "😀"
+
+let x =
+try! run()
+        ]]></code>
+   </test-code>
+
+   <test-code>
+      <description>#7585 Wrong line after multiple emojis</description>
+      <expected-problems>1</expected-problems>
+      <expected-linenumbers>4</expected-linenumbers>
+      <code><![CDATA[
+let a = "😀😀😀😀😀😀😀😀😀😀😀😀"
+
+let x =
+try! run()
+        ]]></code>
+   </test-code>
 </test-data>

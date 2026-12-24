@@ -10,6 +10,7 @@ import org.antlr.v4.runtime.tree.ErrorNode;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import net.sourceforge.pmd.lang.ast.impl.CodePointOffsetMapper;
 import net.sourceforge.pmd.lang.ast.impl.GenericNode;
 import net.sourceforge.pmd.lang.ast.impl.antlr4.BaseAntlrNode.AntlrToPmdParseTreeAdapter;
 import net.sourceforge.pmd.lang.document.FileLocation;
@@ -75,12 +76,9 @@ public abstract class BaseAntlrNode<A extends AntlrToPmdParseTreeAdapter<N>, N e
     public TextRegion getTextRegion() {
         Token firstAntlrToken = getFirstAntlrToken();
         Token lastAntlrToken = getLastAntlrToken();
-        if (lastAntlrToken == null) {
-            return TextRegion.fromOffsetLength(firstAntlrToken.getStartIndex(), firstAntlrToken.getStopIndex() + 1);
-        } else {
-            return TextRegion.fromBothOffsets(firstAntlrToken.getStartIndex(),
-                    lastAntlrToken.getStopIndex() + 1);
-        }
+        Token stopToken = lastAntlrToken == null ? firstAntlrToken : lastAntlrToken;
+        return CodePointOffsetMapper.forAst(getAstInfo())
+            .regionFromCodePoints(firstAntlrToken.getStartIndex(), stopToken.getStopIndex() + 1);
     }
 
     void setIndexInParent(int indexInParent) {

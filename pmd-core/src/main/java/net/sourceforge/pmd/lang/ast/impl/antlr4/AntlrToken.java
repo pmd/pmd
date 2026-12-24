@@ -8,6 +8,7 @@ import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.Token;
 
 import net.sourceforge.pmd.lang.ast.GenericToken;
+import net.sourceforge.pmd.lang.ast.impl.CodePointOffsetMapper;
 import net.sourceforge.pmd.lang.document.FileLocation;
 import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextRegion;
@@ -41,8 +42,30 @@ public class AntlrToken implements GenericToken<AntlrToken> {
         this.previousComment = previousComment;
         this.textDoc = textDoc;
         this.image = token.getText();
-        this.startOffset = token.getStartIndex();
-        this.endOffset = token.getStopIndex() + 1; // exclusive
+        int startCp = token.getStartIndex();
+        int endCp = Math.max(startCp, token.getStopIndex() + 1); // exclusive
+        if (textDoc != null && startCp >= 0) {
+            CodePointOffsetMapper mapper = CodePointOffsetMapper.of(textDoc.getText());
+            this.startOffset = mapper.toUtf16Offset(startCp);
+            this.endOffset = mapper.toUtf16Offset(endCp);
+        } else {
+            this.startOffset = startCp;
+            this.endOffset = endCp;
+        }
+        this.channel = token.getChannel();
+        this.kind = token.getType();
+    }
+
+    AntlrToken(final Token token,
+               final AntlrToken previousComment,
+               TextDocument textDoc,
+               int startOffset,
+               int endOffset) {
+        this.previousComment = previousComment;
+        this.textDoc = textDoc;
+        this.image = token.getText();
+        this.startOffset = startOffset;
+        this.endOffset = endOffset;
         this.channel = token.getChannel();
         this.kind = token.getType();
     }
