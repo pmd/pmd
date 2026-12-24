@@ -48,6 +48,21 @@ public class Foo {
     </test-code>
 
     <test-code>
+        <description>ok, JDBC date types are excluded when configured</description>
+        <rule-property name="reportSqlTypes">false</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    java.sql.Date sqlDate;
+    java.sql.Time sqlTime;
+    java.sql.Timestamp sqlTimestamp;
+    java.util.Date utilDate;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>ok, not java.util.Date</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
