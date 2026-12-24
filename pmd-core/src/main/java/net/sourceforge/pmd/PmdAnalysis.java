@@ -417,6 +417,7 @@ public final class PmdAnalysis implements AutoCloseable {
             throw new RuntimeException("Exception while initializing analysis listeners", e);
         }
 
+        Throwable analysisFailure = null;
         try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.FILE_PROCESSING)) {
             for (final Rule rule : removeBrokenRules(rulesets)) {
                 // todo Just like we throw for invalid properties, "broken rules"
@@ -453,6 +454,7 @@ public final class PmdAnalysis implements AutoCloseable {
                         analyses.add(lpRegistry.getProcessor(lang).launchAnalysis(analysisTask));
                     }
                 } finally {
+                    // closes every analysis, even if one of them throws an Error
                     Exception e = IOUtil.closeAll(analyses);
                     if (e != null) {
                         reporter.errorEx("Error while joining analysis", e);
@@ -462,14 +464,51 @@ public final class PmdAnalysis implements AutoCloseable {
             } catch (LanguageTerminationException e) {
                 reporter.errorEx("Error while closing language processors", e);
             }
+        } catch (RuntimeException | Error e) {
+            analysisFailure = e;
+            throw e;
         } finally {
-            try {
-                listener.close();
-            } catch (Exception e) {
-                reporter.errorEx("Exception while closing analysis listeners", e);
+            closeListener(listener, analysisFailure);
+        }
+    }
+
+    /**
+     * Closes the analysis listeners. If the analysis already failed, a failure
+     * while closing is added to the original failure as suppressed, instead of
+     * replacing it. Otherwise, the original failure would be hidden, e.g. by
+     * the AssertionError of {@link DeterministicOutputListenerWrapper} when not
+     * all files were processed (see #6869).
+     *
+     * @param analysisFailure The failure of the analysis, which is being rethrown, or null
+     */
+    private void closeListener(GlobalAnalysisListener listener, Throwable analysisFailure) {
+        // If analysisFailure is set, the caller rethrows it after this method returns.
+        try {
+            listener.close();
+        } catch (Exception e) {
+            reporter.errorEx("Exception while closing analysis listeners", e);
+            if (analysisFailure == null) {
                 // todo better exception
                 throw new RuntimeException("Exception while closing analysis listeners", e);
             }
+            addSuppressed(analysisFailure, e);
+        } catch (Error e) {
+            if (analysisFailure == null) {
+                throw e;
+            }
+            reporter.errorEx("Exception while closing analysis listeners", e);
+            addSuppressed(analysisFailure, e);
+        }
+    }
+
+    /**
+     * Adds {@code suppressed} to {@code target}, unless both are the same
+     * instance ({@link Throwable#addSuppressed(Throwable)} would throw then).
+     * Throwable doesn't override equals, so this compares identity.
+     */
+    private static void addSuppressed(Throwable target, Throwable suppressed) {
+        if (!target.equals(suppressed)) {
+            target.addSuppressed(suppressed);
         }
     }
 

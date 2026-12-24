@@ -6,7 +6,6 @@ package net.sourceforge.pmd.cpd;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -172,7 +171,7 @@ public final class CpdAnalysis implements AutoCloseable {
             if (renderer != null) {
                 Path reportFilePath = configuration.getReportFilePath();
                 String reportFileAsString = reportFilePath != null ? reportFilePath.toAbsolutePath().toString() : null;
-                try (Writer writer = IOUtil.createWriter(Charset.defaultCharset(), reportFileAsString)) {
+                try (Writer writer = IOUtil.createWriter(renderer.getOutputCharset(), reportFileAsString)) {
                     renderer.render(cpdReport, writer);
                 }
             }

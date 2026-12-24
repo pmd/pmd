@@ -33,7 +33,43 @@ A rule for the politically correct... we don't want to offend anyone.
           class="net.sourceforge.pmd.lang.java.rule.documentation.CommentRequiredRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_documentation.html#commentrequired">
         <description>
-Denotes whether javadoc (formal) comments are required (or unwanted) for specific language elements.
+Denotes whether Javadoc (formal) comments are required (or unwanted) for specific language elements.
+
+By default, comments are required for elements that are protected or public, except for overriding methods, getters,
+setters, `serialVersionUID` and `serialPersistentFields`. To restrict this to public elements only, or to require
+comments for elements with lower visibility, change the property `minimumVisibility`.
+
+Each kind of element can be configured separately:
+
+* `typeCommentRequirement`: classes, interfaces, enums, records and annotation types
+* `fieldCommentRequirement`: fields
+* `methodCommentRequirement`: methods and constructors, except for overriding methods, getters and setters
+* `methodWithOverrideCommentRequirement`: overriding methods
+* `accessorCommentRequirement`: getters and setters
+* `serialVersionUIDCommentRequired`: `serialVersionUID` fields
+* `serialPersistentFieldsCommentRequired`: `serialPersistentFields` fields
+
+These properties have four possible values:
+
+* `whenVisible` (since PMD 7.31.0): elements must have a comment if their visibility is at least `minimumVisibility`,
+  comments at lower visibility are optional
+* `ignored`: elements are not checked
+* `required`: elements must have a comment, regardless of their visibility
+* `unwanted`: elements must not have a comment, regardless of their visibility
+
+The properties `classCommentRequirement`, `enumCommentRequirement`, `publicMethodCommentRequirement`,
+`protectedMethodCommentRequirement` and `packageMethodCommentRequirement` are deprecated since PMD 7.31.0.
+They still work, but each one only affects the elements it names:
+
+* `classCommentRequirement` (classes and interfaces) and `enumCommentRequirement` (enums) apply at any visibility.
+* If any of the three method properties is set, all three are used for methods and constructors instead of
+`methodCommentRequirement`. Those that are not set keep their old defaults: `required` for public and protected,
+`ignored` for package-private. The effective visibility decides which one applies, so a public method in a
+private class is treated as private and not reported.
+
+All other elements use the properties and defaults described above. A deprecated property can't be combined with
+`minimumVisibility` or with its replacement (`typeCommentRequirement` or `methodCommentRequirement`), and it can't be
+set to `whenVisible`.
         </description>
         <priority>3</priority>
         <example>
@@ -81,7 +117,7 @@ public class Foo {
           class="net.sourceforge.pmd.lang.java.rule.documentation.DanglingJavadocRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_documentation.html#danglingjavadoc">
         <description>
-Javadoc comments that do not belong to a class, method or field are ignored by the JavaDoc tool
+Javadoc comments that do not belong to a class, method or field are ignored by the Javadoc tool
 and don't end up in the generated API documentation. Such comments are either misplaced
 (e.g. between annotations and method declaration) or should be block comments.
 

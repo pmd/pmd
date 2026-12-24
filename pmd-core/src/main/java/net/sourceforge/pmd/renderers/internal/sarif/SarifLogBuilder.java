@@ -13,6 +13,7 @@ import java.util.function.Function;
 
 import net.sourceforge.pmd.PMDVersion;
 import net.sourceforge.pmd.lang.document.FileId;
+import net.sourceforge.pmd.lang.document.FileLocation;
 import net.sourceforge.pmd.lang.rule.RulePriority;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.ArtifactLocation;
 import net.sourceforge.pmd.renderers.internal.sarif.SarifLog.AssociatedRule;
@@ -36,45 +37,64 @@ import net.sourceforge.pmd.reporting.Report;
 import net.sourceforge.pmd.reporting.RuleViolation;
 import net.sourceforge.pmd.util.AssertionUtil;
 
+/**
+ * Builds a {@link SarifLog} with a single run. Shared between the PMD and the CPD SARIF renderers.
+ */
 public class SarifLogBuilder {
     private final Function<FileId, String> fileUriRenderer;
+    private final Component driver;
     private final List<ReportingDescriptor> rules = new ArrayList<>();
     private final List<Result> results = new ArrayList<>();
     private final List<ToolConfigurationNotification> toolConfigurationNotifications = new ArrayList<>();
     private final List<ToolExecutionNotification> toolExecutionNotifications = new ArrayList<>();
 
+    /**
+     * Creates a builder for a log produced by PMD.
+     */
     public SarifLogBuilder(Function<FileId, String> fileUriRenderer) {
+        this(fileUriRenderer, getPmdDriverComponent());
+    }
+
+    /**
+     * Creates a builder for a log produced by the given tool.
+     *
+     * @param fileUriRenderer determines the URI of a file
+     * @param driver          describes the tool. The rules are added by this builder, see {@link #addRule(ReportingDescriptor)}.
+     */
+    public SarifLogBuilder(Function<FileId, String> fileUriRenderer, Component driver) {
         this.fileUriRenderer = fileUriRenderer;
+        this.driver = driver;
     }
 
     public SarifLogBuilder add(RuleViolation violation) {
         final ReportingDescriptor ruleDescriptor = getReportingDescriptor(violation);
-        int ruleIndex = rules.indexOf(ruleDescriptor);
+        int ruleIndex = addRule(ruleDescriptor);
+
+        final Location location = createLocation(violation.getLocation());
+        return addResult(resultFrom(ruleDescriptor, ruleIndex, location, violation.getRule().getPriority()));
+    }
+
+    /**
+     * Adds the rule, if it has not been added yet.
+     *
+     * @return the index of the rule, to be used for {@link Result#getRuleIndex()}
+     */
+    public int addRule(ReportingDescriptor rule) {
+        int ruleIndex = rules.indexOf(rule);
         if (ruleIndex == -1) {
-            rules.add(ruleDescriptor);
+            rules.add(rule);
             ruleIndex = rules.size() - 1;
         }
+        return ruleIndex;
+    }
 
-        final Location location = getRuleViolationLocation(violation);
-        final Result result = resultFrom(ruleDescriptor, ruleIndex, location, violation.getRule().getPriority());
+    public SarifLogBuilder addResult(Result result) {
         results.add(result);
-
         return this;
     }
 
     public SarifLogBuilder addRunTimeError(Report.ProcessingError error) {
-        ArtifactLocation artifactLocation = ArtifactLocation.builder()
-                .uri(fileUriRenderer.apply(error.getFileId()))
-                .build();
-
-        PhysicalLocation physicalLocation = PhysicalLocation.builder()
-                .artifactLocation(artifactLocation)
-                .build();
-
-        Location location = Location
-                .builder()
-                .physicalLocation(physicalLocation)
-                .build();
+        Location location = createLocation(error.getFileId(), null);
 
         Message message = Message.builder()
                 .text(error.getMsg())
@@ -113,8 +133,8 @@ public class SarifLogBuilder {
     }
 
     public SarifLog build() {
-        final Component driver = getDriverComponent().toBuilder().rules(rules).build();
-        final Tool tool = Tool.builder().driver(driver).build();
+        final Component driverWithRules = driver.toBuilder().rules(rules).build();
+        final Tool tool = Tool.builder().driver(driverWithRules).build();
         final Invocation invocation = Invocation.builder()
                 .toolExecutionNotifications(toolExecutionNotifications)
                 .toolConfigurationNotifications(toolConfigurationNotifications)
@@ -152,17 +172,21 @@ public class SarifLogBuilder {
         return result;
     }
 
-    private Location getRuleViolationLocation(RuleViolation rv) {
-        ArtifactLocation artifactLocation = ArtifactLocation.builder()
-                .uri(fileUriRenderer.apply(rv.getFileId()))
-                .build();
-
+    public Location createLocation(FileLocation location) {
         Region region = Region.builder()
-            .startLine(rv.getBeginLine())
-            .endLine(rv.getEndLine())
-            .startColumn(rv.getBeginColumn())
-            .endColumn(rv.getEndColumn())
+            .startLine(location.getStartLine())
+            .endLine(location.getEndLine())
+            .startColumn(location.getStartColumn())
+            .endColumn(location.getEndColumn())
             .build();
+
+        return createLocation(location.getFileId(), region);
+    }
+
+    private Location createLocation(FileId fileId, Region region) {
+        ArtifactLocation artifactLocation = ArtifactLocation.builder()
+                .uri(fileUriRenderer.apply(fileId))
+                .build();
 
         PhysicalLocation physicalLocation = PhysicalLocation.builder()
                 .artifactLocation(artifactLocation)
@@ -201,7 +225,7 @@ public class SarifLogBuilder {
                 .build();
     }
 
-    private Component getDriverComponent() {
+    private static Component getPmdDriverComponent() {
         return Component.builder()
                 .name("PMD")
                 .version(PMDVersion.VERSION)
