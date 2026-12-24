@@ -319,11 +319,13 @@ fragment RawString
 	| '"""' ~'"' .*? '"""'
 	;
 
-// A string in a hole can contain three or more double quotes. A hole is {...} with one $, and
-// {{...}} with two. With more $, the additional braces are read as part of the hole or of the text.
+// A string in a hole can contain three or more double quotes. A hole is {...} with one $, {{...}}
+// with two and {{{...}}} with three. With more $, the additional braces are read as part of the
+// hole or of the text.
 fragment InterpolatedRawString
 	: '$' InterpolatedRawString1
-	| '$$' '$'* InterpolatedRawString2
+	| '$$' InterpolatedRawString2
+	| '$$$' '$'* InterpolatedRawString3
 	;
 
 fragment InterpolatedRawString1
@@ -336,6 +338,11 @@ fragment InterpolatedRawString2
 	| '"""' ('{' Hole '}' | ~'"') ('{' Hole '}' | .)*? '"""'
 	;
 
+fragment InterpolatedRawString3
+	: '"' InterpolatedRawString3 '"'
+	| '"""' ('{{' Hole '}}' | ~'"') ('{{' Hole '}}' | .)*? '"""'
+	;
+
 fragment Hole
 	: '{' (Hole | HoleString | CHARACTER_LITERAL | SINGLE_LINE_COMMENT | DELIMITED_COMMENT | ~["{}])*? '}'
 	;
@@ -343,8 +350,8 @@ fragment Hole
 fragment HoleString
 	: InterpolatedRawString
 	| RawString
-	| '$"' (Hole | '{{' | '\\' . | ~["\\{])* '"'
-	| ('$@"' | '@$"') (Hole | '{{' | '""' | ~["{])* '"'
+	| '$"' ('{{' | Hole | '\\' . | ~["\\{])* '"'
+	| ('$@"' | '@$"') ('{{' | Hole | '""' | ~["{])* '"'
 	| VERBATIUM_STRING
 	| REGULAR_STRING
 	;

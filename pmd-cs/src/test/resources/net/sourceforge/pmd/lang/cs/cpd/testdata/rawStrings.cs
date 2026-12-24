@@ -35,4 +35,31 @@ class RawStrings
             """;
         var after = "}";
     }
+
+    void BracesThatAreText(bool b, int x)
+    {
+        var a = $"""{(b ? $"{x} {{" : "")} a""";
+        var c = $"""{F($"}}")}""";
+        var d = $$$"""<li>{{ """;
+        var e = $$$""" }}</li>""";
+    }
+
+    void QuotesInHoles(int x)
+    {
+        var a = $"""{x /* }""" */} a""";
+        var b = $"""
+            {x // }"""
+            } b
+            """;
+        var c = $"""{F("""c "d""")} c""";
+        var d = $"""{F($"""{'"'} c""")} d""";
+        var e = $"""{F($"{F("}")}", """d""")} e""";
+        var f = $"""{F($@"{{ ""{F("}")}""", x)} f""";
+        var g = $"""{F(@"c \", """d""")} g""";
+        var h = $"""{F(new { A = """c""" })} h""";
+        var i = $""""{F(""""c"""")} i"""";
+        var j = $$""""{{F(""""c"""")}} j"""";
+        var k = $$$""""{{{F(""""c"""")}}} k"""";
+        var l = $$$$"""{{{{F("""c""")}}}} l""";
+    }
 }
