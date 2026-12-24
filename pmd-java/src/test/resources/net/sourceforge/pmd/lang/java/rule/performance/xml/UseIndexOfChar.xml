@@ -179,4 +179,47 @@ public class LocalVariableTypeInferenceTryWithResources {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>[java] A false negative about UseIndexOfChar #3443</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void func() {
+        String s = "hello world";
+        final String var = "d";
+        System.out.println(s.indexOf(var));
+        System.out.println(s.indexOf(var, 5));
+        System.out.println(s.lastIndexOf(var));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Variables that are not a final local with a single character are ok #3443</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    private static final String CONSTANT = "d";
+
+    public void func(final String param) {
+        String s = "hello world";
+        final String multipleChars = "wo";
+        final String empty = "";
+        final String unknown = param.trim();
+        final char singleChar = 'd';
+        String notFinal = "d";
+        System.out.println(s.indexOf(multipleChars));
+        System.out.println(s.indexOf(empty));
+        System.out.println(s.indexOf(unknown));
+        System.out.println(s.indexOf(singleChar));
+        System.out.println(s.indexOf(notFinal));
+        System.out.println(s.indexOf(param));
+        System.out.println(s.indexOf(CONSTANT));
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
