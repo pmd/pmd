@@ -94,16 +94,18 @@ public class UnusedPrivateMethodRule extends AbstractIgnoredAnnotationRule {
     private static void handleUnresolvedCall(MethodUsage ref, OverloadSelectionResult selectionInfo, Map<JExecutableSymbol, ASTMethodDeclaration> candidates) {
         // If the type may be an instance of this class, then the method may be
         // a call to a private method here. In that case we whitelist all methods
-        // with that name.
+        // with that name. The receiver may also be a different nestmate than
+        // the class enclosing the reference, e.g. `Outer::size` used inside a
+        // nested class, or a sibling nested class: then only candidates
+        // declared in the receiver type can be the target.
         JTypeMirror receive = selectionInfo.getTypeToSearch();
-        boolean receiverMayBeInstanceOfThisClass =
-                receive == null
-                || TypeOps.isSpecialUnresolved(receive)
-                || receive.equals(ref.getEnclosingType().getTypeMirror());
+        boolean receiverUnknown = receive == null || TypeOps.isSpecialUnresolved(receive);
+        boolean receiverIsEnclosingType = !receiverUnknown
+                && receive.equals(ref.getEnclosingType().getTypeMirror());
 
-        if (receiverMayBeInstanceOfThisClass) {
-            candidates.values().removeIf(it -> it.getName().equals(ref.getMethodName()));
-        }
+        candidates.values().removeIf(it -> it.getName().equals(ref.getMethodName())
+                && (receiverUnknown || receiverIsEnclosingType
+                    || receive.equals(it.getEnclosingType().getTypeMirror())));
     }
 
     /**
