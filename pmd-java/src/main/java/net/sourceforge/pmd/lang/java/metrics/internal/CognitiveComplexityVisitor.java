@@ -6,6 +6,8 @@ package net.sourceforge.pmd.lang.java.metrics.internal;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashSet;
+import java.util.Set;
 
 import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTBreakStatement;
@@ -54,6 +56,7 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
 
         private BooleanOp currentBooleanOperation = null;
         private final Deque<ASTMethodDeclaration> methodStack;
+        private final Set<ASTMethodDeclaration> recursiveMethods = new HashSet<>();
 
         public State(JavaNode topNode) {
             this.methodStack = new ArrayDeque<>();
@@ -112,8 +115,10 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
 
         void callMethod(JMethodSymbol calledMethod) {
             ASTMethodDeclaration methodNode = calledMethod.tryGetNode();
-            if (methodNode != null && methodStack.contains(methodNode)) {
-                // This means it's a recursive call.
+            if (methodNode != null && methodStack.contains(methodNode)
+                    && recursiveMethods.add(methodNode)) {
+                // This means it's a recursive call. Recursion adds a single
+                // increment per method, however many recursive calls it makes.
                 // Note that we consider the entire stack and not just the top.
                 // This is an arbitrary decision that may cause FPs...
                 // Specifically it matters when anonymous classes are involved.
