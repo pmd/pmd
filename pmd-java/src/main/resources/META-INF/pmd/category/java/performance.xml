@@ -746,6 +746,9 @@ public class Test {
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_performance.html#useindexofchar">
         <description>
 Use String.indexOf(char) when checking for the index of a single character; it executes faster.
+
+Besides string literals, this rule also considers final local variables that are initialized with a
+constant string of a single character.
         </description>
         <priority>3</priority>
         <example>
