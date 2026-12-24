@@ -2070,6 +2070,16 @@ with opt-in support for XPath 2.0.</p>
 <p>See <a href="https://www.saxonica.com/html/documentation/expressions/xpath31new.html">the Saxonica documentation</a>
 for an introduction to new features in XPath 3.1.</p>
 
+<p>The prefix <code class="language-plaintext highlighter-rouge">map</code> is declared for the XPath 3.1 map functions, like <code class="language-plaintext highlighter-rouge">map:merge</code>, <code class="language-plaintext highlighter-rouge">map:entry</code> and <code class="language-plaintext highlighter-rouge">map:contains</code>.
+A map can be built once and then be used for lookups in constant time, instead of comparing with a whole sequence:</p>
+
+<div class="language-xpath highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="ow">le</span><span class="nt">t</span><span class="w"> </span><span class="nv">$names</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nn">map:</span><span class="nf">merge</span><span class="p">((</span><span class="s1">'a'</span><span class="p">,</span><span class="w"> </span><span class="s1">'b'</span><span class="p">)</span><span class="w"> </span><span class="p">!</span><span class="w"> </span><span class="nn">map:</span><span class="nf">entry</span><span class="p">(.,</span><span class="w"> </span><span class="nf">true</span><span class="p">()))</span><span class="w">
+</span><span class="kr">return</span><span class="w"> </span><span class="o">//</span><span class="nt">MethodCall</span><span class="p">[</span><span class="nv">$names</span><span class="p">(</span><span class="na">@MethodName</span><span class="p">)]</span><span class="w">
+</span></code></pre></div></div>
+
+<p>The other standard prefixes, such as <code class="language-plaintext highlighter-rouge">array</code> and <code class="language-plaintext highlighter-rouge">math</code>, are not declared. If needed, use the expanded name
+instead, for example <code class="language-plaintext highlighter-rouge">Q{http://www.w3.org/2005/xpath-functions/array}size([1, 2])</code>.</p>
+
 <p>The property <code class="language-plaintext highlighter-rouge">version</code> of <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/rule/xpath/XPathRule.html#"><code>XPathRule</code></a> is deprecated and
 has been removed with PMD 7.</p>
 
