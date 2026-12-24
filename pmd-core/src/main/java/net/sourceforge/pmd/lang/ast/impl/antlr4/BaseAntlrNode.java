@@ -10,9 +10,11 @@ import org.antlr.v4.runtime.tree.ErrorNode;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
+import net.sourceforge.pmd.lang.ast.AstInfo;
 import net.sourceforge.pmd.lang.ast.impl.GenericNode;
 import net.sourceforge.pmd.lang.ast.impl.antlr4.BaseAntlrNode.AntlrToPmdParseTreeAdapter;
 import net.sourceforge.pmd.lang.document.FileLocation;
+import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextRegion;
 import net.sourceforge.pmd.util.DataMap;
 import net.sourceforge.pmd.util.DataMap.DataKey;
@@ -75,11 +77,24 @@ public abstract class BaseAntlrNode<A extends AntlrToPmdParseTreeAdapter<N>, N e
     public TextRegion getTextRegion() {
         Token firstAntlrToken = getFirstAntlrToken();
         Token lastAntlrToken = getLastAntlrToken();
-        if (lastAntlrToken == null) {
-            return TextRegion.fromOffsetLength(firstAntlrToken.getStartIndex(), firstAntlrToken.getStopIndex() + 1);
-        } else {
-            return TextRegion.fromBothOffsets(firstAntlrToken.getStartIndex(),
-                    lastAntlrToken.getStopIndex() + 1);
+        int startCodePointOffset = firstAntlrToken.getStartIndex();
+        int endCodePointOffset = (lastAntlrToken == null ? firstAntlrToken : lastAntlrToken).getStopIndex() + 1;
+        TextDocument textDoc = textDocumentOrNull();
+        if (textDoc == null) {
+            // node not attached to a document yet, ANTLR indexes are the best we have
+            return TextRegion.fromBothOffsets(startCodePointOffset, endCodePointOffset);
+        }
+        // ANTLR indexes are code point offsets, TextDocument offsets are char offsets
+        return TextRegion.fromBothOffsets(textDoc.offsetFromCodePointOffset(startCodePointOffset),
+                textDoc.offsetFromCodePointOffset(endCodePointOffset));
+    }
+
+    private TextDocument textDocumentOrNull() {
+        try {
+            AstInfo<?> astInfo = getAstInfo();
+            return astInfo == null ? null : astInfo.getTextDocument();
+        } catch (AssertionError | RuntimeException e) {
+            return null;
         }
     }
 
@@ -106,13 +121,25 @@ public abstract class BaseAntlrNode<A extends AntlrToPmdParseTreeAdapter<N>, N e
 
     @Override
     public int getBeginColumn() {
-        return getFirstAntlrToken().getCharPositionInLine() + 1;
+        TextDocument textDoc = textDocumentOrNull();
+        if (textDoc == null) {
+            return getFirstAntlrToken().getCharPositionInLine() + 1;
+        }
+        // ANTLR columns count code points, PMD columns count chars
+        int startOffset = textDoc.offsetFromCodePointOffset(getFirstAntlrToken().getStartIndex());
+        return textDoc.lineColumnAtOffset(startOffset).getColumn();
     }
 
     @Override
     public int getEndColumn() {
         Token tok = getLastAntlrToken();
-        return tok.getCharPositionInLine() + tok.getStopIndex() - tok.getStartIndex() + 1;
+        TextDocument textDoc = textDocumentOrNull();
+        if (textDoc == null || tok.getStopIndex() < tok.getStartIndex()) {
+            return tok.getCharPositionInLine() + tok.getStopIndex() - tok.getStartIndex() + 1;
+        }
+        // column of the last char of the token, ANTLR indexes count code points
+        int endOffset = textDoc.offsetFromCodePointOffset(tok.getStopIndex() + 1);
+        return textDoc.lineColumnAtOffset(endOffset - 1).getColumn();
     }
 
     @Override

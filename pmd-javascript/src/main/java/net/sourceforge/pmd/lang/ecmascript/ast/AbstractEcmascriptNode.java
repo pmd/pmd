@@ -8,6 +8,7 @@ import org.mozilla.javascript.ast.AstNode;
 
 import net.sourceforge.pmd.lang.ast.AstVisitor;
 import net.sourceforge.pmd.lang.ast.impl.AbstractNode;
+import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextRegion;
 
 abstract class AbstractEcmascriptNode<T extends AstNode> extends AbstractNode<AbstractEcmascriptNode<?>, EcmascriptNode<?>> implements EcmascriptNode<T> {
@@ -25,7 +26,21 @@ abstract class AbstractEcmascriptNode<T extends AstNode> extends AbstractNode<Ab
 
     @Override
     public TextRegion getTextRegion() {
-        return TextRegion.fromOffsetLength(node.getAbsolutePosition(), node.getLength());
+        int startCodePointOffset = node.getAbsolutePosition();
+        int endCodePointOffset = startCodePointOffset + node.getLength();
+        TextDocument textDoc;
+        try {
+            textDoc = getTextDocument();
+        } catch (AssertionError | RuntimeException e) {
+            textDoc = null;
+        }
+        if (textDoc == null) {
+            // node not attached to a document yet, Rhino indexes are the best we have
+            return TextRegion.fromBothOffsets(startCodePointOffset, endCodePointOffset);
+        }
+        // Rhino indexes are code point offsets, TextDocument offsets are char offsets
+        return TextRegion.fromBothOffsets(textDoc.offsetFromCodePointOffset(startCodePointOffset),
+                textDoc.offsetFromCodePointOffset(endCodePointOffset));
     }
 
     @Override
