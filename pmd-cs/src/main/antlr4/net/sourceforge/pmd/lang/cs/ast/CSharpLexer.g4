@@ -150,7 +150,7 @@ CHARACTER_LITERAL:                   '\'' (~['\\\r\n\u0085\u2028\u2029] | Common
 REGULAR_STRING:                      '"'  (~["\\\r\n\u0085\u2028\u2029] | CommonCharacter)* '"';
 VERBATIUM_STRING:                    '@"' (~'"' | '""')* '"';
 // Raw string literals are one token, also when they are interpolated
-RAW_STRING:                          '$'* RawString;
+RAW_STRING:                          InterpolatedRawString | '$'* RawString;
 INTERPOLATED_REGULAR_STRING_START:   '$"'
     { interpolatedStringLevel++; interpolatedVerbatims.push(false); verbatim = false; } -> pushMode(INTERPOLATION_STRING);
 INTERPOLATED_VERBATIUM_STRING_START: ('$@"' | '@$"')
@@ -317,6 +317,36 @@ fragment ExponentPart:              [eE] ('+' | '-')? [0-9] ('_'* [0-9])*;
 fragment RawString
 	: '"' RawString '"'
 	| '"""' ~'"' .*? '"""'
+	;
+
+// A string in a hole can contain three or more double quotes. A hole is {...} with one $, and
+// {{...}} with two. With more $, the additional braces are read as part of the hole or of the text.
+fragment InterpolatedRawString
+	: '$' InterpolatedRawString1
+	| '$$' '$'* InterpolatedRawString2
+	;
+
+fragment InterpolatedRawString1
+	: '"' InterpolatedRawString1 '"'
+	| '"""' (Hole | ~["{]) (Hole | ~'{')*? '"""'
+	;
+
+fragment InterpolatedRawString2
+	: '"' InterpolatedRawString2 '"'
+	| '"""' ('{' Hole '}' | ~'"') ('{' Hole '}' | .)*? '"""'
+	;
+
+fragment Hole
+	: '{' (Hole | HoleString | CHARACTER_LITERAL | SINGLE_LINE_COMMENT | DELIMITED_COMMENT | ~["{}])*? '}'
+	;
+
+fragment HoleString
+	: InterpolatedRawString
+	| RawString
+	| '$"' (Hole | '{{' | '\\' . | ~["\\{])* '"'
+	| ('$@"' | '@$"') (Hole | '{{' | '""' | ~["{])* '"'
+	| VERBATIUM_STRING
+	| REGULAR_STRING
 	;
 
 fragment CommonCharacter
