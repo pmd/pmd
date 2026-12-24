@@ -239,17 +239,27 @@ public class DateStuff {
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_performance.html#avoidfilestream">
         <description>
-The FileInputStream and FileOutputStream classes contains a finalizer method which will cause garbage
-collection pauses.
-See [JDK-8080225](https://bugs.openjdk.org/browse/JDK-8080225) for details.
+This rule recommends using the methods in `java.nio.file.Files` for file I/O.
 
-The FileReader and FileWriter constructors instantiate FileInputStream and FileOutputStream,
-again causing garbage collection issues while finalizer methods are called.
+Before JDK 10, `FileInputStream` and `FileOutputStream` used finalizers, which could delay
+garbage collection. This also affected `FileReader` and `FileWriter`, which use these streams
+internally. JDK 10 changed how these streams release resources (see [JDK-8080225](https://bugs.openjdk.org/browse/JDK-8080225)).
+
+The rule still applies on JDK 10 and later to support consistent use of the `Files` API.
 
 * Use `Files.newInputStream(Paths.get(fileName))` instead of `new FileInputStream(fileName)`.
 * Use `Files.newOutputStream(Paths.get(fileName))` instead of `new FileOutputStream(fileName)`.
 * Use `Files.newBufferedReader(Paths.get(fileName))` instead of `new FileReader(fileName)`.
 * Use `Files.newBufferedWriter(Paths.get(fileName))` instead of `new FileWriter(fileName)`.
+
+The `Files.newBufferedReader` and `Files.newBufferedWriter` overloads shown above use UTF-8
+and are available since Java 8. On Java 7, pass a charset explicitly. To use the same charset
+as the `FileReader` and `FileWriter` constructors shown above, pass `Charset.defaultCharset()`.
+Since JDK 18, the default charset is UTF-8 unless configured otherwise (see [JEP 400](https://openjdk.org/jeps/400)).
+
+Even with the same charset, malformed or unmappable input can produce different results.
+The readers and writers returned by `Files` throw an `IOException` in these cases,
+whereas `FileReader` and `FileWriter` use replacement characters or bytes.
 
 Please note, that the `java.nio` API does not throw a `FileNotFoundException` anymore, instead
 it throws a `NoSuchFileException`. If your code dealt explicitly with a `FileNotFoundException`,
