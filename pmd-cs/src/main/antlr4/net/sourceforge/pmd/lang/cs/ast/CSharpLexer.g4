@@ -149,6 +149,8 @@ REAL_LITERAL:        ([0-9] ('_'* [0-9])*)? '.' [0-9] ('_'* [0-9])* ExponentPart
 CHARACTER_LITERAL:                   '\'' (~['\\\r\n\u0085\u2028\u2029] | CommonCharacter) '\'';
 REGULAR_STRING:                      '"'  (~["\\\r\n\u0085\u2028\u2029] | CommonCharacter)* '"';
 VERBATIUM_STRING:                    '@"' (~'"' | '""')* '"';
+// Raw string literals are one token, also when they are interpolated
+RAW_STRING:                          '$'* RawString;
 INTERPOLATED_REGULAR_STRING_START:   '$"'
     { interpolatedStringLevel++; interpolatedVerbatims.push(false); verbatim = false; } -> pushMode(INTERPOLATION_STRING);
 INTERPOLATED_VERBATIUM_STRING_START: ('$@"' | '@$"')
@@ -310,6 +312,12 @@ fragment NewLineCharacter
 
 fragment IntegerTypeSuffix:         [lL]? [uU] | [uU]? [lL];
 fragment ExponentPart:              [eE] ('+' | '-')? [0-9] ('_'* [0-9])*;
+
+// The closing delimiter has as many double quotes as the opening delimiter
+fragment RawString
+	: '"' RawString '"'
+	| '"""' ~'"' .*? '"""'
+	;
 
 fragment CommonCharacter
 	: SimpleEscapeSequence
