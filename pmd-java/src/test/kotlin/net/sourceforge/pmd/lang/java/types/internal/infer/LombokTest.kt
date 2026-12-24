@@ -571,6 +571,34 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
         }
     }
 
+    parserTestContainer("Lombok @Builder annotation on a record with an annotated component") {
+        val code =
+            """
+            import lombok.Builder;
+
+            @Builder
+            public record Sample(@Deprecated String x, int y) {
+                static Sample create() {
+                    return Sample.builder().x("a").y(1).build();
+                }
+            }
+            """.trimIndent()
+
+        doTest("Creates the builder class with a method for each component") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                val builderClass = classSymbol.getDeclaredClass("SampleBuilder")!!
+                builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("x", "y", "build")
+
+                acu.methodCalls().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+                acu.methodCalls().firstOrThrow() shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
+            }
+        }
+    }
+
     parserTestContainer("Lombok @Builder annotation with custom names") {
         val code =
             """
