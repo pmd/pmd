@@ -45,11 +45,14 @@ Without this option, CPD still reports absolute paths.
 
 #### Analyzing older Java versions with a newer JDK
 
-When an auxClasspath is configured, PMD now resolves the classes of the Java platform for the Java version
-of the analyzed code, even if a newer JDK is used. For example, when running PMD with Java 25
-and analyzing code for Java 8, `String#isBlank()` or `java.lang.Record` are not known anymore. Before, the classes
-of the newer JDK were used, which could lead to false positives or negatives. The results of
-some rules might therefore change.
+If the auxClasspath doesn't contain the Java platform (`jrt-fs.jar` or `rt.jar`), PMD falls back to the classes of the
+running JVM. If that JVM is newer than the Java version of the analyzed code, PMD now resolves the platform classes
+for the correct version. For example, when running PMD with Java 25 and analyzing code for Java 8, `String#isBlank()`
+or `java.lang.Record` are not known anymore. Before, the classes of the newer JVM were used in this case, which
+could lead to false positives or negatives. The results of some rules might therefore change. The same
+applies if the `jrt-fs.jar` on the auxClasspath belongs to a newer JDK.
+
+If no auxClasspath is configured at all, PMD still uses the classes of the running JVM.
 
 This requires a JDK 11 or later that still supports the older version via `javac --release`. No extra configuration
 is needed.
