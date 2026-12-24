@@ -220,6 +220,8 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
     }
 
+    // Note: If the requested Java version is not supported, the reason is only logged at debug level.
+    // Callers should use #verifyJavaVersion and issue a warning.
     private ZipFile resolveCtSymZip() {
         if (majorJavaVersion <= 0) {
             LOG.debug("Required Java version is not known");
@@ -243,14 +245,14 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         if (nativeMajorJavaVersion < majorJavaVersion) {
-            warnOrDebugLogger.log(LOG, "Provided Java Platform {} is too old to support Java {} (javaHome: {})",
+            LOG.debug("Provided Java Platform {} is too old to support Java {} (javaHome: {})",
                     nativeMajorJavaVersion, majorJavaVersion, javaHome);
             return null;
         }
         
         Path ctSym = Paths.get(javaHome, "lib", "ct.sym");
         if (!Files.isRegularFile(ctSym)) {
-            warnOrDebugLogger.log(LOG, "Provided Java Platform {} in javaHome {} doesn't contain ct.sym to support Java {}",
+            LOG.debug("Provided Java Platform {} in javaHome {} doesn't contain ct.sym to support Java {}",
                     nativeMajorJavaVersion, javaHome, majorJavaVersion);
             return null;
         }
@@ -263,7 +265,7 @@ public class AuxClasspathLoader implements AutoCloseable {
                 return zipFile;
             }
             zipFile.close();
-            warnOrDebugLogger.log(LOG, "Java version {} is not supported by {}",
+            LOG.debug("Java version {} is not supported by {}",
                     majorJavaVersion, javaHome);
             return null;
         } catch (IOException e) {

@@ -444,7 +444,7 @@ class AuxClasspathLoaderTest {
                 assertTrue(hasMethod(loader, "java/lang/String.class", "isBlank"));
             }
         });
-        assertThat(log, containsString("Java version 7 is not supported by"));
+        assertThat("callers should warn after using verifyJavaVersion", log, emptyString());
     }
 
     @Test

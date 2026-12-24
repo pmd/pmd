@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
@@ -64,7 +65,8 @@ class JavaLanguageProcessorTest {
 
     @Test
     void expectAuxClasspathWarning() throws Exception {
-        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath());
+        // use a unique classpath, so that a new AuxClasspathLoader is created instead of reusing a cached instance
+        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath(), tempDir);
         JavaLanguageProperties properties =
                 (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
         properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
@@ -74,6 +76,7 @@ class JavaLanguageProcessorTest {
             }
         });
         assertThat(log, containsString("Please add the correct jrt-fs.jar explicitly to the auxClasspath"));
+        assertEquals(1, StringUtils.countMatches(log, " WARN "), "expected only one warning: " + log);
     }
 
     @Test
