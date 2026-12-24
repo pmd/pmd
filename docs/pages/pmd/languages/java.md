@@ -117,7 +117,7 @@ when you are sure, that you are using the correct version anyway.
 Since PMD 7.31.0 the other combination, e.g. running PMD with Java 21 but analyzing older code written
 for Java 8 is supported without extra configuration: PMD reuses the cross-version symbols in `ct.sym`
 in the Java installation to resolve the types of the correct Java version. Only if this is not possible
-(e.g. because the use Java runtime doesn't support the older version anymore) a warning is logged.
+(e.g. because the used Java runtime doesn't support the older version anymore) a warning is logged.
 
 For examples, refer to [Gradle Integration](pmd_userdocs_tools_gradle.html) and [Ant Integration](pmd_userdocs_tools_ant.html).
 
