@@ -90,10 +90,9 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
             String expandedAuxClasspath = AuxClasspathUtil.toRawClasspath(auxClasspath);
             LOG.debug("Using auxClasspath as analysis classloader: {}", expandedAuxClasspath);
 
-            // Note: this is the default language version, which is usually fine: all Java files are parsed
-            // with the same version. And CLI can only configure the default version.
-            // But programmatically, one could call PMD and adding Java files with mixed versions, which
-            // is not supported.
+            // Note: It is enough to check this once and not for every file: all Java files are parsed with
+            // the same version, as FileCollector rejects files with a different version than the default.
+            // PmdAnalysis makes sure, that the language properties use this version, too.
             LanguageVersion defaultLanguageVersion = properties.getLanguageVersion();
             int requestedMajorJavaVersion = JavaLanguageProperties.getInternalJdkVersion(defaultLanguageVersion);
 

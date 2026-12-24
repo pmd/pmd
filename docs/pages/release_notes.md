@@ -263,6 +263,13 @@ See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#pro
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
+    * {% jdoc !!core::PmdAnalysis#create(core::PMDConfiguration) %} now always sets the language version in the
+      language properties to the version that is used to parse the files. Before, these versions could be different,
+      which means for Java, that the types were resolved for the wrong Java version.
+
+      If you set the version only via
+      {% jdoc !!core::lang.LanguagePropertyBundle#setLanguageVersion(java.lang.String) %}, it is now overridden. Use
+      {% jdoc !!core::AbstractConfiguration#setDefaultLanguageVersion(core::lang.LanguageVersion) %} instead.
 * kotlin
     * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
       kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
