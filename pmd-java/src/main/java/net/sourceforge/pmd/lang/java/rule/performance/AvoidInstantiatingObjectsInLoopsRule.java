@@ -16,12 +16,14 @@ import net.sourceforge.pmd.lang.java.ast.ASTBreakStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTForInit;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTThrowStatement;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
+import net.sourceforge.pmd.lang.java.rule.internal.JavaRuleUtil;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.reporting.RuleContext;
 
@@ -72,8 +74,11 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
 
     private boolean notCollectionAccess(JavaNode node) {
         // checks whether the given ConstructorCall/ArrayAllocation is
-        // part of a MethodCall on a Collection.
-        return node.ancestors(ASTArgumentList.class)
+        // part of a MethodCall on a Collection. The forEach call that
+        // makes up the loop itself doesn't store the object.
+        return node.ancestors()
+            .takeWhile(n -> !isLoopLambda(n))
+            .filterIs(ASTArgumentList.class)
             .filter(n -> n.getParent() instanceof ASTMethodCall)
             .filter(n -> TypeTestUtil.isA(Collection.class, ((ASTMethodCall) n.getParent()).getQualifier()))
             .isEmpty();
@@ -110,7 +115,7 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
     private boolean notInsideLoop(Node node) {
         Node n = node;
         while (n != null) {
-            if (n instanceof ASTLoopStatement) {
+            if (n instanceof ASTLoopStatement || isLoopLambda(n)) {
                 return false;
             } else if (n instanceof ASTForInit) {
                 /*
@@ -131,5 +136,9 @@ public class AvoidInstantiatingObjectsInLoopsRule extends AbstractJavaRulechainR
             n = n.getParent();
         }
         return true;
+    }
+
+    private static boolean isLoopLambda(Node node) {
+        return node instanceof ASTLambdaExpression && JavaRuleUtil.isLoopLambda((ASTLambdaExpression) node);
     }
 }

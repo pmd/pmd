@@ -8,20 +8,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.sourceforge.pmd.lang.ast.Node;
-import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
-import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTLoopStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
-import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
-import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
-import net.sourceforge.pmd.lang.java.types.InvocationMatcher.CompoundInvocationMatcher;
+import net.sourceforge.pmd.lang.java.rule.internal.JavaRuleUtil;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.reporting.RuleContext;
 
@@ -30,21 +26,6 @@ import net.sourceforge.pmd.reporting.RuleContext;
  * @since 3.1 (as xpath) / 3.8 (as Java)
  */
 public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRule {
-
-    private static final CompoundInvocationMatcher LOOP_METHOD_MATCHER = InvocationMatcher.parseAll(
-        "java.lang.Iterable#forEach(_*)",
-        "java.util.Iterator#forEachRemaining(_*)",
-        "java.util.Spliterator#forEachRemaining(_*)",
-        "java.util.Map#forEach(_*)",
-        "java.util.stream.Stream#forEach(_*)",
-        "java.util.stream.Stream#forEachOrdered(_*)",
-        "java.util.stream.IntStream#forEach(_*)",
-        "java.util.stream.IntStream#forEachOrdered(_*)",
-        "java.util.stream.LongStream#forEach(_*)",
-        "java.util.stream.LongStream#forEachOrdered(_*)",
-        "java.util.stream.DoubleStream#forEach(_*)",
-        "java.util.stream.DoubleStream#forEachOrdered(_*)"
-    );
 
     public UseStringBufferForStringAppendsRule() {
         super(ASTVariableId.class);
@@ -55,7 +36,7 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
         RuleContext ctx = (RuleContext) data;
         if (!TypeTestUtil.isA(String.class, node)
                 || node.isForeachVariable()
-                || node.isLambdaParameter() && isLambdaLoop(node.ancestors(ASTLambdaExpression.class).firstOrThrow())) {
+                || node.isLambdaParameter() && JavaRuleUtil.isLoopLambda(node.ancestors(ASTLambdaExpression.class).firstOrThrow())) {
             return null;
         }
 
@@ -119,12 +100,6 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
         return name.ancestors()
                 .takeWhile(n -> !(n instanceof ASTBodyDeclaration))
                 .any(n -> n instanceof ASTLoopStatement
-                        || n instanceof ASTLambdaExpression && isLambdaLoop((ASTLambdaExpression) n));
-    }
-
-    private static boolean isLambdaLoop(ASTLambdaExpression lambda) {
-        JavaNode arg = lambda.getParent() instanceof ASTCastExpression ? lambda.getParent() : lambda;
-        return arg.getParent() instanceof ASTArgumentList
-                && LOOP_METHOD_MATCHER.anyMatch(arg.getParent().getParent());
+                        || n instanceof ASTLambdaExpression && JavaRuleUtil.isLoopLambda((ASTLambdaExpression) n));
     }
 }
