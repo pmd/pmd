@@ -364,6 +364,11 @@ public final class SymbolTableResolver {
                 f.disambig(components.children(ASTRecordComponent.class)
                                .map(ASTRecordComponent::getTypeNode),
                            bodyCtx);
+                // Lombok desugaring checks the annotations of the components
+                // like those of fields, so they must be disambiguated here too.
+                for (ASTRecordComponent component : components.children(ASTRecordComponent.class)) {
+                    visitChildren(component.getModifiers(), bodyCtx);
+                }
             }
 
             // preprocess siblings
