@@ -267,5 +267,5 @@ See <https://github.com/pmd/pmd-examples/tree/main/maven/simple-project>.
 ### Reference
 
 For more information, please see the well documented PMD plugin project page here:
-<http://maven.apache.org/plugins/maven-pmd-plugin/index.html>.
+<https://maven.apache.org/plugins/maven-pmd-plugin/index.html>.
 Also, the bug tracker for this plugin is [MPMD](https://issues.apache.org/jira/browse/MPMD).
