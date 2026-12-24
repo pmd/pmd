@@ -2076,6 +2076,12 @@ with <code class="language-plaintext highlighter-rouge">--format sarif</code>. T
 as it is already possible for PMD’s report. Each duplication is reported as one result; all occurrences
 of the duplicated code are included as locations. See <a href="pmd_userdocs_cpd_report_formats.html#sarif">Report formats for CPD</a>.</p>
 
+<h4 id="cpd-respects---relativize-paths-with">CPD respects <code class="language-plaintext highlighter-rouge">--relativize-paths-with</code></h4>
+
+<p>CPD accepted the option <code class="language-plaintext highlighter-rouge">--relativize-paths-with</code> (<code class="language-plaintext highlighter-rouge">-z</code>), but ignored it and always reported absolute paths.
+Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
+Without this option, CPD still reports absolute paths.</p>
+
 <h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
 <h4 id="new-rules">New Rules</h4>
 <ul>
@@ -2154,6 +2160,7 @@ to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
       <li><a href="https://github.com/pmd/pmd/issues/7306">#7306</a>: [core] IntelliJ and DeterministicOutputListenerWrapperTest</li>
       <li><a href="https://github.com/pmd/pmd/issues/7482">#7482</a>: [core] XPath: declare the standard prefix map</li>
       <li><a href="https://github.com/pmd/pmd/issues/7484">#7484</a>: [core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated <code class="language-plaintext highlighter-rouge">name</code> attribute for links</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7570">#7570</a>: [core] CPD ignores –relativize-paths-with</li>
     </ul>
   </li>
   <li>cli

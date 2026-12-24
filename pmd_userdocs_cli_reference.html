@@ -2736,9 +2736,10 @@ least one of <code class="language-plaintext highlighter-rouge">--dir</code>, <c
 <tr>
     <td><span id="-relativize-paths-with"><code>--relativize-paths-with&nbsp;&lt;path&gt;</code><br /><code>-z&nbsp;&lt;path&gt;</code></span></td>
     <td>Path relative to which directories are rendered in the report. This option allows
-                    shortening directories in the report; without it, paths are rendered as mentioned in the source directory (option "--dir").
+                    shortening directories in the report; without it, PMD renders paths as mentioned in the source directory (option "--dir") and CPD renders absolute paths.
                     The option can be repeated, in which case the shortest relative path will be used.
-                    If the root path is mentioned (e.g. "/" or "C:\\"), then the paths will be rendered as absolute.</td>
+                    If the root path is mentioned (e.g. "/" or "C:\\"), then the paths will be rendered as absolute.
+                    CPD respects this option since 7.31.0. Before, it was ignored.</td>
     <td><code></code></td>
     <td></td>
 </tr>
