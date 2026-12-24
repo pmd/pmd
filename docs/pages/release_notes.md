@@ -30,19 +30,6 @@ This is a {{ site.pmd.release_type }} release.
 because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
 that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.
 
-#### ✨ New CPD report format SARIF
-
-CPD can now render its report in the [Static Analysis Results Interchange Format (SARIF)](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
-with `--format sarif`. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
-as it is already possible for PMD's report. Each duplication is reported as one result; all occurrences
-of the duplicated code are included as locations. See [Report formats for CPD]({{ baseurl }}pmd_userdocs_cpd_report_formats.html#sarif).
-
-#### CPD respects `--relativize-paths-with`
-
-CPD accepted the option `--relativize-paths-with` (`-z`), but ignored it and always reported absolute paths.
-Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
-Without this option, CPD still reports absolute paths.
-
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -103,20 +90,12 @@ Without this option, CPD still reports absolute paths.
     *   To still require comments for types and fields of any visibility, set `typeCommentRequirement` and
         `fieldCommentRequirement` to `required`. If you still use `classCommentRequirement` or
         `enumCommentRequirement`, set both of these to `required` instead of `typeCommentRequirement`.
-*   The Java rule {% rule java/errorprone/ReplaceJavaUtilDate %} has a new property `reportSqlTypes`.
-    By default, the rule still reports `java.sql.Date`, `java.sql.Time`, `java.sql.Timestamp` and their
-    subtypes. Set the property to `false` to allow these types, e.g. in JDBC code.
 
 ### 🐛️ Fixed Issues
 * core
-    * [#4632](https://github.com/pmd/pmd/issues/4632): \[core] CPD SARIF support
-    * [#6236](https://github.com/pmd/pmd/issues/6236): \[core] Log "No files to analyze." message on INFO instead of warning
     * [#6869](https://github.com/pmd/pmd/issues/6869): \[core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading
     * [#7306](https://github.com/pmd/pmd/issues/7306): \[core] IntelliJ and DeterministicOutputListenerWrapperTest
-    * [#7482](https://github.com/pmd/pmd/issues/7482): \[core] XPath: declare the standard prefix map
     * [#7484](https://github.com/pmd/pmd/issues/7484): \[core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated `name` attribute for links
-    * [#7570](https://github.com/pmd/pmd/issues/7570): \[core] CPD ignores --relativize-paths-with
-    * [#7585](https://github.com/pmd/pmd/issues/7585): \[core] Wrong line and column after an emoji in languages that use ANTLR
 * cli
     * [#7468](https://github.com/pmd/pmd/issues/7468): \[cli] Random "An unknown exception occurred" errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil) 
 * doc
@@ -143,7 +122,6 @@ Without this option, CPD still reports absolute paths.
     * [#7392](https://github.com/pmd/pmd/issues/7392): \[java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor
     * [#7394](https://github.com/pmd/pmd/issues/7394): \[java] ParseException for a record declared in an annotation interface
     * [#7475](https://github.com/pmd/pmd/issues/7475): \[java] Processing error "Disambiguation pass should resolve everything except qualified ctor calls" for a class with a static on-demand import of itself and an implements clause
-    * [#7565](https://github.com/pmd/pmd/issues/7565): \[java] Error for record with Lombok Builder and annotated component
 * java-bestpractices
     * [#2132](https://github.com/pmd/pmd/issues/2132): \[java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
@@ -155,14 +133,11 @@ Without this option, CPD still reports absolute paths.
     * [#7308](https://github.com/pmd/pmd/issues/7308): \[java] MethodReturnsInternalArray: document that private methods are not checked
     * [#7310](https://github.com/pmd/pmd/issues/7310): \[java] UnusedAssignment: False positive for i++ in a do-while condition
     * [#7338](https://github.com/pmd/pmd/issues/7338): \[java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return
-    * [#7341](https://github.com/pmd/pmd/issues/7341): \[java] ArrayIsStoredDirectly: False negative when arrays stored through a generic accessor
-    * [#7425](https://github.com/pmd/pmd/issues/7425): \[java] UnusedAssignment: False negative when a variable is reassigned in every branch of a total switch
 * java-codestyle
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
 * java-design
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
-    * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
@@ -177,7 +152,6 @@ Without this option, CPD still reports absolute paths.
     * [#7270](https://github.com/pmd/pmd/issues/7270): \[java] CloseResource: False negative when a resource declared inside a lambda body
     * [#7278](https://github.com/pmd/pmd/issues/7278): \[java] FinalizeOnlyCallsSuperFinalize: False negative when super.finalize() is inside a bare block
     * [#7309](https://github.com/pmd/pmd/issues/7309): \[java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked
-    * [#7554](https://github.com/pmd/pmd/pull/7554): \[java] ReplaceJavaUtilDate: Make JDBC date type reports configurable
 * java-performance
     * [#3775](https://github.com/pmd/pmd/issues/3775): \[java] ConsecutiveAppendsShouldReuse: False negative when .append is wrapped by brace
     * [#7271](https://github.com/pmd/pmd/issues/7271): \[java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda
@@ -186,16 +160,11 @@ Without this option, CPD still reports absolute paths.
     * [#7329](https://github.com/pmd/pmd/issues/7329): \[java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)
 * kotlin
     * [#7345](https://github.com/pmd/pmd/pull/7345): \[kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration
-    * [#7538](https://github.com/pmd/pmd/pull/7538): \[kotlin] Update kotlin-type-mapper to 0.9.0
 * test
     * [#7483](https://github.com/pmd/pmd/issues/7483): \[test] RuleTst does not fail when a rule cannot be initialized
 
 ### 🚨️ API Changes
 #### Experimental API
-* core
-    * {% jdoc !!core::cpd.CPDReportRenderer#getOutputCharset() %}: CPD renderers can now define the charset in
-      which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
-      the platform default charset.
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
@@ -247,11 +216,6 @@ Without this option, CPD still reports absolute paths.
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
-* kotlin
-    * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
-      kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
-      integrated into tools that ship their own Kotlin compiler, such as IDE plugins, and makes the binary
-      distribution about 18 MB smaller.
 
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
