@@ -9,6 +9,10 @@ adr_status: "Accepted"
 last_updated: February 2024 (7.0.0)
 ---
 
+## Status
+
+{{ page.adr_status }} (Last updated: {{ page.last_updated }})
+
 ## Context
 
 We currently use Kotlin only for unit tests at some places (e.g. pmd-lang-test module provides a couple of base
@@ -49,10 +53,6 @@ and to keep it within bounds and therefore maintainable we came up with the foll
 * When refactoring an existing language module from Java only to introduce Kotlin, care needs to be taken to
   not make incompatible changes. If compatibility (binary or source) can't be maintained, then that would be a
   major version change.
-
-## Status
-
-{{ page.adr_status }} (Last updated: {{ page.last_updated }})
 
 ## Consequences
 
