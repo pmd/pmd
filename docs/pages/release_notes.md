@@ -121,6 +121,7 @@ Without this option, CPD still reports absolute paths.
 * doc
     * [#7470](https://github.com/pmd/pmd/issues/7470): \[doc] Use html-proofer for the website
 * apex-bestpractices
+    * [#6404](https://github.com/pmd/pmd/issues/6404): \[apex] ApexUnitTestClassShouldHaveRunAs: False positive reported per-function instead of per-class
     * [#7332](https://github.com/pmd/pmd/issues/7332): \[apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace
 * apex-design
     * [#6261](https://github.com/pmd/pmd/issues/6261): \[apex] AvoidBooleanMethodParameters: False positive on getter and setter

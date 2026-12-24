@@ -71,8 +71,10 @@ public class Foo {
           class="net.sourceforge.pmd.lang.apex.rule.bestpractices.ApexUnitTestClassShouldHaveRunAsRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_bestpractices.html#apexunittestclassshouldhaverunas">
         <description>
-Apex unit tests should include at least one runAs method.  This makes the tests more robust, and independent from the
-user running it.
+Apex unit test classes should include at least one `System.runAs()` call. This makes the tests more robust, and
+independent from the user running it.
+
+One call anywhere in the test class is enough. If there is none, every test method of the class is reported.
         </description>
         <priority>3</priority>
         <example>

@@ -118,4 +118,79 @@ private class RunAs {
       ]]>
       </code>
    </test-code>
+
+   <test-code>
+      <description>[apex] ApexUnitTestClassShouldHaveRunAs: False positive reported per-function instead of per-class #6404</description>
+      <expected-problems>0</expected-problems>
+      <code>
+         <![CDATA[
+@IsTest
+private class MinEx {
+    /** No System.runAs, but another test method of this class has one */
+    @IsTest
+    static void testAccountIdOnInsert() {
+        Assert.isTrue(true);
+    }
+
+    @IsTest
+    static void runAsUser() {
+        User user = Utils.newUser();
+        System.runAs(user) {
+            Test.startTest();
+            Test.stopTest();
+        }
+    }
+}
+        ]]>
+      </code>
+   </test-code>
+
+   <test-code>
+      <description>runAs call in a helper method or inner class is enough for the test class #6404</description>
+      <expected-problems>0</expected-problems>
+      <code>
+         <![CDATA[
+@IsTest
+private class RunAsInInnerClass {
+    @IsTest
+    static void testWithHelper() {
+        new Helper().runAsUser(Utils.newUser());
+    }
+
+    private class Helper {
+        void runAsUser(User u) {
+            System.runAs(u) {
+                System.debug('Current User: ' + UserInfo.getUserName());
+            }
+        }
+    }
+}
+        ]]>
+      </code>
+   </test-code>
+
+   <test-code>
+      <description>All test methods are reported if the test class has no runAs call at all #6404</description>
+      <expected-problems>2</expected-problems>
+      <expected-linenumbers>4,9</expected-linenumbers>
+      <code>
+         <![CDATA[
+@IsTest
+private class NoRunAs {
+    @IsTest
+    static void testFirst() {
+        Assert.isTrue(true);
+    }
+
+    @IsTest
+    static void testSecond() {
+        Assert.isTrue(true);
+    }
+
+    private static void helper() {
+    }
+}
+        ]]>
+      </code>
+   </test-code>
 </test-data>
