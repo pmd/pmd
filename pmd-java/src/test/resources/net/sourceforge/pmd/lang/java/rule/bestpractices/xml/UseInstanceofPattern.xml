@@ -71,6 +71,21 @@
     </test-code>
 
     <test-code>
+        <description>negated guard in logical and negated chain</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+            class Foo {
+                void m(Object obj) {
+                    if (!(!(obj instanceof Foo) || true)) {
+                        bar((Foo) obj);
+                    }
+                }
+                void bar(Foo f) {}
+            }
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>negated guard in logical or chain</description>
         <expected-problems>1</expected-problems>
         <code><![CDATA[
@@ -83,6 +98,19 @@
                 }
                 void bar(Foo f) {}
             }
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>check in chain after the cast</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+   boolean check(Object obj) {
+       boolean compound = true && (((Foo) obj).toString() != null && obj instanceof Foo);
+       return ((Foo) obj).toString() != null && obj instanceof Foo;
+   }
+}
         ]]></code>
     </test-code>
 
@@ -220,7 +248,9 @@
         <code><![CDATA[
             class Foo {
                 void m(Object obj, boolean b) {
-                    Object r = obj instanceof Foo ? (b ? ((Foo) obj).toString() : null) : null;
+                    Object r = obj instanceof Foo ?
+                            (b ? ((Foo) obj).toString() : null)
+                            : null;
                 }
             }
         ]]></code>

@@ -16,6 +16,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -91,6 +92,7 @@ import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass.ReachingDefiniti
 import net.sourceforge.pmd.lang.java.rule.internal.JavaRuleUtil;
 import net.sourceforge.pmd.lang.java.symbols.JExecutableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
+import net.sourceforge.pmd.lang.java.symbols.JLocalVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.internal.ast.AstLocalVarSym;
 import net.sourceforge.pmd.lang.java.types.JMethodSig;
@@ -789,7 +791,6 @@ public final class JavaAstUtils {
         return false;
     }
 
-
     /**
      * Tests if the node is an {@link ASTAssignmentExpression} with the given operator.
      */
@@ -860,7 +861,6 @@ public final class JavaAstUtils {
         return stmt.ancestors().first(ReturnScopeNode.class);
     }
 
-
     /**
      * Return true if the variable is effectively final. This means
      * the variable is never reassigned.
@@ -906,6 +906,80 @@ public final class JavaAstUtils {
             return true;
         }
         return switchLike.isExhaustive();
+    }
+
+    /**
+     * Returns true if both expressions refer to the same object.
+     */
+    public static boolean isSameReference(ASTExpression first, ASTExpression second) {
+        if (JavaAstUtils.isUnqualifiedThis(first) && JavaAstUtils.isUnqualifiedThis(second)) {
+            return true;
+        }
+        if (JavaAstUtils.isUnqualifiedSuper(first) && JavaAstUtils.isUnqualifiedSuper(second)) {
+            return true;
+        }
+        if (first instanceof ASTVariableAccess && second instanceof ASTVariableAccess) {
+            JVariableSymbol s1 = ((ASTVariableAccess) first).getReferencedSym();
+            JVariableSymbol s2 = ((ASTVariableAccess) second).getReferencedSym();
+            if (!(s1 instanceof JLocalVariableSymbol) || !s1.equals(s2)) {
+                return false;
+            }
+            ASTVariableId varId = s1.tryGetNode();
+            return varId != null && JavaAstUtils.isEffectivelyFinal(varId);
+        }
+        return false;
+    }
+
+    /**
+     * Evaluates a guard condition expression by recursively processing logical operators
+     * and delegating leaf expressions to a custom check function.
+     *
+     * @see #evaluateGuard(ASTExpression, BiFunction, boolean)
+     */
+    public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck) {
+        return evaluateGuard(condition, leafCheck, true);
+    }
+
+    /**
+     * Evaluates a guard condition expression by recursively processing logical operators
+     * and delegating leaf expressions to a custom check function.
+     *
+     * <p>This method handles compound boolean expressions composed of logical operators
+     * (AND, OR, and NOT) by recursively evaluating their operands. For non-compound
+     * expressions, the provided {@code leafCheck} function is applied.
+     *
+     * @param condition      the guard condition expression to evaluate
+     * @param leafCheck      a function to evaluate non-compound expressions; receives the
+     *                       expression and a boolean indicating whether the expression appears
+     *                       in a positive (true) or negated (false) context
+     * @param positive       indicates whether the condition appears in a positive (true) or
+     *                       negated (false) context; affects how negation operators are handled
+     *
+     * @return an {@link OptionalBool} representing the evaluation result:
+     *         - UNKNOWN if the guard evaluation is indeterminate
+     *         - TRUE or FALSE if the guard condition can be definitively evaluated
+     */
+    public static OptionalBool evaluateGuard(ASTExpression condition, BiFunction<ASTExpression, Boolean, OptionalBool> leafCheck, boolean positive) {
+        if (condition instanceof ASTInfixExpression) {
+            ASTInfixExpression expression = (ASTInfixExpression) condition;
+            if (expression.getOperator() == BinaryOp.CONDITIONAL_AND) {
+                return OptionalBool.max(evaluateGuard(expression.getLeftOperand(), leafCheck, positive),
+                        evaluateGuard(expression.getRightOperand(), leafCheck, positive));
+            } else if (expression.getOperator() == BinaryOp.CONDITIONAL_OR) {
+                return OptionalBool.min(evaluateGuard(expression.getLeftOperand(), leafCheck, positive),
+                        evaluateGuard(expression.getRightOperand(), leafCheck, positive));
+            } else {
+                return leafCheck.apply(condition, positive);
+            }
+        } else if (condition instanceof ASTUnaryExpression) {
+            ASTUnaryExpression expression = (ASTUnaryExpression) condition;
+            if (expression.getOperator() == UnaryOp.NEGATION) {
+                return evaluateGuard(expression.getOperand(), leafCheck, !positive).complement();
+            }
+        } else {
+            return leafCheck.apply(condition, positive);
+        }
+        return OptionalBool.UNKNOWN;
     }
 
 }

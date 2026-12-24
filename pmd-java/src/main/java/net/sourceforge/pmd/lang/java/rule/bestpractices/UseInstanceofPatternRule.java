@@ -6,11 +6,11 @@ package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_AND;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_OPS;
-import static net.sourceforge.pmd.lang.java.ast.BinaryOp.CONDITIONAL_OR;
 import static net.sourceforge.pmd.lang.java.ast.BinaryOp.INSTANCEOF;
+import static net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils.isSameReference;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -27,18 +27,14 @@ import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTType;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTTypePattern;
-import net.sourceforge.pmd.lang.java.ast.ASTVariableAccess;
-import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
-import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
-import net.sourceforge.pmd.lang.java.symbols.JLocalVariableSymbol;
-import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.lang.java.symbols.table.internal.AbruptCompletionAnalysis;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.lang.java.types.TypeOps;
 import net.sourceforge.pmd.reporting.RuleContext;
+import net.sourceforge.pmd.util.OptionalBool;
 
 /**
  * Reports casts that can be replaced with a pattern variable declared by a
@@ -209,13 +205,9 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
 
             boolean inElse = isDescendant(conditional.getElseBranch(), cast);
 
-            GuardInfo guard = analyzeInstanceofCondition(conditional.getCondition());
-            if (guard != null
-                    && guard.negated == inElse
-                    && guard.testedType.equals(castType)
-                    && isSameSubject(guard.subject, cast.getOperand())
-            ) {
-                return guard;
+            GuardInfo guardInfo = findMatchingGuard(conditional.getCondition(), !inElse, cast, castType);
+            if (guardInfo != null) {
+                return guardInfo;
             }
         }
         return null;
@@ -238,22 +230,13 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             if (crossesFindBoundary(cast, chain)) {
                 break;
             }
-
-            BinaryOp op = chain.getOperator();
-            List<ASTExpression> leaves = new ArrayList<>();
-            collectLeaves(chain, op, leaves);
-
-            int castIndex = indexOfContaining(leaves, cast);
-            for (int i = 0; i < castIndex; i++) {
-                GuardInfo guard = analyzeInstanceofCondition(leaves.get(i));
-                if (guard != null
-                        && ((op == CONDITIONAL_AND && !guard.negated)
-                                || (op == CONDITIONAL_OR && guard.negated))
-                        && guard.testedType.equals(castType)
-                        && isSameSubject(guard.subject, cast.getOperand())
-                ) {
-                    return guard;
-                }
+            if (isDescendant(chain.getLeftOperand(), cast)) {
+                continue;
+            }
+            boolean positive = chain.getOperator() == CONDITIONAL_AND;
+            GuardInfo guardInfo = findMatchingGuard(chain.getLeftOperand(), positive, cast, castType);
+            if (guardInfo != null) {
+                return guardInfo;
             }
         }
         return null;
@@ -261,60 +244,46 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
 
     private static @Nullable GuardInfo findMatchingGuard(
             ASTExpression condition,
-            boolean thenBranch,
+            boolean positive,
             ASTCastExpression cast,
             JTypeMirror castType
     ) {
-        for (GuardInfo guard : guardsFromCondition(condition, thenBranch)) {
-            if (guard.testedType.equals(castType) && isSameSubject(guard.subject, cast.getOperand())) {
-                return guard;
+        AtomicReference<String> reference = new AtomicReference<>();
+        OptionalBool result = JavaAstUtils.evaluateGuard(condition, (leaf, positiveLeaf) -> {
+            ASTInfixExpression guard = extractInstanceofCondition(leaf, cast.getOperand(), castType);
+            if (guard != null) {
+                if (positiveLeaf && reference.get() == null) {
+                    reference.set(getVariableName(guard));
+                }
+                return OptionalBool.YES;
             }
-        }
-        return null;
+            return OptionalBool.UNKNOWN;
+        }, positive);
+        return result == OptionalBool.definitely(positive) ? new GuardInfo(reference.get()) : null;
     }
 
-    private static List<GuardInfo> guardsFromCondition(ASTExpression condition, boolean thenBranch) {
-        BinaryOp op = thenBranch ? CONDITIONAL_AND : CONDITIONAL_OR;
-        List<ASTExpression> leaves = new ArrayList<>();
-        collectLeaves(condition, op, leaves);
-
-        List<GuardInfo> result = new ArrayList<>();
-        for (ASTExpression leaf : leaves) {
-            GuardInfo guard = analyzeInstanceofCondition(leaf);
-            if (guard != null && guard.negated == !thenBranch) {
-                result.add(guard);
-            }
-        }
-        return result;
-    }
-
-    private static @Nullable GuardInfo analyzeInstanceofCondition(ASTExpression expr) {
-        boolean negated = false;
-        ASTExpression current = expr;
-        while (JavaAstUtils.isBooleanNegation(current)) {
-            negated = !negated;
-            current = JavaAstUtils.unaryOperand(current);
-        }
-
-        if (!JavaAstUtils.isInfixExprWithOperator(current, INSTANCEOF)) {
-            return null;
-        }
-        ASTInfixExpression infix = (ASTInfixExpression) current;
-
-        JTypeMirror type = testedType(infix.getRightOperand());
-        if (type == null) {
-            return null;
-        }
-
+    private static String getVariableName(ASTInfixExpression guard) {
         String patternVariableName = null;
-        if (infix.getRightOperand() instanceof ASTPatternExpression) {
-            ASTPattern pattern = ((ASTPatternExpression) infix.getRightOperand()).getPattern();
+        if (guard.getRightOperand() instanceof ASTPatternExpression) {
+            ASTPattern pattern = ((ASTPatternExpression) guard.getRightOperand()).getPattern();
             if (pattern instanceof ASTTypePattern) {
                 patternVariableName = ((ASTTypePattern) pattern).getVarId().getName();
             }
         }
+        return patternVariableName;
+    }
 
-        return new GuardInfo(infix.getLeftOperand(), type, negated, patternVariableName);
+    private static @Nullable ASTInfixExpression extractInstanceofCondition(ASTExpression expr, ASTExpression castOperand, JTypeMirror castType) {
+        if (!JavaAstUtils.isInfixExprWithOperator(expr, INSTANCEOF)) {
+            return null;
+        }
+        ASTInfixExpression infix = (ASTInfixExpression) expr;
+
+        JTypeMirror type = testedType(infix.getRightOperand());
+        if (type == null || !type.equals(castType) || !isSameReference(infix.getLeftOperand(), castOperand)) {
+            return null;
+        }
+        return infix;
     }
 
     private static @Nullable JTypeMirror testedType(ASTExpression right) {
@@ -332,25 +301,6 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
             return null;
         }
         return mirror;
-    }
-
-    private static boolean isSameSubject(ASTExpression guardSubject, ASTExpression castOperand) {
-        if (JavaAstUtils.isUnqualifiedThis(guardSubject) && JavaAstUtils.isUnqualifiedThis(castOperand)) {
-            return true;
-        }
-        if (JavaAstUtils.isUnqualifiedSuper(guardSubject) && JavaAstUtils.isUnqualifiedSuper(castOperand)) {
-            return true;
-        }
-        if (guardSubject instanceof ASTVariableAccess && castOperand instanceof ASTVariableAccess) {
-            JVariableSymbol s1 = ((ASTVariableAccess) guardSubject).getReferencedSym();
-            JVariableSymbol s2 = ((ASTVariableAccess) castOperand).getReferencedSym();
-            if (!(s1 instanceof JLocalVariableSymbol) || !s1.equals(s2)) {
-                return false;
-            }
-            ASTVariableId varId = s1.tryGetNode();
-            return varId != null && JavaAstUtils.isEffectivelyFinal(varId);
-        }
-        return false;
     }
 
     private static boolean isDescendant(JavaNode ancestor, JavaNode node) {
@@ -390,31 +340,10 @@ public final class UseInstanceofPatternRule extends AbstractJavaRulechainRule {
         throw new IllegalArgumentException(ancestor + " is not an ancestor of " + node);
     }
 
-    private static void collectLeaves(ASTExpression expr, BinaryOp op, List<ASTExpression> leaves) {
-        if (JavaAstUtils.isInfixExprWithOperator(expr, op)) {
-            ASTInfixExpression infix = (ASTInfixExpression) expr;
-            collectLeaves(infix.getLeftOperand(), op, leaves);
-            collectLeaves(infix.getRightOperand(), op, leaves);
-            return;
-        }
-        leaves.add(expr);
-    }
-
     private static final class GuardInfo {
-        final ASTExpression subject;
-        final JTypeMirror testedType;
-        final boolean negated;
         final @Nullable String patternVariableName;
 
-        GuardInfo(
-                ASTExpression subject,
-                JTypeMirror testedType,
-                boolean negated,
-                @Nullable String patternVariableName
-        ) {
-            this.subject = subject;
-            this.testedType = testedType;
-            this.negated = negated;
+        GuardInfo(@Nullable String patternVariableName) {
             this.patternVariableName = patternVariableName;
         }
     }
