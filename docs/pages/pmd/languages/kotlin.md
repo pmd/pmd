@@ -28,6 +28,27 @@ Examples of newer language features that are supported:
 * Kotlin 2.2: [Multi-dollar string interpolation](https://kotlinlang.org/docs/strings.html#multi-dollar-string-interpolation) ([#6003](https://github.com/pmd/pmd/issues/6003))
   (preview in 2.1.0, stable in 2.2.0)
 
+## Suppressing warnings
+
+Violations are suppressed with the `@Suppress` annotation, like `@SuppressWarnings` in Java:
+
+```kotlin
+class Foo {
+    @Suppress("PMD.UnusedPrivateField")
+    private val unused = 1
+}
+```
+
+The annotation suppresses the given rules for the annotated declaration and everything inside it.
+Use `"PMD.RuleName"` for a single rule, `"PMD"` or `"all"` for all rules.
+`@file:Suppress("PMD.RuleName")` suppresses a rule for the whole file.
+Only string literals are evaluated, constants and string templates are not.
+Unused `@Suppress("PMD...")` annotations are reported by the rule `UnnecessaryPmdSuppression`.
+
+The `// NOPMD` comment is not supported for Kotlin.
+Ruleset exclusions and `violationSuppressXPath` can be used as well.
+See also [Suppressing warnings]({{ baseurl }}pmd_userdocs_suppressing_warnings.html).
+
 ## Providing the auxiliary classpath
 
 The auxiliary classpath (or short "auxClasspath") is configured via the
