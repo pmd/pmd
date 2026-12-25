@@ -133,6 +133,8 @@ Without this option, CPD still reports absolute paths.
     * [#6624](https://github.com/pmd/pmd/issues/6624): \[apex] ApexCRUDViolation: False negative for DML on list-indexed element
 * go
     * [#6235](https://github.com/pmd/pmd/issues/6235): \[go] Go tokenizer doesn't recognize tilde syntax for specifying underlying types
+* apex-documentation
+    * [#7384](https://github.com/pmd/pmd/issues/7384): \[apex\] ApexDoc: helper methods, properties, and inner classes of a test class are reported
 * java
     * [#4436](https://github.com/pmd/pmd/issues/4436): \[java] \[7.0-rc1] Processing errors: Disambiguation pass should resolve everything except qualified ctor calls
     * [#5794](https://github.com/pmd/pmd/issues/5794): \[java] Error parsing Java class with 7.14.0 (Disambiguation pass...)
