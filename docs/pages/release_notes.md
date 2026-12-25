@@ -147,6 +147,7 @@ Without this option, CPD still reports absolute paths.
     * [#2132](https://github.com/pmd/pmd/issues/2132): \[java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls
     * [#2616](https://github.com/pmd/pmd/issues/2616): \[java] New rule: TooManyLifecycleMethods in unit tests
     * [#2949](https://github.com/pmd/pmd/issues/2949): \[java] New rule: AssertWithoutMessage
+    * [#4614](https://github.com/pmd/pmd/issues/4614): \[java] UseTryWithResources false positive with simple close call
     * [#4781](https://github.com/pmd/pmd/issues/4781): \[java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito's then()
     * [#5665](https://github.com/pmd/pmd/issues/5665): \[java] Example of GuardLogStatement is not applicable to Slf4j
     * [#5761](https://github.com/pmd/pmd/issues/5761): \[java] New rule: UseInstanceofPattern
