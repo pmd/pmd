@@ -15,6 +15,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTProperty;
 import net.sourceforge.pmd.lang.apex.ast.ASTUserEnum;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class MethodNamingConventionsRule extends AbstractNamingConventionsRule {
     private static final Map<String, String> DESCRIPTOR_TO_DISPLAY_NAME = new HashMap<>();
@@ -43,27 +44,29 @@ public class MethodNamingConventionsRule extends AbstractNamingConventionsRule {
 
     @Override
     public Object visit(ASTMethod node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (isOverriddenMethod(node) || isPropertyAccessor(node) || isConstructor(node)) {
-            return data;
+            return null;
         }
 
         if (node.isStaticInitializer()) {
-            return data;
+            return null;
         }
 
         if (node.ancestors(ASTUserEnum.class).first() != null) {
-            return data;
+            return null;
         }
 
         if (node.getModifiers().isTest()) {
-            checkMatches(TEST_REGEX, node, data);
+            checkMatches(TEST_REGEX, node, ctx);
         } else if (node.getModifiers().isStatic()) {
-            checkMatches(STATIC_REGEX, node, data);
+            checkMatches(STATIC_REGEX, node, ctx);
         } else {
-            checkMatches(INSTANCE_REGEX, node, data);
+            checkMatches(INSTANCE_REGEX, node, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override

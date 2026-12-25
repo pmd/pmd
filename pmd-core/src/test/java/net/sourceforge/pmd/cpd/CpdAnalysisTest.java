@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -266,6 +267,86 @@ class CpdAnalysisTest {
 
         String reportContents = testReportFile(reportFile);
         assertThat(reportContents, not(containsString(sentinel)));
+    }
+
+    @Test
+    void reportShouldBeWrittenInCharsetOfRenderer(@TempDir Path tmpDir) throws IOException {
+        // UTF-16 is never the platform default charset
+        Charset charset = StandardCharsets.UTF_16BE;
+        Path reportFile = tmpDir.resolve("cpd.txt");
+        config.setRenderer(new CPDReportRenderer() {
+            @Override
+            public void render(CPDReport report, Writer writer) throws IOException {
+                writer.write("Größe 日本");
+            }
+
+            @Override
+            public Charset getOutputCharset() {
+                return charset;
+            }
+        });
+        config.setReportFile(reportFile);
+
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            cpd.performAnalysis();
+        }
+
+        assertEquals("Größe 日本", new String(Files.readAllBytes(reportFile), charset));
+    }
+
+    @Test
+    void sarifReportShouldBeWrittenInUtf8(@TempDir Path tmpDir) throws IOException {
+        Path reportFile = tmpDir.resolve("cpd.sarif.json");
+        config.setMinimumTileSize(3);
+        config.setRendererName("sarif");
+        config.setReportFile(reportFile);
+
+        String code = "a b c d e f\n";
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            assertTrue(cpd.files().addSourceFile(FileId.fromPathLikeString("A.dummy"), code));
+            assertTrue(cpd.files().addSourceFile(FileId.fromPathLikeString("Größe-日本.dummy"), code));
+            cpd.performAnalysis();
+        }
+
+        String report = new String(Files.readAllBytes(reportFile), StandardCharsets.UTF_8);
+        assertThat(report, containsString("Größe-日本.dummy:1](1)"));
+    }
+
+    @Test
+    void reportShouldUseRelativizeRoots() throws IOException {
+        Path resources = Paths.get(BASE_TEST_RESOURCE_PATH);
+        config.addRelativizeRoot(resources.getParent());
+
+        AtomicReference<CPDReport> report = new AtomicReference<>();
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            assertTrue(cpd.files().addFile(resources.resolve("dup1.txt")));
+            assertTrue(cpd.files().addFile(resources.resolve("dup2.txt")));
+            cpd.performAnalysis(report::set);
+        }
+
+        String textReport = new SimpleRenderer().renderToString(report.get());
+        assertThat(textReport, containsString(" of " + Paths.get("files", "dup1.txt") + System.lineSeparator()));
+        assertThat(textReport, containsString(" of " + Paths.get("files", "dup2.txt") + System.lineSeparator()));
+    }
+
+    @Test
+    void sarifReportShouldUseRelativizeRoots(@TempDir Path tmpDir) throws IOException {
+        Path resources = Paths.get(BASE_TEST_RESOURCE_PATH);
+        Path reportFile = tmpDir.resolve("cpd.sarif.json");
+        config.addRelativizeRoot(resources.getParent());
+        config.setRendererName("sarif");
+        config.setReportFile(reportFile);
+
+        try (CpdAnalysis cpd = CpdAnalysis.create(config)) {
+            assertTrue(cpd.files().addFile(resources.resolve("dup1.txt")));
+            assertTrue(cpd.files().addFile(resources.resolve("dup2.txt")));
+            cpd.performAnalysis();
+        }
+
+        String report = new String(Files.readAllBytes(reportFile), StandardCharsets.UTF_8);
+        assertThat(report, containsString("\"uri\": \"files/dup1.txt\""));
+        assertThat(report, containsString("\"uri\": \"files/dup2.txt\""));
+        assertThat(report, not(containsString("file://")));
     }
 
     private String testReportFile(Path reportFile) throws IOException {

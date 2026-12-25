@@ -19,6 +19,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Flags dangerous method calls, e.g. FinancialForce
@@ -50,8 +51,10 @@ public class ApexDangerousMethodsRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node)) {
-            return data;
+            return null;
         }
 
         collectBenignVariables(node);
@@ -59,17 +62,17 @@ public class ApexDangerousMethodsRule extends AbstractApexRule {
         List<ASTMethodCallExpression> methodCalls = node.descendants(ASTMethodCallExpression.class).toList();
         for (ASTMethodCallExpression methodCall : methodCalls) {
             if (Helper.isMethodName(methodCall, CONFIGURATION, DISABLE_CRUD)) {
-                asCtx(data).addViolation(methodCall);
+                ctx.addViolation(methodCall);
             }
 
             if (Helper.isMethodName(methodCall, SYSTEM, DEBUG)) {
-                validateParameters(methodCall, data);
+                validateParameters(methodCall, ctx);
             }
         }
 
         whiteListedVariables.clear();
 
-        return data;
+        return null;
     }
 
     private void collectBenignVariables(ASTUserClass node) {
@@ -90,12 +93,12 @@ public class ApexDangerousMethodsRule extends AbstractApexRule {
 
     }
 
-    private void validateParameters(ASTMethodCallExpression methodCall, Object data) {
+    private void validateParameters(ASTMethodCallExpression methodCall, RuleContext ctx) {
         List<ASTVariableExpression> variables = methodCall.descendants(ASTVariableExpression.class).toList();
         for (ASTVariableExpression var : variables) {
             if (REGEXP.matcher(var.getImage()).matches()) {
                 if (!whiteListedVariables.contains(Helper.getFQVariableName(var))) {
-                    asCtx(data).addViolation(methodCall);
+                    ctx.addViolation(methodCall);
                 }
             }
         }

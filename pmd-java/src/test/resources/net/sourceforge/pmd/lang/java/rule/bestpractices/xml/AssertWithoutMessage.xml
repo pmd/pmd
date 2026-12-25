@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+        xmlns="http://pmd.sourceforge.net/rule-tests"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>assert without detail message</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public void bar(int i, int j) {
+        assert i == j;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>assert with string detail message</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public void bar(int i, int j) {
+        assert i == j : "Inequality";
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>assert with method call detail message</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public String equalString(int i, int j) {
+        return "Inequality: " + i + " != " + j;
+    }
+
+    public void bar(int i, int j) {
+        assert i == j : equalString(i, j);
+    }
+}
+        ]]></code>
+    </test-code>
+
+</test-data>

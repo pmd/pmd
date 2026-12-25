@@ -13,6 +13,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import net.sourceforge.pmd.lang.apex.ast.ASTParameter;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class FormalParameterNamingConventionsRule extends AbstractNamingConventionsRule {
     private static final Map<String, String> DESCRIPTOR_TO_DISPLAY_NAME = new HashMap<>();
@@ -35,18 +36,20 @@ public class FormalParameterNamingConventionsRule extends AbstractNamingConventi
 
     @Override
     public Object visit(ASTParameter node, Object data) {
-        // classes that extend Exception will contains methods that have parameters with null names
+        RuleContext ctx = (RuleContext) data;
+
+        // classes that extend Exception will contain methods that have parameters with null names
         if (node.getImage() == null) {
-            return data;
+            return null;
         }
 
         if (node.getModifiers().isFinal()) {
-            checkMatches(FINAL_METHOD_PARAMETER_REGEX, node, data);
+            checkMatches(FINAL_METHOD_PARAMETER_REGEX, node, ctx);
         } else {
-            checkMatches(METHOD_PARAMETER_REGEX, node, data);
+            checkMatches(METHOD_PARAMETER_REGEX, node, ctx);
         }
 
-        return data;
+        return null;
     }
 
     @Override

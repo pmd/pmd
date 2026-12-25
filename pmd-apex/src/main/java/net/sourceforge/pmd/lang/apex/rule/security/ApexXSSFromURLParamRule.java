@@ -20,6 +20,7 @@ import net.sourceforge.pmd.lang.apex.ast.ASTVariableExpression;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.apex.rule.internal.Helper;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
  * Detects potential XSS when controller extracts a variable from URL query and
@@ -51,53 +52,65 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTUserClass node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (Helper.isTestMethodOrClass(node) || Helper.isSystemLevelClass(node)) {
-            return data; // stops all the rules
+            return null; // stops all the rules
         }
 
-        return super.visit(node, data);
+        return super.visit(node, ctx);
     }
 
     @Override
     public Object visit(ASTAssignmentExpression node, Object data) {
-        findTaintedVariables(node, data);
-        processVariableAssignments(node, data, false);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        findTaintedVariables(node, ctx);
+        processVariableAssignments(node, ctx, false);
+        return null;
     }
 
     @Override
     public Object visit(ASTVariableDeclaration node, Object data) {
-        findTaintedVariables(node, data);
-        processVariableAssignments(node, data, true);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        findTaintedVariables(node, ctx);
+        processVariableAssignments(node, ctx, true);
+        return null;
     }
 
     @Override
     public Object visit(ASTFieldDeclaration node, Object data) {
-        findTaintedVariables(node, data);
-        processVariableAssignments(node, data, true);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        findTaintedVariables(node, ctx);
+        processVariableAssignments(node, ctx, true);
+        return null;
     }
 
     @Override
     public Object visit(ASTMethodCallExpression node, Object data) {
-        processEscapingMethodCalls(node, data);
-        processInlineMethodCalls(node, data, false);
-        return data;
+        RuleContext ctx = (RuleContext) data;
+
+        processEscapingMethodCalls(node, ctx);
+        processInlineMethodCalls(node, ctx, false);
+        return null;
     }
 
     @Override
     public Object visit(ASTReturnStatement node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         ASTBinaryExpression binaryExpression = node.firstChild(ASTBinaryExpression.class);
         if (binaryExpression != null) {
-            processBinaryExpression(binaryExpression, data);
+            processBinaryExpression(binaryExpression, ctx);
         }
 
         ASTMethodCallExpression methodCall = node.firstChild(ASTMethodCallExpression.class);
         if (methodCall != null) {
             String retType = getReturnType(node);
             if ("string".equalsIgnoreCase(retType)) {
-                processInlineMethodCalls(methodCall, data, true);
+                processInlineMethodCalls(methodCall, ctx, true);
             }
         }
 
@@ -105,11 +118,11 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
 
         for (ASTVariableExpression varExpression : nodes) {
             if (urlParameterStrings.contains(Helper.getFQVariableName(varExpression))) {
-                asCtx(data).addViolation(nodes.get(0));
+                ctx.addViolation(nodes.get(0));
             }
         }
 
-        return data;
+        return null;
     }
 
     private String getReturnType(ASTReturnStatement node) {
@@ -141,24 +154,24 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
                 || Helper.isMethodCallChain(methodNode, STRING_ISNOTBLANK);
     }
 
-    private void processInlineMethodCalls(ASTMethodCallExpression methodNode, Object data, final boolean isNested) {
+    private void processInlineMethodCalls(ASTMethodCallExpression methodNode, RuleContext ctx, final boolean isNested) {
         ASTMethodCallExpression nestedCall = methodNode.firstChild(ASTMethodCallExpression.class);
         if (nestedCall != null) {
 
             if (!isEscapingMethod(methodNode)) {
-                processInlineMethodCalls(nestedCall, data, true);
+                processInlineMethodCalls(nestedCall, ctx, true);
             }
         }
 
         if (Helper.isMethodCallChain(methodNode, URL_PARAMETER_METHOD)) {
             if (isNested) {
-                asCtx(data).addViolation(methodNode);
+                ctx.addViolation(methodNode);
             }
         }
 
     }
 
-    private void findTaintedVariables(ApexNode<?> node, Object data) {
+    private void findTaintedVariables(ApexNode<?> node, RuleContext ctx) {
         final ASTMethodCallExpression right = node.firstChild(ASTMethodCallExpression.class);
         // Looks for: (String) foo =
         // ApexPages.currentPage().getParameters().get(..)
@@ -181,14 +194,14 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
                 }
             }
 
-            processEscapingMethodCalls(right, data);
+            processEscapingMethodCalls(right, ctx);
         }
     }
 
-    private void processEscapingMethodCalls(ASTMethodCallExpression methodNode, Object data) {
+    private void processEscapingMethodCalls(ASTMethodCallExpression methodNode, RuleContext ctx) {
         ASTMethodCallExpression nestedCall = methodNode.firstChild(ASTMethodCallExpression.class);
         if (nestedCall != null) {
-            processEscapingMethodCalls(nestedCall, data);
+            processEscapingMethodCalls(nestedCall, ctx);
         }
 
         final ASTVariableExpression variable = methodNode.firstChild(ASTVariableExpression.class);
@@ -196,14 +209,14 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
         if (variable != null) {
             if (urlParameterStrings.contains(Helper.getFQVariableName(variable))) {
                 if (!isEscapingMethod(methodNode)) {
-                    asCtx(data).addViolation(variable);
+                    ctx.addViolation(variable);
                 }
             }
         }
 
     }
 
-    private void processVariableAssignments(ApexNode<?> node, Object data, final boolean reverseOrder) {
+    private void processVariableAssignments(ApexNode<?> node, RuleContext ctx, final boolean reverseOrder) {
         ASTMethodCallExpression methodCallAssignment = node.firstChild(ASTMethodCallExpression.class);
         if (methodCallAssignment != null) {
 
@@ -213,7 +226,7 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
             }
 
             if (varType == null || !"id".equalsIgnoreCase(varType)) {
-                processInlineMethodCalls(methodCallAssignment, data, false);
+                processInlineMethodCalls(methodCallAssignment, ctx, false);
             }
         }
 
@@ -225,7 +238,7 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
             final List<ASTBinaryExpression> ops = node.children(ASTBinaryExpression.class).toList();
             if (!ops.isEmpty()) {
                 for (ASTBinaryExpression o : ops) {
-                    processBinaryExpression(o, data);
+                    processBinaryExpression(o, ctx);
                 }
             }
 
@@ -236,7 +249,7 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
             final ASTVariableExpression right = reverseOrder ? nodes.get(0) : nodes.get(1);
 
             if (urlParameterStrings.contains(Helper.getFQVariableName(right))) {
-                asCtx(data).addViolation(right);
+                ctx.addViolation(right);
             }
         }
             break;
@@ -246,21 +259,21 @@ public class ApexXSSFromURLParamRule extends AbstractApexRule {
 
     }
 
-    private void processBinaryExpression(ApexNode<?> node, Object data) {
+    private void processBinaryExpression(ApexNode<?> node, RuleContext ctx) {
         ASTBinaryExpression nestedBinaryExpression = node.firstChild(ASTBinaryExpression.class);
         if (nestedBinaryExpression != null) {
-            processBinaryExpression(nestedBinaryExpression, data);
+            processBinaryExpression(nestedBinaryExpression, ctx);
         }
 
         ASTMethodCallExpression methodCallAssignment = node.firstChild(ASTMethodCallExpression.class);
         if (methodCallAssignment != null) {
-            processInlineMethodCalls(methodCallAssignment, data, true);
+            processInlineMethodCalls(methodCallAssignment, ctx, true);
         }
 
         for (ASTVariableExpression n : node.children(ASTVariableExpression.class)) {
 
             if (urlParameterStrings.contains(Helper.getFQVariableName(n))) {
-                asCtx(data).addViolation(n);
+                ctx.addViolation(n);
             }
         }
     }

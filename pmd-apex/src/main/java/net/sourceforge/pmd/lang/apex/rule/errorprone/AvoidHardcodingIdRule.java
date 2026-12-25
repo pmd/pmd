@@ -14,6 +14,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import net.sourceforge.pmd.lang.apex.ast.ASTLiteralExpression;
 import net.sourceforge.pmd.lang.apex.rule.AbstractApexRule;
 import net.sourceforge.pmd.lang.rule.RuleTargetSelector;
+import net.sourceforge.pmd.reporting.RuleContext;
 
 public class AvoidHardcodingIdRule extends AbstractApexRule {
     private static final Pattern PATTERN = Pattern.compile("^[a-zA-Z0-9]{5}0[a-zA-Z0-9]{9}([a-zA-Z0-5]{3})?$");
@@ -38,17 +39,19 @@ public class AvoidHardcodingIdRule extends AbstractApexRule {
 
     @Override
     public Object visit(ASTLiteralExpression node, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
         if (node.isString()) {
             String literal = node.getImage();
             if (PATTERN.matcher(literal).matches()) {
                 // 18-digit ids are just 15 digit ids + checksums, validate it  or it's not an id
                 if (literal.length() == 18 && !validateChecksum(literal)) {
-                    return data;
+                    return null;
                 }
-                asCtx(data).addViolation(node);
+                ctx.addViolation(node);
             }
         }
-        return data;
+        return null;
     }
 
     /*

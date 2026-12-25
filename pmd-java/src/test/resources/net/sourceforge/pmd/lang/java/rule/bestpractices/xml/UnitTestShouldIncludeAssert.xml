@@ -1055,4 +1055,80 @@ class FooTest {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#4781 [java] JUnitTestsShouldIncludeAssert false positive with BDDMockito's then()</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import static org.mockito.BDDMockito.then;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class FooTest {
+    @Mock
+    List<String> listMock;
+
+    @Test
+    void should() {
+        listMock.clear();
+
+        then(listMock).should().clear();
+    }
+
+    @Test
+    void shouldWithMode() {
+        listMock.clear();
+
+        then(listMock).should(org.mockito.Mockito.times(1)).clear();
+    }
+
+    @Test
+    void shouldHaveNoMoreInteractions() {
+        listMock.clear();
+
+        then(listMock).shouldHaveNoMoreInteractions();
+    }
+
+    @Test
+    void shouldHaveNoInteractions() {
+        then(listMock).shouldHaveNoInteractions();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#4781 BDDMockito's then() without should() is not an assertion</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>16</expected-linenumbers>
+        <code><![CDATA[
+import static org.mockito.BDDMockito.then;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class FooTest {
+    @Mock
+    List<String> listMock;
+
+    @Test
+    void test() {
+        listMock.clear();
+
+        then(listMock);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

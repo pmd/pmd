@@ -491,6 +491,30 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
         }
     }
 
+    parserTest("#5794 Lombok builder referenced in an annotation of the class, with an unresolved superinterface") {
+        val acu = parser.parse(
+            """
+            import com.example.vehicle.Odometer;
+            import lombok.Builder;
+            import lombok.Value;
+            import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbImmutable;
+
+            @Value
+            @Builder(toBuilder = true)
+            @DynamoDbImmutable(builder = PersistentOdometer.PersistentOdometerBuilder.class)
+            public class PersistentOdometer implements Odometer {
+                String unit;
+                Integer value;
+            }
+            """.trimIndent()
+        )
+
+        acu.withTypeDsl {
+            val odometer = acu.typeDeclarations().firstOrThrow().superInterfaceTypeNodes.firstOrThrow()
+            odometer.typeMirror.symbol!!.isUnresolved shouldBe true
+        }
+    }
+
     parserTestContainer("Lombok @Builder annotation on a class") {
         val code =
             """
@@ -543,6 +567,34 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
                 val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
                 classSymbol.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("main")
                 classSymbol.declaredClasses shouldBe emptyList()
+            }
+        }
+    }
+
+    parserTestContainer("Lombok @Builder annotation on a record with an annotated component") {
+        val code =
+            """
+            import lombok.Builder;
+
+            @Builder
+            public record Sample(@Deprecated String x, int y) {
+                static Sample create() {
+                    return Sample.builder().x("a").y(1).build();
+                }
+            }
+            """.trimIndent()
+
+        doTest("Creates the builder class with a method for each component") {
+            val acu = parser.parse(code)
+            acu.withTypeDsl {
+                val classSymbol = acu.typeDeclarations().firstOrThrow().symbol
+                val builderClass = classSymbol.getDeclaredClass("SampleBuilder")!!
+                builderClass.declaredMethods.map { it.simpleName }.toSet() shouldBe setOf("x", "y", "build")
+
+                acu.methodCalls().toList().forEach {
+                    it.overloadSelectionInfo.isFailed shouldBe false
+                }
+                acu.methodCalls().firstOrThrow() shouldHaveType classSymbol.typeSystem.declaration(classSymbol)
             }
         }
     }
@@ -699,4 +751,5 @@ class LombokTest : IntelliMarker, ProcessorTestSpec({
             }
         }
     }
+
 })
