@@ -81,6 +81,27 @@ class JavaLanguageProcessorTest {
     }
 
     @Test
+    void unsupportedJavaVersionShouldBeWarnedOnlyOnceForReusedAuxClasspathLoader() throws Exception {
+        // Note: Reuse of AuxClasspathLoaders is enabled for all tests, see RuleTstLauncherSession.
+        // use a unique classpath, so that the first processor creates a new AuxClasspathLoader
+        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath(), tempDir);
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
+        // the maven build is running java 21+ (enforced), which doesn't support Java 7 anymore
+        properties.setLanguageVersion("1.7");
+        String log = tapSystemErr(() -> {
+            try (JavaLanguageProcessor first = new JavaLanguageProcessor(properties);
+                 JavaLanguageProcessor second = new JavaLanguageProcessor(properties)) {
+                assertNotNull(first.getTypeSystem());
+                assertNotNull(second.getTypeSystem());
+            }
+        });
+        assertEquals(1, StringUtils.countMatches(log, "doesn't support requested java version 7"),
+                "expected only one warning: " + log);
+    }
+
+    @Test
     void newerPlatformClassesShouldNotBeVisible() throws Exception {
         JavaLanguageProperties properties =
                 (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();

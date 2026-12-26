@@ -6,8 +6,11 @@ package net.sourceforge.pmd.lang.java.internal;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
@@ -47,6 +50,14 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
     implements LanguageVersionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(JavaLanguageProcessor.class);
+
+    /**
+     * AuxClasspathLoaders, for which the warning about an unsupported java version has been logged already.
+     * If AuxClasspathLoaders are reused (see {@link AuxClasspathLoader#enableReuse(int)}), e.g. in an IDE plugin
+     * or in tests, the warning would be the same every time, as the java version and the auxClasspath are the same.
+     */
+    private static final Set<AuxClasspathLoader> WARNED_UNSUPPORTED_JAVA_VERSION =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private final LanguageMetricsProvider myMetricsProvider = new JavaMetricsProvider();
     private final JavaParser parser;
@@ -99,7 +110,9 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
             this.auxClasspathLoader = AuxClasspathLoader.create(requestedMajorJavaVersion, expandedAuxClasspath, warnOrDebugLogger);
             this.typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
 
-            if (!auxClasspathLoader.verifyJavaVersion()) {
+            if (!auxClasspathLoader.verifyJavaVersion()
+                    // a reused instance logs the warning only once. Disabled warnings are always logged at debug level.
+                    && (disableWarnings || WARNED_UNSUPPORTED_JAVA_VERSION.add(auxClasspathLoader))) {
                 // The requested version might just be the default (latest) version, because no version has
                 // been configured. Then adding a jrt-fs.jar doesn't help, but setting the version does.
                 warnOrDebugLogger.log(LOG, "The provided auxClasspath doesn't support requested java version {}. "
