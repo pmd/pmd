@@ -98,7 +98,8 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                 if (!hasWrite && !isBlank) {
                     //todo this case may also handle static fields easily.
                     ctx.addViolation(varId, varId.getName());
-                } else if (hasWrite && (defaultValueDoesNotReachEndOfCtor(dataflow, varId)
+                } else if (hasWrite && !isWrittenInDelegatingConstructor(enclosingType, varId)
+                        && (defaultValueDoesNotReachEndOfCtor(dataflow, varId)
                         || isAssignedInAllConstructors(enclosingType, varId))) {
                     ctx.addViolation(varId, varId.getName());
                 }
@@ -165,6 +166,26 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
             }
         }
         return hasDelegatingCtor && hasAssigningCtor;
+    }
+
+    /**
+     * A delegating constructor that also writes the field assigns it a
+     * second time along that path (the delegate already assigned it), so
+     * the field could not be made final even though each constructor
+     * analysed on its own appears to assign it exactly once.
+     */
+    private boolean isWrittenInDelegatingConstructor(ASTTypeDeclaration enclosingType, ASTVariableId varId) {
+        for (ASTNamedReferenceExpr usage : varId.getLocalUsages()) {
+            if (usage.getAccessType() == AccessType.WRITE) {
+                JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
+                if (enclosing instanceof ASTConstructorDeclaration
+                        && enclosing.getEnclosingType() == enclosingType
+                        && isDelegatingConstructor((ASTConstructorDeclaration) enclosing)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean isDelegatingConstructor(ASTConstructorDeclaration ctor) {
