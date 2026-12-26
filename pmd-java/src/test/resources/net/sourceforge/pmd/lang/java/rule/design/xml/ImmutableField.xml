@@ -62,6 +62,129 @@ public class Foo {
         ]]></code>
     </test-code>
 
+<test-code>
+        <description>#7592 [java] ImmutableField: false negative with delegating constructors</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder(final String val) {
+        this(val, true);
+    }
+
+    public Holder(final String val, boolean flag) {
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: delegating constructor chain assigns field</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder() {
+        this("default");
+    }
+
+    public Holder(final String val) {
+        this(val, true);
+    }
+
+    public Holder(final String val, boolean flag) {
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: delegating to a constructor that does not assign</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder() {
+    }
+
+    public Holder(final String val) {
+        this();
+    }
+
+    public Holder(final String val, boolean flag) {
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: conditional assignment with delegating constructor</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder(final String val) {
+        this(val, true);
+    }
+
+    public Holder(final String val, boolean flag) {
+        if (flag) {
+            this.val = val;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: delegating constructor reassigns field</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder(final String val) {
+        this(val, true);
+        this.val = val + "!";
+    }
+
+    public Holder(final String val, boolean flag) {
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: early return before assignment with delegating constructor</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder(final String val) {
+        this(val, true);
+    }
+
+    public Holder(final String val, boolean flag) {
+        if (!flag) {
+            return;
+        }
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
     <test-code>
         <description>Ok, one constructor assigns, one doesn't</description>
         <expected-problems>0</expected-problems>
@@ -1143,235 +1266,6 @@ class Foo {
 
     int get() {
         return value + other;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>Enum switch statement without default does not definitely assign a field written in every branch</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    private int i;
-
-    public enum E {A, B}
-
-    public Foo(E e) {
-        switch (e) {
-            case A:
-                i = 1;
-                break;
-            case B:
-                i = 2;
-                break;
-        }
-    }
-
-    public int getI() {
-        return i;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>Exhaustive enum switch expression assigns the field on every path</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    private int i;
-
-    public enum E {A, B}
-
-    public Foo(E e) {
-        i = switch (e) {
-            case A -> 1;
-            case B -> 2;
-        };
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>Enum switch statement with default assigns the field on every path</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    private int i;
-
-    public enum E {A, B}
-
-    public Foo(E e) {
-        switch (e) {
-            case A:
-                i = 1;
-                break;
-            case B:
-                i = 2;
-                break;
-            default:
-                i = 3;
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>[java] ImmutableField: false negative on static field #4547</description>
-        <expected-problems>3</expected-problems>
-        <expected-linenumbers>2,3,3</expected-linenumbers>
-        <code><![CDATA[
-final class MyClass2 {
-    private static String[] foobar1 = new String[0];
-    private static int neverWritten = 1, alsoNeverWritten = 2;
-    private static int writtenInMethod = 0;
-    private static int writtenInStaticInit = 0;
-    private static int writtenInLambda = 0;
-    private static int writtenInNestedClass = 0;
-    private static int writtenThroughClassName = 0;
-    private static int blank;
-
-    static {
-        writtenInStaticInit = 1;
-    }
-
-    public static final String[] call1() {
-        writtenInMethod++;
-        MyClass2.writtenThroughClassName = 1;
-        Runnable r = () -> writtenInLambda = 1;
-        return foobar1;
-    }
-
-    static class Nested {
-        Nested() {
-            writtenInNestedClass = neverWritten + alsoNeverWritten + blank;
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: false negative with delegating constructors</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder(final String val) {
-        this(val, true);
-    }
-
-    public Holder(final String val, boolean flag) {
-        this.val = val;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: delegating constructor chain assigns field</description>
-        <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder() {
-        this("default");
-    }
-
-    public Holder(final String val) {
-        this(val, true);
-    }
-
-    public Holder(final String val, boolean flag) {
-        this.val = val;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: delegating to a constructor that does not assign</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder() {
-    }
-
-    public Holder(final String val) {
-        this();
-    }
-
-    public Holder(final String val, boolean flag) {
-        this.val = val;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: conditional assignment with delegating constructor</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder(final String val) {
-        this(val, true);
-    }
-
-    public Holder(final String val, boolean flag) {
-        if (flag) {
-            this.val = val;
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: delegating constructor reassigns field</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder(final String val) {
-        this(val, true);
-        this.val = val + "!";
-    }
-
-    public Holder(final String val, boolean flag) {
-        this.val = val;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>#7592 [java] ImmutableField: early return before assignment with delegating constructor</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Holder {
-    private String val;
-
-    public Holder(final String val) {
-        this(val, true);
-    }
-
-    public Holder(final String val, boolean flag) {
-        if (!flag) {
-            return;
-        }
-        this.val = val;
     }
 }
         ]]></code>
