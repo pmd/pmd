@@ -314,14 +314,31 @@ class A {
     </test-code>
 
     <test-code>
-        <description>ignore annotated inner class with ignoredAnnotations property</description>
-        <rule-property name="ignoredAnnotations">org.junit.jupiter.api.Nested</rule-property>
+        <description>ignore JUnit Jupiter nested tests by default</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import org.junit.jupiter.api.Nested;
 
 class A {
     @Nested
+    class B {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ignore annotated inner class with ignoredAnnotations property</description>
+        <rule-property name="ignoredAnnotations">org.junit.jupiter.api.TestMethodOrder</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.TestMethodOrder;
+
+
+class A {
+    @TestMethodOrder(OrderAnnotation.class)
     class B {
     }
 }

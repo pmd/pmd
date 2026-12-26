@@ -32,7 +32,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
 public class InnerClassMayBeStaticRule extends AbstractJavaRulechainRule {
 
     private static final PropertyDescriptor<List<String>> IGNORED_ANNOTATIONS =
-        JavaPropertyUtil.ignoredAnnotationsDescriptor();
+        JavaPropertyUtil.ignoredAnnotationsDescriptor("org.junit.jupiter.api.Nested");
 
     public InnerClassMayBeStaticRule() {
         super(ASTClassDeclaration.class);
