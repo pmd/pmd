@@ -163,6 +163,7 @@ Without this option, CPD still reports absolute paths.
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
     * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field
     * [#5610](https://github.com/pmd/pmd/issues/5610): \[java] FinalFieldCouldBeStatic fails on some fields annotated with Mockito Spy
+    * [#7592](https://github.com/pmd/pmd/issues/7592): \[java] ImmutableField: False negative with delegating constructors
     * [#7328](https://github.com/pmd/pmd/issues/7328): \[java] CollapsibleIfStatements: False negative when a bare block separates the two if statements
 * java-documentation
     * [#4515](https://github.com/pmd/pmd/issues/4515): \[java] CommentRequired: False negative for annotations and records

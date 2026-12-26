@@ -6,16 +6,22 @@ package net.sourceforge.pmd.lang.java.rule.design;
 
 import static net.sourceforge.pmd.util.CollectionUtil.setOf;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
 import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
+import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTExplicitConstructorInvocation;
+import net.sourceforge.pmd.lang.java.ast.ASTExpressionStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
 import net.sourceforge.pmd.lang.java.ast.JModifier;
@@ -96,7 +102,9 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
 
                 if (!hasWrite && !isBlank) {
                     ctx.addViolation(varId, varId.getName());
-                } else if (hasWrite && defaultValueDoesNotReachEndOfCtor(dataflow, varId)) {
+                } else if (hasWrite && !isWrittenInDelegatingConstructor(enclosingType, varId)
+                        && (defaultValueDoesNotReachEndOfCtor(dataflow, varId)
+                        || isAssignedInAllConstructors(enclosingType, varId))) {
                     ctx.addViolation(varId, varId.getName());
                 }
             }
@@ -104,6 +112,101 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
         }
         return null;
     }
+
+
+    /**
+     * Whether every constructor assigns the field exactly once, counting
+     * constructors that delegate to another constructor with {@code this(...)}.
+     * The dataflow pass analyses each constructor independently, so the
+     * default value appears to reach the end of a delegating constructor
+     * even though the delegate assigns the field. This check is deliberately
+     * conservative: a non-delegating constructor must contain a single
+     * unconditional top-level assignment and no return statement, and a
+     * delegating constructor must not write the field itself.
+     */
+    private boolean isAssignedInAllConstructors(ASTTypeDeclaration enclosingType, ASTVariableId varId) {
+        if (varId.getInitializer() != null) {
+            return false;
+        }
+        List<ASTConstructorDeclaration> ctors =
+            enclosingType.getDeclarations(ASTConstructorDeclaration.class).toList();
+        if (ctors.size() < 2) {
+            return false;
+        }
+
+        List<ASTNamedReferenceExpr> writes = new ArrayList<>();
+        for (ASTNamedReferenceExpr usage : varId.getLocalUsages()) {
+            if (usage.getAccessType() == AccessType.WRITE) {
+                JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
+                if (!(enclosing instanceof ASTConstructorDeclaration)
+                        || enclosing.getEnclosingType() != enclosingType) {
+                    return false;
+                }
+                writes.add(usage);
+            }
+        }
+
+        boolean hasDelegatingCtor = false;
+        boolean hasAssigningCtor = false;
+        for (ASTConstructorDeclaration ctor : ctors) {
+            List<ASTNamedReferenceExpr> ctorWrites = new ArrayList<>();
+            for (ASTNamedReferenceExpr write : writes) {
+                if (write.ancestors().map(INTERESTING_ANCESTOR).first() == ctor) {
+                    ctorWrites.add(write);
+                }
+            }
+            if (isDelegatingConstructor(ctor)) {
+                hasDelegatingCtor = true;
+                if (!ctorWrites.isEmpty()) {
+                    return false;
+                }
+            } else {
+                hasAssigningCtor = true;
+                if (ctorWrites.size() != 1
+                        || !isUnconditionalAssignment(ctorWrites.get(0), ctor)
+                        || ctor.getBody().descendants(ASTReturnStatement.class).first() != null) {
+                    return false;
+                }
+            }
+        }
+        return hasDelegatingCtor && hasAssigningCtor;
+    }
+
+    /**
+     * A delegating constructor that also writes the field assigns it a
+     * second time along that path (the delegate already assigned it), so
+     * the field could not be made final even though each constructor
+     * analysed on its own appears to assign it exactly once.
+     */
+    private boolean isWrittenInDelegatingConstructor(ASTTypeDeclaration enclosingType, ASTVariableId varId) {
+        for (ASTNamedReferenceExpr usage : varId.getLocalUsages()) {
+            if (usage.getAccessType() == AccessType.WRITE) {
+                JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
+                if (enclosing instanceof ASTConstructorDeclaration
+                        && enclosing.getEnclosingType() == enclosingType
+                        && isDelegatingConstructor((ASTConstructorDeclaration) enclosing)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDelegatingConstructor(ASTConstructorDeclaration ctor) {
+        return ctor.getBody().size() > 0
+            && ctor.getBody().get(0) instanceof ASTExplicitConstructorInvocation
+            && ((ASTExplicitConstructorInvocation) ctor.getBody().get(0)).isThis();
+    }
+
+    private boolean isUnconditionalAssignment(ASTNamedReferenceExpr write, ASTConstructorDeclaration ctor) {
+        JavaNode assignment = write.getParent();
+        JavaNode statement = assignment == null ? null : assignment.getParent();
+        return assignment instanceof ASTAssignmentExpression
+            && !((ASTAssignmentExpression) assignment).isCompound()
+            && statement instanceof ASTExpressionStatement
+            && statement.getParent() == ctor.getBody();
+    }
+
 
     private static boolean isConstructorOrInstanceInitializer(JavaNode node) {
         return node instanceof ASTConstructorDeclaration
