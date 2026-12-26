@@ -11,8 +11,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.emptyString;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemErr;
@@ -30,16 +34,28 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import org.apache.commons.io.IOUtils;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.platform.suite.api.Suite;
+import org.objectweb.asm.AnnotationVisitor;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 import net.sourceforge.pmd.util.internal.AuxClasspathUtil;
 
@@ -52,7 +68,7 @@ class AuxClasspathLoaderTest {
         Path lib1 = createLib1();
         Path lib2 = createLib2();
 
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(lib1 + File.pathSeparator + lib2)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, lib1 + File.pathSeparator + lib2)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
             assertResource(classpathLoader, "my/package/Other.class", "my.package.Other in lib2.jar");
@@ -66,7 +82,7 @@ class AuxClasspathLoaderTest {
         Path lib1 = createLib1();
 
         // first directory "classes", then lib1
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(classesDir + File.pathSeparator + lib1)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, classesDir + File.pathSeparator + lib1)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in classes");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -74,7 +90,7 @@ class AuxClasspathLoaderTest {
         }
 
         // the other way round: lib1 first, then directory "classes"
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(lib1 + File.pathSeparator + classesDir)) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, lib1 + File.pathSeparator + classesDir)) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -89,7 +105,7 @@ class AuxClasspathLoaderTest {
         Files.write(nativeLib, "not a zip archive".getBytes(StandardCharsets.UTF_8));
 
         String log = tapSystemErr(() -> {
-            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(
+            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0,
                     nativeLib + File.pathSeparator + lib1)) {
                 assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
                 assertNull(classpathLoader.findResource("does/not/exist.class"));
@@ -106,7 +122,7 @@ class AuxClasspathLoaderTest {
         Files.write(corruptLib2, "PK\003\004 Corrupt ZIP".getBytes(StandardCharsets.US_ASCII));
 
         String log = tapSystemErr(() -> {
-            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(
+            try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0,
                     corruptLib2 + File.pathSeparator + lib1)) {
                 assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
                 assertNull(classpathLoader.findResource("does/not/exist.class"));
@@ -131,7 +147,7 @@ class AuxClasspathLoaderTest {
                 classesDir.toString()
         ));
 
-        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(classPathList.toUri().toString())) {
+        try (AuxClasspathLoader classpathLoader = new AuxClasspathLoader(0, classPathList.toUri().toString())) {
             assertResource(classpathLoader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
             assertResource(classpathLoader, "OtherResource.class", "OtherResource in classes");
             assertResource(classpathLoader, "my/other/package/Other.class", "my.other.package.Other in lib1.jar");
@@ -148,7 +164,7 @@ class AuxClasspathLoaderTest {
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
         String classPath = jrtfsPath.toString();
 
-        try (AuxClasspathLoader loader = new AuxClasspathLoader(classPath)) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, classPath)) {
             assertEquals(javaHome.toString(), loader.getJavaHome());
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -166,7 +182,7 @@ class AuxClasspathLoaderTest {
 
     @Test
     void findModuleInfoFromJar() throws IOException {
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(toRawClasspath(getRuntimeClasspath()))) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, toRawClasspath(getRuntimeClasspath()))) {
             // search for module org.junit.platform.suite.api, which should be on the test-classpath in pmd-core...
             // inside a jar
             String junitPlatformSuiteApiModule = "org.junit.platform.suite.api/module-info.class";
@@ -187,7 +203,7 @@ class AuxClasspathLoaderTest {
 
     @Test
     void findJavaBaseModule() throws IOException {
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(AuxClasspathUtil.getPlatformClasspath().toString())) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, AuxClasspathUtil.getPlatformClasspath().toString())) {
             try (InputStream resource = loader.findResource("java.base/module-info.class")) {
                 assertNotNull(resource);
                 byte[] fromAuxClasspathLoader = readBytes(resource);
@@ -226,14 +242,17 @@ class AuxClasspathLoaderTest {
     @ParameterizedTest
     @ValueSource(ints = {11, 17, 21, 25})
     void loadFromJava(int javaVersion) throws IOException {
-        Path javaHome = Paths.get(System.getProperty("user.home"), "openjdk" + javaVersion);
-        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation at " + javaHome);
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+                + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
 
         Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
         assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
         String classPath = jrtfsPath.toString();
 
-        try (AuxClasspathLoader loader = AuxClasspathLoader.create(classPath)) {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(javaVersion, classPath)) {
             assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
             try (InputStream stream = loader.findResource("java/lang/Object.class")) {
                 assertClassFile(stream, javaVersion);
@@ -247,6 +266,289 @@ class AuxClasspathLoaderTest {
                 assertClassFile(stream, javaVersion);
             }
         }
+    }
+
+    @Test
+    void loadFromJavaSymbols() throws IOException {
+        Path javaHome = Paths.get(System.getProperty("java.home"));
+        Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
+        // jrt-fs.jar must exist, as the maven build is running java 21+ (enforced)
+        assertTrue(Files.exists(jrtfsPath), "Couldn't find jrt-fs.jar at " + jrtfsPath);
+        Path ctSym = javaHome.resolve("lib/ct.sym");
+        assertTrue(Files.exists(ctSym), "Couldn't find ct.sym at " + ctSym);
+        int javaVersion = Integer.parseInt(System.getProperty("java.vm.specification.version"));
+
+        assertCrossVersionSymbols(javaHome, javaVersion);
+    }
+
+    /**
+     * The layout of ct.sym differs between the JDK versions, so test this not only with the current runtime.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {11, 17, 21, 25})
+    void loadFromJavaSymbolsOfOtherJdk(int javaVersion) throws IOException {
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+                + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
+
+        assertCrossVersionSymbols(javaHome, javaVersion);
+    }
+
+    private void assertCrossVersionSymbols(Path javaHome, int javaVersion) throws IOException {
+        String classPath = javaHome.resolve("lib/jrt-fs.jar").toString();
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, classPath)) {
+            assertTrue(loader.toString().contains("jrt-fs: " + javaHome));
+            assertTrue(loader.verifyJavaVersion());
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                assertClassFile(stream, javaVersion);
+            }
+            assertFalse(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is not deprecated in Java 8");
+            assertFalse(hasMethod(loader, "java/lang/String.class", "isBlank"), "String#isBlank was added in Java 11");
+            assertNull(loader.findResource("does/not/Exist.class"));
+            assertNull(loader.findResource("java/lang/Module.class"), "Module was added in Java 9");
+            assertNull(loader.findResource("java/lang/Record.class"), "Record was added in Java 16");
+            assertNull(loader.findResource("java/net/http/HttpClient.class"), "package java.net.http was added in Java 11");
+            try (InputStream stream = loader.findResource("sun/misc/Unsafe.class")) {
+                assertNotNull(stream, "sun.misc is not part of ct.sym for Java 8, but it exists");
+            }
+            try (InputStream stream = loader.findResource("java.base/module-info.class")) {
+                assertNotNull(stream);
+            }
+        }
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(9, classPath)) {
+            assertTrue(loader.verifyJavaVersion());
+            try (InputStream stream = loader.findResource("java/lang/Object.class")) {
+                assertClassFile(stream, javaVersion);
+            }
+            assertTrue(isDeprecated(loader, "java/lang/Object.class", "finalize"), "finalize is deprecated since Java 9");
+            try (InputStream stream = loader.findResource("java/lang/Module.class")) {
+                assertNotNull(stream, "Module was added in Java 9");
+            }
+        }
+    }
+
+    @Test
+    void closeShouldCloseCtSym() throws IOException {
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+
+        InputStream stream;
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, classPath)) {
+            stream = loader.findResource("java/lang/Object.class");
+            assertNotNull(stream);
+        }
+        // closing a zip file closes all input streams that were opened from it
+        assertThrows(IOException.class, stream::read, "ct.sym is still open");
+    }
+
+    @Test
+    @SuppressWarnings("PMD.CloseResource") // closed via disableReuse
+    void createShouldUseCache() throws IOException {
+        String lib1 = createLib1().toString();
+
+        AuxClasspathLoader.enableReuse(5);
+        try {
+            AuxClasspathLoader loader = AuxClasspathLoader.create(8, lib1);
+            assertSame(loader, AuxClasspathLoader.create(8, lib1));
+            assertNotSame(loader, AuxClasspathLoader.create(9, lib1), "different java version");
+
+            loader.close();
+            loader.close();
+            assertResource(loader, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            assertSame(loader, AuxClasspathLoader.create(8, lib1), "should still be cached after close");
+
+            AuxClasspathLoader.disableReuse();
+            assertClosed(loader); // even if it is in use
+        } finally {
+            AuxClasspathLoader.disableReuse();
+        }
+    }
+
+    @Test
+    @SuppressWarnings("PMD.CloseResource") // closed explicitly to test the eviction
+    void evictionShouldNotCloseLoaderInUse() throws IOException {
+        String lib1 = createLib1().toString();
+        String lib2 = createLib2().toString();
+
+        AuxClasspathLoader.enableReuse(1);
+        try {
+            AuxClasspathLoader inUse = AuxClasspathLoader.create(0, lib1);
+            assertSame(inUse, AuxClasspathLoader.create(0, lib1)); // second user
+
+            AuxClasspathLoader unused = AuxClasspathLoader.create(0, lib2); // evicts "inUse"
+            unused.close();
+            assertResource(inUse, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            inUse.close();
+            assertResource(inUse, "my/package/MyClass.class", "my.package.MyClass in lib1.jar");
+            inUse.close();
+            assertClosed(inUse);
+
+            assertNotSame(inUse, AuxClasspathLoader.create(0, lib1)); // evicts "unused"
+            assertClosed(unused);
+        } finally {
+            AuxClasspathLoader.disableReuse();
+        }
+    }
+
+    private static void assertClosed(AuxClasspathLoader loader) {
+        assertThrows(IllegalStateException.class, () -> loader.findResource("my/package/MyClass.class"));
+    }
+
+    @Test
+    void indexCtSymWithoutModules() throws IOException {
+        // layout of JDK 11
+        Path ctSym = createZip("ct.sym", "META-INF/", "META-INF/MANIFEST.MF", "B/system-modules",
+                "876/java/lang/Object.sig", "9A/java/lang/Object.sig", "9A/java/lang/Module.sig",
+                "9-modules/java.base/module-info.sig");
+
+        try (ZipFile zip = new ZipFile(ctSym.toFile())) {
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "876/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 8));
+            Map<String, String> java9 = new HashMap<>();
+            java9.put("java/lang/Object.class", "9A/java/lang/Object.sig");
+            java9.put("java/lang/Module.class", "9A/java/lang/Module.sig");
+            assertEquals(java9, AuxClasspathLoader.indexCtSym(zip, 9));
+            // 10 = A, 22 = M: must not match META-INF
+            assertEquals(java9, AuxClasspathLoader.indexCtSym(zip, 10));
+            assertEquals(Collections.emptyMap(), AuxClasspathLoader.indexCtSym(zip, 22));
+        }
+    }
+
+    @Test
+    void indexCtSymWithModules() throws IOException {
+        // layout of JDK 12+
+        Path ctSym = createZip("ct.sym", "H/", "H/system-modules", "87/java.base/java/lang/Object.sig",
+                "9A/java.base/java/lang/Object.sig", "9/java.base/module-info.sig");
+
+        try (ZipFile zip = new ZipFile(ctSym.toFile())) {
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "87/java.base/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 8));
+            assertEquals(Collections.singletonMap("java/lang/Object.class", "9A/java.base/java/lang/Object.sig"),
+                    AuxClasspathLoader.indexCtSym(zip, 9));
+            assertEquals(Collections.emptyMap(), AuxClasspathLoader.indexCtSym(zip, 17));
+        }
+    }
+
+    @Test
+    void javaVersionNotSupportedByCtSym() throws Exception {
+        // the maven build is running java 21+ (enforced), which doesn't support Java 7 anymore
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+
+        String log = tapSystemErr(() -> {
+            try (AuxClasspathLoader loader = new AuxClasspathLoader(7, classPath)) {
+                assertFalse(loader.verifyJavaVersion());
+                // falls back to the classes of the platform
+                assertTrue(hasMethod(loader, "java/lang/String.class", "isBlank"));
+            }
+        });
+        assertThat("callers should warn after using verifyJavaVersion", log, emptyString());
+    }
+
+    @Test
+    void verifyJavaVersionWithRtJar() throws IOException {
+        String rtJar = createRtJar("1.8").toString();
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, rtJar)) {
+            assertTrue(loader.verifyJavaVersion());
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(17, rtJar)) {
+            assertFalse(loader.verifyJavaVersion());
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(0, rtJar)) {
+            assertTrue(loader.verifyJavaVersion(), "requested version is unknown");
+        }
+    }
+
+    @Test
+    void verifyJavaVersionWithUnknownPlatform() throws IOException {
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, createRtJar(null).toString())) {
+            assertTrue(loader.verifyJavaVersion(), "rt.jar without version");
+        }
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, createLib1().toString())) {
+            assertTrue(loader.verifyJavaVersion(), "no platform classpath");
+        }
+    }
+
+    private Path createRtJar(@Nullable String specificationVersion) throws IOException {
+        Path rtJar = Files.createDirectories(tempDir.resolve("jre/lib")).resolve("rt.jar");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(rtJar))) {
+            if (specificationVersion != null) {
+                writeEntry(zip, "META-INF/MANIFEST.MF",
+                        "Manifest-Version: 1.0\r\nSpecification-Version: " + specificationVersion + "\r\n\r\n");
+            }
+            writeEntry(zip, "java/lang/Object.class", "java.lang.Object in rt.jar");
+        }
+        return rtJar;
+    }
+
+    private Path createZip(String name, String... entries) throws IOException {
+        Path file = tempDir.resolve(name);
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+            for (String entry : entries) {
+                writeEntry(zip, entry, "");
+            }
+        }
+        return file;
+    }
+
+    private static boolean hasMethod(AuxClasspathLoader loader, String resource, String methodName) throws IOException {
+        AtomicBoolean found = new AtomicBoolean(false);
+        visitMethods(loader, resource, methodName, new MethodVisitor(Opcodes.ASM9) {
+            @Override
+            public void visitEnd() {
+                found.set(true);
+            }
+        });
+        return found.get();
+    }
+
+    private static boolean isDeprecated(AuxClasspathLoader loader, String resource, String methodName) throws IOException {
+        AtomicBoolean found = new AtomicBoolean(false);
+        visitMethods(loader, resource, methodName, new MethodVisitor(Opcodes.ASM9) {
+            @Override
+            public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                if ("Ljava/lang/Deprecated;".equals(descriptor)) {
+                    found.set(true);
+                }
+                return null;
+            }
+        });
+        return found.get();
+    }
+
+    private static void visitMethods(AuxClasspathLoader loader, String resource, String methodName, MethodVisitor visitor) throws IOException {
+        try (InputStream stream = loader.findResource(resource)) {
+            assertNotNull(stream);
+            new ClassReader(stream).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                    return methodName.equals(name) ? visitor : null;
+                }
+            }, ClassReader.SKIP_CODE);
+        }
+    }
+
+    /**
+     * Early indicator, if the ct.sym file is missing at some point.
+     * @param javaVersion
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {11, 17, 21, 25})
+    void checkThatCtSymIsExisting(int javaVersion) {
+        Path javaHome = Paths.get(
+                Optional.ofNullable(System.getenv("JAVA_HOME_" + javaVersion))
+                        .orElse(System.getProperty("user.home") + "/openjdk" + javaVersion));
+        assumeTrue(Files.isDirectory(javaHome), "Couldn't find java" + javaVersion + " installation via env JAVA_HOME_" + javaVersion
+            + " or in " + System.getProperty("user.home") + "/openjdk" + javaVersion);
+
+        Path jrtfsPath = javaHome.resolve("lib/jrt-fs.jar");
+        assertTrue(Files.isRegularFile(jrtfsPath), "java" + javaVersion + " installation is incomplete. " + jrtfsPath + " not found!");
+
+        Path ctSymPath = javaHome.resolve("lib/ct.sym");
+        assertTrue(Files.isRegularFile(ctSymPath), "java" + javaVersion + " installation is incomplete. " + ctSymPath + " not found!");
     }
 
     private void assertClassFile(InputStream inputStream, int javaVersion) throws IOException {

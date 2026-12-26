@@ -23,8 +23,8 @@ public class RuleTstLauncherSession implements LauncherSessionListener {
         LOG.debug("Enabling AuxClasspathLoader reuse");
         // Note: in tests in pmd-java, we might create multiple different instances.
         // Especially, we might create the instances only once and store them in static fields.
-        // If the cache is too small, cache eviction takes place and closes the AuxClasspathLoader,
-        // that might still be used via static fields.
+        // If the cache is too small, cache eviction takes place. Instances that are still used, e.g. via
+        // static fields, stay open, but need to be created again, when they are requested the next time.
         //
         // New instances are created by
         // - net.sourceforge.pmd.lang.java.JavaParsingHelper#TEST_AUX_CLASSPATH_LOADER
@@ -32,7 +32,12 @@ public class RuleTstLauncherSession implements LauncherSessionListener {
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#emptyClasspathWithoutJrtFs
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#expectWarningForCorruptJar
         // - net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessorTest#closeShouldCloseClassFilesFromAuxClasspathThatWereNeverParsed
-        AuxClasspathLoader.enableReuse(5);
+        //
+        // The instances are cached by java version and auxClasspath. Many tests in pmd-java are executed for
+        // every supported java version one after the other, so the cache needs to be larger than the number of
+        // java versions. Otherwise, the instances are always evicted just before they are needed again, which
+        // makes the tests slower.
+        AuxClasspathLoader.enableReuse(30);
     }
 
     @Override

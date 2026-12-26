@@ -50,12 +50,12 @@ public class ClasspathClassLoader extends URLClassLoader {
         String rawClasspath = files.stream()
                 .map(File::toString)
                 .collect(Collectors.joining(File.pathSeparator));
-        this.loader = AuxClasspathLoader.create(rawClasspath);
+        this.loader = AuxClasspathLoader.create(0, rawClasspath);
     }
 
     public ClasspathClassLoader(String rawClasspath, ClassLoader parent) throws IOException {
         super(new URL[0], parent);
-        this.loader = AuxClasspathLoader.create(rawClasspath);
+        this.loader = AuxClasspathLoader.create(0, rawClasspath);
     }
 
     @Override

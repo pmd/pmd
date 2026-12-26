@@ -23,7 +23,9 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.lang.LanguageProcessor;
+import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.ast.SemanticErrorReporter;
 import net.sourceforge.pmd.lang.ast.SemanticException;
@@ -31,6 +33,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTCompilationUnit;
 import net.sourceforge.pmd.lang.java.ast.JavaParser;
 import net.sourceforge.pmd.lang.java.internal.JavaAstProcessor;
 import net.sourceforge.pmd.lang.java.internal.JavaLanguageProcessor;
+import net.sourceforge.pmd.lang.java.internal.JavaLanguageProperties;
 import net.sourceforge.pmd.lang.java.types.TypeSystem;
 import net.sourceforge.pmd.lang.java.types.internal.infer.TypeInferenceLogger;
 import net.sourceforge.pmd.lang.java.types.internal.infer.TypeInferenceLogger.SimpleLogger;
@@ -41,6 +44,7 @@ import net.sourceforge.pmd.util.log.PmdReporter;
 import net.sourceforge.pmd.util.log.internal.SimpleMessageReporter;
 
 import kotlin.Pair;
+import kotlin.Unit;
 
 public class JavaParsingHelper extends BaseParsingHelper<JavaParsingHelper, ASTCompilationUnit> {
 
@@ -57,13 +61,17 @@ public class JavaParsingHelper extends BaseParsingHelper<JavaParsingHelper, ASTC
     public static final AuxClasspathLoader TEST_AUX_CLASSPATH_LOADER;
 
     static {
-        TEST_AUX_CLASSPATH_LOADER = AuxClasspathLoader.create(toRawClasspath(getRuntimeClasspath(), getPlatformClasspath()));
+        TEST_AUX_CLASSPATH_LOADER = AuxClasspathLoader.create(0, toRawClasspath(getRuntimeClasspath(), getPlatformClasspath()));
         TEST_TYPE_SYSTEM = TypeSystem.usingClasspath(TEST_AUX_CLASSPATH_LOADER::findResource);
     }
 
     /** This runs all processing stages when parsing. */
     public static final JavaParsingHelper DEFAULT = new JavaParsingHelper(
-        Params.getDefault(),
+        new Params(true, null, null, "",
+                LanguageRegistry.PMD, PMDConfiguration.DEFAULT_SUPPRESS_MARKER, (props) -> {
+            props.setProperty(JavaLanguageProperties.DISABLE_AUX_CLASSPATH_WARNINGS, true);
+            return Unit.INSTANCE;
+        }),
         SemanticErrorReporter.noop(), // todo change this to unforgiving logger, need to update a lot of tests
         TEST_TYPE_SYSTEM,
         TypeInferenceLogger.noop()
@@ -73,6 +81,8 @@ public class JavaParsingHelper extends BaseParsingHelper<JavaParsingHelper, ASTC
     private final TypeSystem ts;
     private final TypeInferenceLogger typeInfLogger;
 
+    
+    
     private JavaParsingHelper(Params params, SemanticErrorReporter logger, TypeSystem ts, TypeInferenceLogger typeInfLogger) {
         super(JavaLanguageModule.NAME, ASTCompilationUnit.class, params);
         this.semanticLogger = logger;

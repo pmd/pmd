@@ -209,10 +209,13 @@ public final class PmdAnalysis implements AutoCloseable {
             assert props.getLanguage().equals(language);
             pmd.langProperties.put(language, props);
 
+            // The language processor must use the same version as the files that will be collected.
+            LanguageVersion languageVersion = config.getLanguageVersionDiscoverer().getDefaultLanguageVersion(language);
             LanguageVersion forcedVersion = config.getForceLanguageVersion();
             if (forcedVersion != null && forcedVersion.getLanguage().equals(language)) {
-                props.setLanguageVersion(forcedVersion.getVersion());
+                languageVersion = forcedVersion;
             }
+            props.setLanguageVersion(languageVersion.getVersion());
 
             // TODO replace those with actual language properties when the
             //  CLI syntax is implemented. #2947

@@ -13,9 +13,11 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
@@ -62,7 +65,8 @@ class JavaLanguageProcessorTest {
 
     @Test
     void expectAuxClasspathWarning() throws Exception {
-        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath());
+        // use a unique classpath, so that a new AuxClasspathLoader is created instead of reusing a cached instance
+        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath(), tempDir);
         JavaLanguageProperties properties =
                 (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
         properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
@@ -71,7 +75,46 @@ class JavaLanguageProcessorTest {
                 assertNotNull(processor.getTypeSystem());
             }
         });
-        assertThat(log, containsString("Adding current platform"));
+        assertThat(log, containsString("add the jrt-fs.jar of Java "));
+        assertThat(log, containsString("or set the java version of the analyzed code"));
+        assertEquals(1, StringUtils.countMatches(log, " WARN "), "expected only one warning: " + log);
+    }
+
+    @Test
+    void unsupportedJavaVersionShouldBeWarnedOnlyOnceForReusedAuxClasspathLoader() throws Exception {
+        // Note: Reuse of AuxClasspathLoaders is enabled for all tests, see RuleTstLauncherSession.
+        // use a unique classpath, so that the first processor creates a new AuxClasspathLoader
+        String classpath = AuxClasspathUtil.toRawClasspath(AuxClasspathUtil.getRuntimeClasspath(), tempDir);
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
+        // the maven build is running java 21+ (enforced), which doesn't support Java 7 anymore
+        properties.setLanguageVersion("1.7");
+        String log = tapSystemErr(() -> {
+            try (JavaLanguageProcessor first = new JavaLanguageProcessor(properties);
+                 JavaLanguageProcessor second = new JavaLanguageProcessor(properties)) {
+                assertNotNull(first.getTypeSystem());
+                assertNotNull(second.getTypeSystem());
+            }
+        });
+        assertEquals(1, StringUtils.countMatches(log, "doesn't support requested java version 7"),
+                "expected only one warning: " + log);
+    }
+
+    @Test
+    void newerPlatformClassesShouldNotBeVisible() throws Exception {
+        JavaLanguageProperties properties =
+                (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
+        // the maven build is running java 21+ (enforced)
+        properties.setLanguageVersion("1.8");
+        try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+            assertNotNull(processor.getTypeSystem().getClassSymbol("java.lang.Object"));
+            assertNull(processor.getTypeSystem().getClassSymbol("java.lang.Record"));
+        }
+        properties.setLanguageVersion("17");
+        try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
+            assertNotNull(processor.getTypeSystem().getClassSymbol("java.lang.Record"));
+        }
     }
 
     @Test
@@ -103,7 +146,7 @@ class JavaLanguageProcessorTest {
     void classpathListWithoutJrtFs() throws Exception {
         String auxClasspath = writeClasspathFile("classpath-without-jrtfs.txt", false);
         String log = tapSystemErr(() -> assertPlatformClassesFound(auxClasspath));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     @Test
@@ -156,7 +199,7 @@ class JavaLanguageProcessorTest {
     void auxClasspathWithoutJrtFs() throws Exception {
         String auxClasspath = createRawClasspath(false);
         String log = tapSystemErr(() -> assertPlatformClassesFound(auxClasspath));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     /**
@@ -167,7 +210,7 @@ class JavaLanguageProcessorTest {
     @Test
     void emptyClasspathWithoutJrtFs() throws Exception {
         String log = tapSystemErr(() -> assertPlatformClassesFound(""));
-        assertThat(log, containsString("Adding current platform"));
+        assertTrue(log.isEmpty(), "unexpected output: " + log);
     }
 
     /**
@@ -242,7 +285,7 @@ class JavaLanguageProcessorTest {
         properties.setProperty(JavaLanguageProperties.DISABLE_AUX_CLASSPATH_WARNINGS, true);
 
         try (MockedStatic<AuxClasspathLoader> loader = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
-            loader.when(() -> AuxClasspathLoader.create(anyString(), any())).thenAnswer(creation -> {
+            loader.when(() -> AuxClasspathLoader.create(anyInt(), anyString(), any())).thenAnswer(creation -> {
                 AuxClasspathLoader spyLoader = spy((AuxClasspathLoader) creation.callRealMethod());
                 doAnswer(lookup -> {
                     InputStream stream = (InputStream) lookup.callRealMethod();
@@ -319,6 +362,7 @@ class JavaLanguageProcessorTest {
     private void assertPlatformClassesFound(String auxClasspath) throws Exception {
         LanguagePropertyBundle properties = JavaLanguageModule.getInstance().newPropertyBundle();
         properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, auxClasspath);
+        properties.setLanguageVersion("21");
         try (JavaLanguageProcessor processor = new JavaLanguageProcessor((JavaLanguageProperties) properties)) {
             JClassSymbol classSymbol = processor.getTypeSystem().getClassSymbol("java.lang.Object");
             assertNotNull(classSymbol);

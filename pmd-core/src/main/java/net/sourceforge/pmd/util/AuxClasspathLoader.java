@@ -6,6 +6,7 @@ package net.sourceforge.pmd.util;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URL;
@@ -26,8 +27,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -58,8 +65,14 @@ import net.sourceforge.pmd.util.log.internal.LogUtil;
  * <p>This classpath loader also supports loading platform classes (e.g. {@code java.lang}) from
  * the jrt-fs filesystem. All zip files and the jrt-fs are kept open, until this classpath loader
  * is closed.</p>
+ * 
+ * <p>Since 7.31.0 it also supports loading cross-version symbols from {@code ct.sym}
+ * from the JDK installation. This allows to use e.g. JDK 25 to correctly analyze
+ * Java 8 code, as long as JDK 25 supports cross-version compilation for Java 8
+ * using {@code --release} flag. This is only supported with JDK 11+. Classes, that have been
+ * added to the Java API after the requested version, are not found in that case.</p>
  *
- * <p>To create a new instance, use {@link #create(String)}. Because verifying the classpath and
+ * <p>To create a new instance, use {@link #create(int, String)}. Because verifying the classpath and
  * opening the platform classloader via the jrt-fs filesystem is expensive, it supports a simple
  * caching mechanism. See {@link #enableReuse(int)} and {@link #disableReuse()}.</p>
  *
@@ -79,10 +92,15 @@ public class AuxClasspathLoader implements AutoCloseable {
     private static final String MODULE_INFO_SUFFIX = "module-info.class";
     private static final String MODULE_INFO_SUFFIX_SLASH = "/" + MODULE_INFO_SUFFIX;
 
+    private static final Pattern CT_SYM_VERSIONS = Pattern.compile("[0-9A-Z]+");
+
     private static final Object LOCK = new Object();
     private static @GuardedBy("LOCK") Map<String, AuxClasspathLoader> cache;
 
     private final AtomicBoolean closeRequested = new AtomicBoolean(false);
+    private final int majorJavaVersion;
+    /** Number of callers that got this instance via the cache and didn't close it yet. */
+    private @GuardedBy("LOCK") int users;
 
     private static final class Entry {
         private final Path path;
@@ -139,6 +157,13 @@ public class AuxClasspathLoader implements AutoCloseable {
     private final String javaHome;
     private final FileSystem fileSystem;
     private final Map<String, Set<String>> packagesDirsToModules;
+    /** Major version of the Java platform on the auxClasspath. Empty, if there is none or if it is unknown. */
+    private final OptionalInt platformJavaVersion;
+    private final ZipFile ctSymZip;
+    /** Maps e.g. {@code java/lang/Object.class} to the entry in {@link #ctSymZip} for the requested Java version. */
+    private final Map<String, String> ctSymEntries;
+    /** All packages of {@link #ctSymEntries}, e.g. {@code java/lang}. */
+    private final Set<String> ctSymPackages;
 
     // this is lazily initialized on first query of a module-info.class
     // Note: access to this field is not synchronized. It might therefore happen, that this field is still null,
@@ -149,13 +174,14 @@ public class AuxClasspathLoader implements AutoCloseable {
     // The resulting map is not modifiable and doesn't need extra synchronization.
     private Map<String, ZipFile> moduleNameToZipFile;
 
-    AuxClasspathLoader(String rawAuxClasspath) {
-        this(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+    AuxClasspathLoader(int majorJavaVersion, String rawAuxClasspath) {
+        this(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
-    AuxClasspathLoader(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
-        LOG.debug("Creating new AuxClasspathLoader for {}", rawAuxClasspath);
+    AuxClasspathLoader(int majorJavaVersion, String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
+        LOG.debug("Creating new AuxClasspathLoader for {} (Java {})", rawAuxClasspath, majorJavaVersion);
         this.warnOrDebugLogger = Objects.requireNonNull(warnOrDebugLogger);
+        this.majorJavaVersion = majorJavaVersion;
         this.auxClasspath = expandAuxClasspath(rawAuxClasspath);
 
         List<Path> jrtJars = new ArrayList<>();
@@ -174,18 +200,228 @@ public class AuxClasspathLoader implements AutoCloseable {
             javaHome = null;
             fileSystem = null;
             packagesDirsToModules = null;
+            platformJavaVersion = determineJavaVersionFromRtJar(auxClasspath);
+            ctSymEntries = Collections.emptyMap();
+            ctSymPackages = Collections.emptySet();
+            ctSymZip = null;
         } else if (jrtJars.size() == 1) {
             Path jrtJarPath = jrtJars.get(0);
             javaHome = jrtJarPath.getParent().getParent().toString();
             fileSystem = initializeJrtFilesystem(javaHome, jrtJarPath);
             packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
+            platformJavaVersion = determineJavaVersion(Paths.get(javaHome));
+            ctSymEntries = new HashMap<>();
+            ctSymZip = resolveCtSymZip();
+            ctSymPackages = ctSymEntries.keySet().stream()
+                    .map(AuxClasspathLoader::getPackageName)
+                    .collect(Collectors.toSet());
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
     }
 
+    // Note: If the requested Java version is not supported, the reason is only logged at debug level.
+    // Callers should use #verifyJavaVersion and issue a warning.
+    private ZipFile resolveCtSymZip() {
+        if (majorJavaVersion <= 0) {
+            LOG.debug("Required Java version is not known");
+            return null;
+        }
+        
+        if (!platformJavaVersion.isPresent()) {
+            LOG.debug("Could not determine the Java version of {}", javaHome);
+            return null;
+        }
+
+        int nativeMajorJavaVersion = platformJavaVersion.getAsInt();
+        if (nativeMajorJavaVersion == majorJavaVersion) {
+            LOG.debug("Exact match for Java Version: {} (javaHome: {})", nativeMajorJavaVersion, javaHome);
+            // we don't need ct.sym
+            return null;
+        }
+
+        if (nativeMajorJavaVersion < 9) {
+            throw new IllegalStateException("ct.sym is only available for Java 9+");
+        }
+
+        if (nativeMajorJavaVersion < majorJavaVersion) {
+            LOG.debug("Provided Java Platform {} is too old to support Java {} (javaHome: {})",
+                    nativeMajorJavaVersion, majorJavaVersion, javaHome);
+            return null;
+        }
+        
+        Path ctSym = Paths.get(javaHome, "lib", "ct.sym");
+        if (!Files.isRegularFile(ctSym)) {
+            LOG.debug("Provided Java Platform {} in javaHome {} doesn't contain ct.sym to support Java {}",
+                    nativeMajorJavaVersion, javaHome, majorJavaVersion);
+            return null;
+        }
+
+        try {
+            ZipFile zipFile = new ZipFile(ctSym.toFile());
+            ctSymEntries.putAll(indexCtSym(zipFile, majorJavaVersion));
+            if (!ctSymEntries.isEmpty()) {
+                LOG.debug("Using {} from Java {} which supports Java {}", ctSym, nativeMajorJavaVersion, majorJavaVersion);
+                return zipFile;
+            }
+            zipFile.close();
+            LOG.debug("Java version {} is not supported by {}",
+                    majorJavaVersion, javaHome);
+            return null;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+    
+    /**
+     * Finds all classes in {@code ct.sym}, that are available for the given Java version.
+     *
+     * <p>The first directory of an entry lists all Java versions the entry is valid for, one character
+     * per version, e.g. "9A" means Java 9 and 10. Since JDK 12, it is followed by the module name:</p>
+     * <ul>
+     *     <li>JDK 11: {@code 876/java/lang/Object.sig}</li>
+     *     <li>JDK 12+: {@code 87/java.base/java/lang/Object.sig}</li>
+     * </ul>
+     *
+     * <p>Other entries, such as {@code META-INF/MANIFEST.MF}, {@code H/system-modules} or
+     * the module descriptors, are ignored.</p>
+     *
+     * @return map from class file name (e.g. {@code java/lang/Object.class}) to the name of the zip entry
+     */
+    static Map<String, String> indexCtSym(ZipFile ctSym, int majorJavaVersion) {
+        final char versionChar = Character.toUpperCase(Character.forDigit(majorJavaVersion, 36));
+        final String extension = ".sig";
+
+        Map<String, String> result = new HashMap<>();
+        ctSym.stream().map(ZipEntry::getName).forEach(entryName -> {
+            int versionsEnd = entryName.indexOf('/');
+            if (versionsEnd < 0 || !entryName.endsWith(extension) || entryName.endsWith("/module-info.sig")) {
+                return;
+            }
+            String versions = entryName.substring(0, versionsEnd);
+            if (versions.indexOf(versionChar) < 0 || !CT_SYM_VERSIONS.matcher(versions).matches()) {
+                return;
+            }
+
+            int classStart = versionsEnd + 1;
+            int nextSlash = entryName.indexOf('/', classStart);
+            // The names of all JDK modules contain a dot, while a package directory never does.
+            // We can ignore the module, as a package can be contained in only one module.
+            if (nextSlash >= 0 && entryName.substring(classStart, nextSlash).indexOf('.') >= 0) {
+                classStart = nextSlash + 1;
+            }
+            String className = entryName.substring(classStart, entryName.length() - extension.length());
+            result.put(className + ".class", entryName);
+        });
+        return result;
+    }
+
+    private static OptionalInt determineJavaVersionFromRtJar(List<Entry> auxClasspath) {
+        return auxClasspath.stream()
+                .map(entry -> entry.getPath().toAbsolutePath())
+                .filter(path -> path.endsWith(Paths.get("lib", "rt.jar")))
+                .findFirst()
+                .map(path -> determineJavaVersion(path.getParent().getParent()))
+                .orElse(OptionalInt.empty());
+    }
+
+    private static OptionalInt determineJavaVersion(Path javaHome) {
+        OptionalInt version = javaVersionFromReleaseFile(javaHome);
+        return version.isPresent() ? version : javaVersionFromJar(javaHome);
+    }
+
+    static OptionalInt javaVersionFromReleaseFile(Path javaHome) {
+        Path release = javaHome.resolve("release");
+        if (!Files.isRegularFile(release)) {
+            return OptionalInt.empty();
+        }
+        
+        
+        Properties props = new Properties();
+        try (Reader reader = Files.newBufferedReader(release)) {
+            props.load(reader);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        String javaVersion = props.getProperty("JAVA_VERSION");
+        if (javaVersion == null) {
+            return OptionalInt.empty();
+        }
+        Pattern majorVersionPattern = Pattern.compile("^\"?(?:1\\.)?(\\d+)");
+        Matcher matcher = majorVersionPattern.matcher(javaVersion);
+        return matcher.find()
+                ? OptionalInt.of(Integer.parseInt(matcher.group(1)))
+                : OptionalInt.empty();
+    }
+    
+    static OptionalInt javaVersionFromJar(Path javaHome) {
+        Path jarFile = javaHome.resolve("lib/jrt-fs.jar");
+        if (!Files.isRegularFile(jarFile)) {
+            jarFile = javaHome.resolve("lib/rt.jar");
+        }
+        if (!Files.isRegularFile(jarFile)) {
+            jarFile = javaHome.resolve("jre/lib/rt.jar");
+        }
+        if (!Files.isRegularFile(jarFile)) {
+            return OptionalInt.empty();
+        }
+        try (JarFile jar = new JarFile(jarFile.toFile())) {
+            Manifest manifest = jar.getManifest();
+            String version = manifest == null ? null : manifest.getMainAttributes().getValue("Specification-Version");
+            if (version == null) {
+                return OptionalInt.empty();
+            }
+            return OptionalInt.of(Integer.parseInt(version.startsWith("1.") ? version.substring(2) : version));
+        } catch (IOException | NumberFormatException e) {
+            // e.g. a corrupt archive. This is reported when searching for classes, see #openJarFile
+            LOG.debug("Could not determine Java version from {}", jarFile, e);
+            return OptionalInt.empty();
+        }
+    }
+
+    /**
+     * Checks whether the Java platform on the auxClasspath provides the classes of the requested Java version.
+     *
+     * @return {@code false}, if the Java platform is known to be the wrong version. {@code true}, if it is
+     *         correct or if this can't be verified, because either the requested version or the version of
+     *         the platform is not known.
+     * @since 7.31.0
+     * @experimental See class level comment.
+     */
+    @Experimental
+    public boolean verifyJavaVersion() {
+        if (majorJavaVersion <= 0 || !platformJavaVersion.isPresent()) {
+            // can't verify
+            return true;
+        }
+
+        // either the java version matches exactly or we found a valid ctSymZip in javaHome.
+        // in any other cases, either the platformJavaVersion is too old to support
+        // majorJavaVersion or the ct.sym file doesn't contain majorJavaVersion anymore
+        // or doesn't exist at all.
+        return platformJavaVersion.getAsInt() == majorJavaVersion || ctSymZip != null;
+    }
+
+    /**
+     * @deprecated Since 7.31.0. Use {@link #create(int, String)} instead.
+     */
+    @Deprecated
     public static AuxClasspathLoader create(String rawAuxClasspath) {
-        return create(rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+        return create(0, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
+    }
+
+    /**
+     * @param majorJavaVersion Used to verify, that the Java platform is the correct, expected Java version.
+     *                         If possible, this version is used to load cross-version symbols for the correct
+     *                         Java version from the JDK installation.
+     * @param rawAuxClasspath The classpath including Java platform
+     * @since 7.31.0
+     * @experimental Verifies Java version and supports loading cross-version symbols.
+     */
+    @Experimental
+    public static AuxClasspathLoader create(int majorJavaVersion, String rawAuxClasspath) {
+        return create(majorJavaVersion, rawAuxClasspath, LogUtil.createWarnOrDebugLogger(true, ""));
     }
 
     /**
@@ -193,21 +429,24 @@ public class AuxClasspathLoader implements AutoCloseable {
      * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
      */
     @InternalApi // LogUtil.WarnOrDebugLogger is internal...
-    public static AuxClasspathLoader create(String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
+    public static AuxClasspathLoader create(int majorJavaVersion, String rawAuxClasspath, LogUtil.WarnOrDebugLogger warnOrDebugLogger) {
         synchronized (LOCK) {
             if (cache == null) {
-                return new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
+                return new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, warnOrDebugLogger);
             }
 
-            AuxClasspathLoader cachedAuxClasspathLoader = cache.get(rawAuxClasspath);
+            final String cacheKey = majorJavaVersion + ":" + rawAuxClasspath;
+            AuxClasspathLoader cachedAuxClasspathLoader = cache.get(cacheKey);
             if (cachedAuxClasspathLoader != null) {
                 LOG.debug("Reusing previously cached AuxClasspathLoader");
+                cachedAuxClasspathLoader.users++;
                 return cachedAuxClasspathLoader;
             }
 
             LOG.debug("Creating new AuxClasspathLoader");
-            AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(rawAuxClasspath, warnOrDebugLogger);
-            cache.put(rawAuxClasspath, newAuxClasspathLoader);
+            AuxClasspathLoader newAuxClasspathLoader = new AuxClasspathLoader(majorJavaVersion, rawAuxClasspath, warnOrDebugLogger);
+            newAuxClasspathLoader.users++;
+            cache.put(cacheKey, newAuxClasspathLoader);
             return newAuxClasspathLoader;
         }
     }
@@ -215,6 +454,10 @@ public class AuxClasspathLoader implements AutoCloseable {
     /**
      * Enables caching of AuxClasspathLoader instances. This is useful for unit tests or IDE plugins,
      * when PMD is executed multiple times within one JVM instance.
+     *
+     * <p>Every instance created while caching is enabled must be closed exactly once by each caller of
+     * {@link #create(int, String)}. An evicted instance that is still in use stays open until its last
+     * user closes it.</p>
      *
      * @param count Maximum number of instances to be cached. The oldest instances are
      *              evicted first.
@@ -237,6 +480,10 @@ public class AuxClasspathLoader implements AutoCloseable {
                         boolean remove = size() > count;
                         if (remove) {
                             this.remove(eldest.getKey());
+                            if (eldest.getValue().users > 0) {
+                                LOG.debug("Evicted AuxClasspathLoader is still in use, it is closed later");
+                                return false;
+                            }
                             try {
                                 eldest.getValue().close();
                             } catch (IOException e) {
@@ -269,6 +516,7 @@ public class AuxClasspathLoader implements AutoCloseable {
 
             List<AuxClasspathLoader> toBeClosed = new ArrayList<>(cache.values());
             cache = null; // disable reuse, make sure, we actually close (see #close())
+            toBeClosed.forEach(loader -> loader.users = 0);
             try {
                 IOUtil.ensureClosed(toBeClosed, null);
             } catch (Exception e) {
@@ -452,6 +700,22 @@ public class AuxClasspathLoader implements AutoCloseable {
             }
         }
 
+        // if we have a ct.sym file, we use this to find old versions of a given Java platform class
+        String ctSymEntry = ctSymEntries.get(name);
+        if (ctSymEntry != null) {
+            try {
+                return ctSymZip.getInputStream(ctSymZip.getEntry(ctSymEntry));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        String packageName = getPackageName(name);
+        if (ctSymZip != null && isPackageCoveredByCtSym(packageName)) {
+            // the class exists only in a different Java version
+            return null;
+        }
+
         // then search in jrt-fs, if available
         if (fileSystem != null) {
             if (moduleName != null) {
@@ -462,8 +726,6 @@ public class AuxClasspathLoader implements AutoCloseable {
                 }
             }
 
-            int lastSlash = name.lastIndexOf('/');
-            String packageName = name.substring(0, Math.max(lastSlash, 0));
             Set<String> moduleNames = packagesDirsToModules.get(packageName);
             if (moduleNames != null) {
                 LOG.trace("Trying to find {} in jrt-fs with packageName={} and modules={}",
@@ -479,6 +741,22 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         return null;
+    }
+
+    private static String getPackageName(String resourceName) {
+        return resourceName.substring(0, Math.max(resourceName.lastIndexOf('/'), 0));
+    }
+
+    /**
+     * Whether we can rely on {@code ct.sym} to contain all accessible classes of the given package. In that case,
+     * a missing class doesn't exist in the requested Java version.
+     *
+     * <p>Some packages are not part of {@code ct.sym}, although they exist in the requested Java version. These are
+     * internal packages, but also e.g. {@code sun.misc} or {@code javax.smartcardio} for Java 8. If a package is
+     * completely missing, we only know for {@code java.*}, that it really doesn't exist.</p>
+     */
+    private boolean isPackageCoveredByCtSym(String packageName) {
+        return ctSymPackages.contains(packageName) || packageName.startsWith("java/");
     }
 
     private @Nullable ZipFile openJarFile(Path path) {
@@ -588,8 +866,13 @@ public class AuxClasspathLoader implements AutoCloseable {
     @Override
     public void close() throws IOException {
         synchronized (LOCK) {
+            users = Math.max(0, users - 1);
             if (cache != null && cache.containsValue(this)) {
                 LOG.debug("Not closing AuxClasspathLoader as it is cached and might be reused");
+                return;
+            }
+            if (users > 0) {
+                LOG.debug("Not closing evicted AuxClasspathLoader as it is still in use");
                 return;
             }
         }
@@ -599,8 +882,12 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         synchronized (this) {
+            List<ZipFile> toBeClosed = new ArrayList<>(zipFiles.values());
+            if (ctSymZip != null) {
+                toBeClosed.add(ctSymZip);
+            }
             try {
-                IOUtil.ensureClosed(new ArrayList<>(zipFiles.values()), null);
+                IOUtil.ensureClosed(toBeClosed, null);
             } catch (Exception e) {
                 throw new IOException(e);
             }
