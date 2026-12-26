@@ -75,7 +75,8 @@ class JavaLanguageProcessorTest {
                 assertNotNull(processor.getTypeSystem());
             }
         });
-        assertThat(log, containsString("Please add the correct jrt-fs.jar explicitly to the auxClasspath"));
+        assertThat(log, containsString("add the jrt-fs.jar of Java "));
+        assertThat(log, containsString("or set the java version of the analyzed code"));
         assertEquals(1, StringUtils.countMatches(log, " WARN "), "expected only one warning: " + log);
     }
 

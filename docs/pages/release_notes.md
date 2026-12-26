@@ -59,7 +59,9 @@ is needed.
 
 The warning "Adding current platform ... to auxClasspath, which could be the wrong java version" is gone. Instead, PMD
 only logs a warning if the Java platform on the auxClasspath really doesn't support the requested Java version.
-See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#providing-the-auxiliary-classpath).
+This warning is now also logged, if the `jrt-fs.jar` on the auxClasspath belongs to an older JDK than the requested
+Java version. Note that without an explicitly set version, e.g. via `--use-version`, the latest Java version
+supported by PMD is requested. See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#providing-the-auxiliary-classpath).
 
 ### 🌟️ New and Changed Rules
 #### New Rules

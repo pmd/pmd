@@ -100,10 +100,13 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
             this.typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
 
             if (!auxClasspathLoader.verifyJavaVersion()) {
+                // The requested version might just be the default (latest) version, because no version has
+                // been configured. Then adding a jrt-fs.jar doesn't help, but setting the version does.
                 warnOrDebugLogger.log(LOG, "The provided auxClasspath doesn't support requested java version {}. "
-                                + "Please add the correct jrt-fs.jar explicitly to the auxClasspath. "
+                                + "Either add the jrt-fs.jar of Java {} explicitly to the auxClasspath, "
+                                + "or set the java version of the analyzed code, e.g. with the CLI option --use-version. "
                                 + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath",
-                        requestedMajorJavaVersion);
+                        requestedMajorJavaVersion, requestedMajorJavaVersion);
             }
         }
     }
