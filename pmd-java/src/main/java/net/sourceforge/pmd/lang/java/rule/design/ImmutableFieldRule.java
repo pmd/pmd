@@ -68,13 +68,11 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
         RuleContext ctx = (RuleContext) data;
         ASTTypeDeclaration enclosingType = field.getEnclosingType();
         if (field.getEffectiveVisibility().isAtMost(Visibility.V_PRIVATE)
-            && !field.getModifiers().hasAny(JModifier.VOLATILE, JModifier.FINAL)
+            && !field.getModifiers().hasAny(JModifier.VOLATILE, JModifier.STATIC, JModifier.FINAL)
             && !JavaAstUtils.hasAnyAnnotation(enclosingType, INVALIDATING_CLASS_ANNOT)
             && !JavaAstUtils.hasAnyAnnotation(field, INVALIDATING_FIELD_ANNOT)) {
 
             DataflowResult dataflow = DataflowPass.getDataflowResult(field.getRoot());
-            // a static field is only reported if it is never written to
-            boolean isStatic = field.isStatic();
 
             outer:
             for (ASTVariableId varId : field.getVarIds()) {
@@ -83,9 +81,6 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                 for (ASTNamedReferenceExpr usage : varId.getLocalUsages()) {
                     if (usage.getAccessType() == AccessType.WRITE) {
                         hasWrite = true;
-                        if (isStatic) {
-                            continue outer;
-                        }
 
                         JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
                         if (!isConstructorOrInstanceInitializer(enclosing)
@@ -101,6 +96,7 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                 boolean isBlank = varId.getInitializer() == null;
 
                 if (!hasWrite && !isBlank) {
+                    //todo this case may also handle static fields easily.
                     ctx.addViolation(varId, varId.getName());
                 } else if (hasWrite && (defaultValueDoesNotReachEndOfCtor(dataflow, varId)
                         || isAssignedInAllConstructors(enclosingType, varId))) {
@@ -186,6 +182,7 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
             && statement.getParent() == ctor.getBody();
     }
 
+
     private static boolean isConstructorOrInstanceInitializer(JavaNode node) {
         return node instanceof ASTConstructorDeclaration
             || node instanceof ASTInitializer && !((ASTInitializer) node).isStatic();
@@ -218,4 +215,3 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
         return CollectionUtil.any(killers, killer -> !killer.isUnbound());
     }
 }
-
