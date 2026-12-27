@@ -249,4 +249,29 @@ public void doSomething() {
 ]]>
         </example>
     </rule>
+
+    <rule name="UncommentedEmptyType"
+          language="java"
+          since="7.32.0"
+          message="Document empty type"
+          class="net.sourceforge.pmd.lang.java.rule.documentation.UncommentedEmptyTypeRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_documentation.html#uncommentedemptytype">
+        <description>
+Reports type declarations that do not contain explicit members and do not provide an explanatory comment.
+Classes and records that implement an interface are exempt. Enums are reported even if they implement an interface.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+// the class ExtraList is reported
+public class ExtraList extends java.util.ArrayList {
+}
+
+// the type EnhancedList is acceptable, because of the comment
+public class EnhancedList extends java.util.ArrayList {
+  // class kept for binary compatibility only, prefer using ArrayList when possible
+}
+]]>
+        </example>
+    </rule>
 </ruleset>
