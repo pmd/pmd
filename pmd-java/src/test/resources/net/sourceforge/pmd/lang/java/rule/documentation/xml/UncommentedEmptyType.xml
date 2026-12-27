@@ -7,7 +7,7 @@
     <test-code>
         <description>empty class</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public class EmptyClass {
 }
@@ -36,7 +36,7 @@ public class EmptyImplementation implements Runnable {
     <test-code>
         <description>empty interface</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public interface EmptyInterface {
 }
@@ -46,7 +46,7 @@ public interface EmptyInterface {
     <test-code>
         <description>empty enum</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public enum EmptyEnum {
 }
@@ -55,7 +55,8 @@ public enum EmptyEnum {
 
     <test-code>
         <description>enum implementing interface</description>
-        <expected-problems>0</expected-problems>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public enum EmptyImplementationEnum implements Runnable {
     ;
@@ -66,7 +67,7 @@ public enum EmptyImplementationEnum implements Runnable {
     <test-code>
         <description>empty record</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public record EmptyRecord() {
 }
@@ -85,9 +86,69 @@ public record EmptyImplementationRecord() implements Runnable {
     <test-code>
         <description>empty annotation type</description>
         <expected-problems>1</expected-problems>
-        <expected-linenumbers>2</expected-linenumbers>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public @interface EmptyAnnotation {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>record with component but no body members</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1</expected-linenumbers>
+        <code><![CDATA[
+public record RecordWithComponent(int value) {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comment in class body</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class EmptyClassWithComment {
+    // intentionally empty
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comment in interface body</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public interface EmptyInterfaceWithComment {
+    // intentionally empty
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comment in enum body</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public enum EmptyEnumWithComment {
+    // intentionally empty
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comment in record body</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public record EmptyRecordWithComment() {
+    // intentionally empty
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comment in annotation type body</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public @interface EmptyAnnotationWithComment {
+    // intentionally empty
 }
         ]]></code>
     </test-code>
