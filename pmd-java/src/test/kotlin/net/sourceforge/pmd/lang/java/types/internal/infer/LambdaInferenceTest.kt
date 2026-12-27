@@ -1241,4 +1241,34 @@ class NodeStream {
             )
         }
     }
+
+    parserTest("#7376 lambda arguments of a call in a lambda returning a wildcard type") {
+        val (acu, spy) = parser.parseWithTypeInferenceSpy(
+            """
+            import java.util.Iterator;
+            import java.util.function.Function;
+
+            class Repro {
+                interface Tx { String run(String b, int p); }
+                static <T> Iterator<T> single(T element) { return null; }
+                static <T> Iterator<T> two(Iterator<? extends T> a, Iterator<? extends T> b) { return null; }
+                static <U> Iterator<U> lazy(Function<String, Iterator<? extends U>> fn) { return null; }
+                static void sink(Iterator<? extends Tx> it) {}
+
+                void a() {
+                    sink(lazy(q -> two(single((b, p) -> b), single((b, p) -> b))));
+                }
+            }
+            """.trimIndent()
+        )
+
+        val tx = acu.descendants(ASTClassDeclaration::class.java).crossFindBoundaries().toList().first { it.simpleName == "Tx" }.typeMirror
+        val (_, first, second) = acu.descendants(ASTLambdaExpression::class.java).crossFindBoundaries().toList()
+
+        spy.shouldBeOk {
+            first shouldHaveType tx
+            second shouldHaveType tx
+        }
+    }
+
 })

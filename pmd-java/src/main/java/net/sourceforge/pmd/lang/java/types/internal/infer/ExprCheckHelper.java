@@ -18,6 +18,7 @@ import static net.sourceforge.pmd.lang.java.types.internal.infer.InferenceVar.Bo
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -282,12 +283,20 @@ final class ExprCheckHelper {
     // Eg Function<String, R>, where R is not yet instantiated at the time
     // we check the argument, should not be ground: we want the lambda to
     // add a constraint on R according to its return expressions.
-    @SuppressWarnings("PMD.CompareObjectsWithEquals")
     private @Nullable JTypeMirror softSolve(JTypeMirror t) {
+        return softSolve(t, new HashSet<>());
+    }
+
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
+    private @Nullable JTypeMirror softSolve(JTypeMirror t, Set<InferenceVar> visited) {
         if (!(t instanceof InferenceVar)) {
             return t;
         }
         InferenceVar ivar = (InferenceVar) t;
+        if (!visited.add(ivar)) {
+            // the bounds of this ivar go back to it (eg 'a <: 'b and 'b <: 'a)
+            return null;
+        }
         Set<JTypeMirror> bounds = ivar.getBounds(EQ);
         if (bounds.size() == 1) {
             return bounds.iterator().next();
@@ -295,12 +304,32 @@ final class ExprCheckHelper {
         bounds = ivar.getBounds(LOWER);
         if (!bounds.isEmpty()) {
             JTypeMirror lub = ts.lub(bounds);
-            return lub != ivar ? softSolve(lub) : null;
+            return lub != ivar ? softSolve(lub, visited) : null;
         }
         bounds = ivar.getBounds(UPPER);
         if (!bounds.isEmpty()) {
-            JTypeMirror glb = ts.glb(bounds);
-            return glb != ivar ? softSolve(glb) : null;
+            // Other ivars among the upper bounds are not ordered with the
+            // other bounds, so they can't be part of a glb. Use the other
+            // non-trivial bounds if there are some, otherwise look at the ivars.
+            List<JTypeMirror> classBounds = new ArrayList<>(bounds.size());
+            List<JTypeMirror> ivarBounds = new ArrayList<>();
+            for (JTypeMirror bound : bounds) {
+                if (bound instanceof InferenceVar) {
+                    ivarBounds.add(bound);
+                } else if (!bound.isTop()) {
+                    classBounds.add(bound);
+                }
+            }
+            if (!classBounds.isEmpty()) {
+                return ts.glb(classBounds);
+            }
+            for (JTypeMirror bound : ivarBounds) {
+                JTypeMirror solved = softSolve(bound, visited);
+                if (solved != null) {
+                    return solved;
+                }
+            }
+            return ts.OBJECT;
         }
         return null;
     }
