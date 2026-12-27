@@ -70,12 +70,17 @@ class JavaLanguageProcessorTest {
         JavaLanguageProperties properties =
                 (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
         properties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
+        // The current platform is added to the auxClasspath, as it doesn't contain one. Use a version, that
+        // the platform can't provide: the maven build is running java 21+ (enforced), which doesn't support
+        // Java 7 anymore. The default version (latest) would only work, as long as the build runs on an older JDK.
+        properties.setLanguageVersion("1.7");
         String log = tapSystemErr(() -> {
             try (JavaLanguageProcessor processor = new JavaLanguageProcessor(properties)) {
                 assertNotNull(processor.getTypeSystem());
             }
         });
-        assertThat(log, containsString("add the jrt-fs.jar of Java "));
+        assertThat(log, containsString("doesn't support requested java version 7."));
+        assertThat(log, containsString("add the jrt-fs.jar of Java 7 "));
         assertThat(log, containsString("or set the java version of the analyzed code"));
         assertEquals(1, StringUtils.countMatches(log, " WARN "), "expected only one warning: " + log);
     }
