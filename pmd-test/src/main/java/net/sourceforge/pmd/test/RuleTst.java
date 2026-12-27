@@ -45,6 +45,7 @@ import net.sourceforge.pmd.reporting.RuleViolation;
 import net.sourceforge.pmd.test.schema.RuleTestCollection;
 import net.sourceforge.pmd.test.schema.RuleTestDescriptor;
 import net.sourceforge.pmd.test.schema.TestSchemaParser;
+import net.sourceforge.pmd.util.log.PmdReporter;
 
 /**
  * Advanced methods for test cases
@@ -275,6 +276,8 @@ public abstract class RuleTst {
         // Java-specific configuration
         configuration.setAuxClasspath(toRawClasspath(getRuntimeClasspath(), getPlatformClasspath()));
 
+        PmdReporter reporter = configuration.getReporter();
+
         try (PmdAnalysis pmd = PmdAnalysis.create(configuration)) {
             pmd.files().addFile(TextFile.forCharSeq(code, FileId.fromPathLikeString("snippet." + languageVersion.getLanguage().getExtensions().get(0)), languageVersion));
             Collection<? extends Rule> extraRules = getExtraRules();
@@ -283,7 +286,12 @@ public abstract class RuleTst {
             }
             pmd.addRuleSet(RuleSet.forSingleRule(rule));
             pmd.addListener(GlobalAnalysisListener.exceptionThrower());
-            return pmd.performAnalysisAndCollectReport();
+            Report report = pmd.performAnalysisAndCollectReport();
+            // A rule that cannot be initialized (e.g. an invalid XPath expression) is only logged and then not run.
+            // Without this check, a test that expects no violations would pass although the rule never ran.
+            assertEquals(0, reporter.numErrors(),
+                    "Rule " + rule.getName() + " could not be run: " + reporter.numErrors() + " error(s) were reported, see the log for the details");
+            return report;
         }
     }
 
