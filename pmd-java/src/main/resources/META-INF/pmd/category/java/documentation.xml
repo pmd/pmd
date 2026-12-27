@@ -249,4 +249,35 @@ public void doSomething() {
 ]]>
         </example>
     </rule>
+
+    <rule name="UncommentedEmptyType"
+          language="java"
+          since="7.40.0"
+          message="Document empty type"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_documentation.html#uncommentedemptytype">
+        <description>
+Uncommented Empty Type finds instances where a type declaration does not
+contain members and does not implement any interfaces.
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+<![CDATA[
+//ClassDeclaration[ClassBody[@Empty = true()] and not(ImplementsList)]
+| //EnumDeclaration[EnumBody[@Empty = true()] and not(ImplementsList)]
+| //RecordDeclaration[ClassBody[@Empty = true()] and not(ImplementsList)]
+| //AnnotationTypeDeclaration[AnnotationTypeBody[@Empty = true()]]
+]]>
+                </value>
+            </property>
+        </properties>
+        <example>
+<![CDATA[
+public class EmptyType {
+}
+]]>
+        </example>
+    </rule>
 </ruleset>

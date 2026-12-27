@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>empty class</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public class EmptyClass {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>class with member</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class NonEmptyClass {
+    private int value;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>class implementing interface</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class EmptyImplementation implements Runnable {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>empty interface</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public interface EmptyInterface {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>empty enum</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public enum EmptyEnum {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>enum implementing interface</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public enum EmptyImplementationEnum implements Runnable {
+    ;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>empty record</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public record EmptyRecord() {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>record implementing interface</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public record EmptyImplementationRecord() implements Runnable {
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>empty annotation type</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public @interface EmptyAnnotation {
+}
+        ]]></code>
+    </test-code>
+
+</test-data>
