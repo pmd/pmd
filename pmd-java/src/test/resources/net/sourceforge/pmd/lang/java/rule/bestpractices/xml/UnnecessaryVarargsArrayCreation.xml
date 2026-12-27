@@ -179,4 +179,50 @@
             ]]></code>
     </test-code>
 
+    <test-code>
+        <description>The only element would be passed as the entire varargs array</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+            import java.lang.reflect.Method;
+            import java.util.Arrays;
+
+            class Test {
+                void count(Object... values) { }
+
+                void test(Method main, String[] args, Object[] row, boolean b) throws Exception {
+                    main.invoke(null, new Object[] {args});
+                    count(new Object[] {row});
+                    count(new Object[] {args});
+                    count(new Object[] {null});
+                    Arrays.asList(new Object[] {row});
+                    count(new Object[] {args == null ? new String[0] : args});
+                    count(new Object[] {b ? row : args});
+                    count(new Object[] {b ? null : row});
+                    count(new Object[] {b ? row : (args == null ? null : args)});
+                }
+            }
+            ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Removing the array preserves the varargs elements</description>
+        <expected-problems>7</expected-problems>
+        <expected-linenumbers>5,6,7,8,9,10,11</expected-linenumbers>
+        <code><![CDATA[
+            class Test {
+                void count(Object... values) { }
+
+                void test(int[] numbers, Object[] row, String[] args, boolean b) {
+                    count(new Object[] {numbers});
+                    count(new Object[] {"a"});
+                    count(new Object[] {(Object) row});
+                    count(new Object[] {row, "a"});
+                    count(new Object[] {b ? "x" : "y"});
+                    count(new Object[] {b ? "x" : args});
+                    count(new Object[] {b ? row : (args == null ? "x" : args)});
+                }
+            }
+            ]]></code>
+    </test-code>
+
 </test-data>

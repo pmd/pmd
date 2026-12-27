@@ -10,6 +10,9 @@ import java.util.stream.Collectors;
 
 import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTArrayAllocation;
+import net.sourceforge.pmd.lang.java.ast.ASTArrayInitializer;
+import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.InvocationNode;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
@@ -37,7 +40,8 @@ public class UnnecessaryVarargsArrayCreationRule extends AbstractJavaRulechainRu
     public Object visit(ASTArrayAllocation array, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        if (array.getArrayInitializer() == null) {
+        ASTArrayInitializer initializer = array.getArrayInitializer();
+        if (initializer == null) {
             return null;
         }
 
@@ -63,11 +67,26 @@ public class UnnecessaryVarargsArrayCreationRule extends AbstractJavaRulechainRu
                     // The explicit array is required, do not report. See #6611.
                     return null;
                 }
+                if (initializer.length() == 1 && canPassAsVarargsArray(initializer.iterator().next(), lastFormal)) {
+                    // Removing the explicit array would pass the sole element as the entire
+                    // varargs array, even if the element is null.
+                    return null;
+                }
                 ctx.addViolation(array);
             }
         }
 
         return null;
+    }
+
+    private static boolean canPassAsVarargsArray(ASTExpression element, JTypeMirror arrayType) {
+        if (element instanceof ASTConditionalExpression) {
+            // The initializer may have given the conditional the array's component type.
+            ASTConditionalExpression conditional = (ASTConditionalExpression) element;
+            return canPassAsVarargsArray(conditional.getThenBranch(), arrayType)
+                && canPassAsVarargsArray(conditional.getElseBranch(), arrayType);
+        }
+        return convertible(element.getTypeMirror(), arrayType);
     }
 
     /**
