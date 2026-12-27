@@ -43,6 +43,26 @@ CPD accepted the option `--relativize-paths-with` (`-z`), but ignored it and alw
 Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
 Without this option, CPD still reports absolute paths.
 
+#### Analyzing older Java versions with a newer JDK
+
+If the auxClasspath doesn't contain the Java platform (`jrt-fs.jar` or `rt.jar`), PMD falls back to the classes of the
+running JVM. If that JVM is newer than the Java version of the analyzed code, PMD now resolves the platform classes
+for the correct version. For example, when running PMD with Java 25 and analyzing code for Java 8, `String#isBlank()`
+or `java.lang.Record` are not known anymore. Before, the classes of the newer JVM were used in this case, which
+could lead to false positives or negatives. The results of some rules might therefore change. The same
+applies if the `jrt-fs.jar` on the auxClasspath belongs to a newer JDK.
+
+If no auxClasspath is configured at all, PMD still uses the classes of the running JVM.
+
+This requires a JDK 11 or later that still supports the older version via `javac --release`. No extra configuration
+is needed.
+
+The warning "Adding current platform ... to auxClasspath, which could be the wrong java version" is gone. Instead, PMD
+only logs a warning if the Java platform on the auxClasspath really doesn't support the requested Java version.
+This warning is now also logged, if the `jrt-fs.jar` on the auxClasspath belongs to an older JDK than the requested
+Java version. Note that without an explicitly set version, e.g. via `--use-version`, the latest Java version
+supported by PMD is requested. See [Providing the auxiliary classpath]({{ baseurl }}pmd_languages_java.html#providing-the-auxiliary-classpath).
+
 ### 🌟️ New and Changed Rules
 #### New Rules
 *   The new Java rule {% rule java/bestpractices/AssertWithoutMessage %}
@@ -195,6 +215,10 @@ Without this option, CPD still reports absolute paths.
     * {% jdoc !!core::cpd.CPDReportRenderer#getOutputCharset() %}: CPD renderers can now define the charset in
       which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
       the platform default charset.
+    * {% jdoc !ac!core::util.AuxClasspathLoader#create(int,java.lang.String) %}: Creates an AuxClasspathLoader for
+      a specific Java version. If the Java platform on the classpath is newer, the classes of the requested version are
+      loaded, if possible. Use {% jdoc !!core::util.AuxClasspathLoader#verifyJavaVersion() %} to
+      check whether the requested version is supported.
 * kotlin
     * The new {% jdoc kotlin::lang.kotlin.ast.KtMultiVariableDeclarationAttributes %} gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
@@ -212,6 +236,8 @@ Without this option, CPD still reports absolute paths.
 
 #### Deprecations
 * core
+    * {% jdoc !ac!core::util.AuxClasspathLoader#create(java.lang.String) %} has been deprecated.
+      Use {% jdoc !ac!core::util.AuxClasspathLoader#create(int,java.lang.String) %} instead.
     * {% jdoc !!core::renderers.HTMLRenderer#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report) %} has been deprecated.
       It was only used to allow SummaryHTMLRenderer access to HTMLRenderers internals. This has now been refactored.
     * {% jdoc !!core::renderers.Renderer#flush() %} has been renamed to {% jdoc core::renderers.Renderer#close() %}.
@@ -246,6 +272,13 @@ Without this option, CPD still reports absolute paths.
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       {% jdoc core::lang.rule.RuleSetLoader %}, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
+    * {% jdoc !!core::PmdAnalysis#create(core::PMDConfiguration) %} now always sets the language version in the
+      language properties to the version that is used to parse the files. Before, these versions could be different,
+      which means for Java, that the types were resolved for the wrong Java version.
+
+      If you set the version only via
+      {% jdoc !!core::lang.LanguagePropertyBundle#setLanguageVersion(java.lang.String) %}, it is now overridden. Use
+      {% jdoc !!core::AbstractConfiguration#setDefaultLanguageVersion(core::lang.LanguageVersion) %} instead.
 * kotlin
     * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
       kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
