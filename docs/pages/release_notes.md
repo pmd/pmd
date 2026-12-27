@@ -190,6 +190,7 @@ supported by PMD is requested. See [Providing the auxiliary classpath]({{ baseur
     * [#7057](https://github.com/pmd/pmd/issues/7057): \[java] New rule: MarkdownJavadocBeforeJava23
 * java-errorprone
     * [#2261](https://github.com/pmd/pmd/issues/2261): \[java] AvoidBranchingStatements: False negative for throw in loops 
+    * [#2539](https://github.com/pmd/pmd/issues/2539): \[java] InstantiationToGetClass: False negative when a local variable is used only for `getClass()`
     * [#4469](https://github.com/pmd/pmd/issues/4469): \[java] DoNotTerminateVM: False negative when system exit in lambda
     * [#6562](https://github.com/pmd/pmd/issues/6562): \[java] CloseResource: Disallow allowedResourceTypes classes returned by certain methods
     * [#6629](https://github.com/pmd/pmd/issues/6629): \[java] ImplicitSwitchFallThrough: Improve documentation of fallthrough comment behavior
