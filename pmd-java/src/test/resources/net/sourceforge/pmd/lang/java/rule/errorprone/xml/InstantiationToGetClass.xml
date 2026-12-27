@@ -113,9 +113,9 @@ class Foo {
         return String.class;
     }
 
-    Class<?> type() {
+    boolean sameType() {
         Foo foo = new Foo();
-        return foo.getClass(1);
+        return foo.getClass(1) == new Foo().getClass(1);
     }
 }
         ]]></code>

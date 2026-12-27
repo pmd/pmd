@@ -21,7 +21,7 @@ public class InstantiationToGetClassRule extends AbstractJavaRulechainRule {
 
     @Override
     public Object visit(ASTMethodCall node, Object data) {
-        if ("getClass".equals(node.getMethodName())
+        if ("getClass".equals(node.getMethodName()) && node.getArguments().isEmpty()
                 && (node.getQualifier() instanceof ASTConstructorCall || isSingleUseLocal(node))) {
             RuleContext ctx = (RuleContext) data;
             ctx.addViolation(node);
@@ -30,7 +30,7 @@ public class InstantiationToGetClassRule extends AbstractJavaRulechainRule {
     }
 
     private static boolean isSingleUseLocal(ASTMethodCall call) {
-        if (!call.getArguments().isEmpty() || !(call.getQualifier() instanceof ASTVariableAccess)) {
+        if (!(call.getQualifier() instanceof ASTVariableAccess)) {
             return false;
         }
 
