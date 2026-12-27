@@ -262,9 +262,18 @@ public class AuxClasspathLoader implements AutoCloseable {
             Path jrtJarPath = jrtJars.get(0);
             javaHome = jrtJarPath.getParent().getParent().toString();
             fileSystem = initializeJrtFilesystem(javaHome, jrtJarPath);
-            packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
-            platformJavaVersion = determineJavaVersion(Paths.get(javaHome));
-            ctSym = resolveCtSym();
+            try {
+                packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
+                platformJavaVersion = determineJavaVersion(Paths.get(javaHome));
+                ctSym = resolveCtSym();
+            } catch (RuntimeException e) {
+                // this instance is not created, so nobody can close the jrt filesystem later
+                Exception closeFailure = IOUtil.closeAll(jrtFilesystemResources(fileSystem));
+                if (closeFailure != null) {
+                    e.addSuppressed(closeFailure);
+                }
+                throw e;
+            }
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
@@ -310,8 +319,9 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         ZipFile zipFile = null;
+        IOException readFailure = null;
         try {
-            zipFile = new ZipFile(ctSymPath.toFile());
+            zipFile = openCtSym(ctSymPath);
             Map<String, String> entries = indexCtSym(zipFile, majorJavaVersion);
             if (!entries.isEmpty()) {
                 LOG.debug("Using {} from Java {} which supports Java {}", ctSymPath, nativeMajorJavaVersion, majorJavaVersion);
@@ -321,20 +331,40 @@ public class AuxClasspathLoader implements AutoCloseable {
         } catch (IOException e) {
             // e.g. a corrupt ct.sym. Then the platform classes are used, like without ct.sym.
             LOG.debug("Could not read {}", ctSymPath, e);
+            readFailure = e;
         }
-        closeQuietly(zipFile);
+
+        if (zipFile != null) {
+            try {
+                zipFile.close();
+            } catch (IOException e) {
+                // Unlike a corrupt ct.sym, this is unexpected. Don't continue silently.
+                if (readFailure != null) {
+                    e.addSuppressed(readFailure);
+                }
+                throw new UncheckedIOException("Could not close " + ctSymPath, e);
+            }
+        }
         return CtSym.NONE;
     }
 
-    private static void closeQuietly(@Nullable ZipFile zipFile) {
-        if (zipFile == null) {
-            return;
+    // package-private, so that tests can replace it
+    static ZipFile openCtSym(Path ctSymPath) throws IOException {
+        return new ZipFile(ctSymPath.toFile());
+    }
+
+    /**
+     * The resources of the jrt filesystem, that need to be closed: the filesystem itself and the classloader,
+     * that jrt created to load the JrtFileSystemProvider class out of the jrt-fs.jar.
+     */
+    private static List<AutoCloseable> jrtFilesystemResources(FileSystem jrtFilesystem) {
+        List<AutoCloseable> resources = new ArrayList<>();
+        resources.add(jrtFilesystem);
+        ClassLoader classLoader = jrtFilesystem.getClass().getClassLoader();
+        if (classLoader instanceof URLClassLoader) {
+            resources.add((URLClassLoader) classLoader);
         }
-        try {
-            zipFile.close();
-        } catch (IOException e) {
-            LOG.debug("Could not close {}", zipFile.getName(), e);
-        }
+        return resources;
     }
 
     /**
@@ -931,24 +961,19 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         synchronized (this) {
-            List<ZipFile> toBeClosed = new ArrayList<>(zipFiles.values());
+            // Try to close everything, even if closing one of the resources fails. The failures are thrown afterwards.
+            List<AutoCloseable> toBeClosed = new ArrayList<>(zipFiles.values());
+            zipFiles.clear();
             if (ctSym.zip != null) {
                 toBeClosed.add(ctSym.zip);
+            }
+            if (fileSystem != null) {
+                toBeClosed.addAll(jrtFilesystemResources(fileSystem));
             }
             try {
                 IOUtil.ensureClosed(toBeClosed, null);
             } catch (Exception e) {
                 throw new IOException(e);
-            }
-            zipFiles.clear();
-            if (fileSystem != null) {
-                fileSystem.close();
-                // jrt created an own classloader to load the JrtFileSystemProvider class out of the
-                // jrt-fs.jar. This needs to be closed manually.
-                ClassLoader classLoader = fileSystem.getClass().getClassLoader();
-                if (classLoader instanceof URLClassLoader) {
-                    ((URLClassLoader) classLoader).close();
-                }
             }
         }
     }

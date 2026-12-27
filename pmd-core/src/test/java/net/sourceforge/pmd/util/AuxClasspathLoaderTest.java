@@ -19,6 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static uk.org.webcompere.systemstubs.SystemStubs.tapSystemErr;
 
 import java.io.ByteArrayOutputStream;
@@ -26,6 +34,7 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -34,11 +43,14 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -51,6 +63,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.platform.suite.api.Suite;
+import org.mockito.MockedStatic;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -370,6 +383,67 @@ class AuxClasspathLoaderTest {
     void javaVersionFromMalformedReleaseFile() throws IOException {
         Files.write(tempDir.resolve("release"), "JAVA_VERSION=\"\\uZZZZ\"\n".getBytes(StandardCharsets.US_ASCII));
         assertFalse(AuxClasspathLoader.javaVersionFromReleaseFile(tempDir).isPresent());
+    }
+
+    @Test
+    void failureToCloseCtSymShouldAbortAndCloseJrtFilesystem() throws IOException {
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+        List<FileSystem> jrtFilesystems = new ArrayList<>();
+        // ct.sym doesn't contain any classes for the requested version, so it is closed again, which fails
+        ZipFile ctSym = ctSymFailingOnClose();
+
+        try (MockedStatic<FileSystems> ignored = captureJrtFilesystems(jrtFilesystems);
+             MockedStatic<AuxClasspathLoader> loaderStatics = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
+            loaderStatics.when(() -> AuxClasspathLoader.openCtSym(any())).thenReturn(ctSym);
+            when(ctSym.stream()).thenAnswer(invocation -> Stream.empty());
+
+            UncheckedIOException e = assertThrows(UncheckedIOException.class, () -> new AuxClasspathLoader(8, classPath));
+            assertThat(e.getMessage(), containsString("ct.sym"));
+            verify(ctSym).close();
+            assertEquals(1, jrtFilesystems.size());
+            assertFalse(jrtFilesystems.get(0).isOpen(), "jrt filesystem should be closed");
+        }
+    }
+
+    @Test
+    void failureToCloseCtSymShouldStillCloseJrtFilesystem() throws IOException {
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+        List<FileSystem> jrtFilesystems = new ArrayList<>();
+        ZipFile ctSym = ctSymFailingOnClose();
+
+        try (MockedStatic<FileSystems> ignored = captureJrtFilesystems(jrtFilesystems);
+             MockedStatic<AuxClasspathLoader> loaderStatics = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
+            loaderStatics.when(() -> AuxClasspathLoader.openCtSym(any())).thenReturn(ctSym);
+            when(ctSym.stream()).thenAnswer(invocation -> Stream.of(new ZipEntry("87/java.base/java/lang/Object.sig")));
+
+            AuxClasspathLoader loader = new AuxClasspathLoader(8, classPath);
+            assertTrue(loader.verifyJavaVersion(), "ct.sym should be used");
+            assertEquals(1, jrtFilesystems.size());
+
+            IOException e = assertThrows(IOException.class, loader::close);
+            assertThat(e.getCause().getMessage(), containsString("close failed"));
+            assertFalse(jrtFilesystems.get(0).isOpen(), "jrt filesystem should be closed");
+        }
+    }
+
+    private static ZipFile ctSymFailingOnClose() throws IOException {
+        ZipFile ctSym = mock(ZipFile.class);
+        doThrow(new IOException("close failed")).when(ctSym).close();
+        return ctSym;
+    }
+
+    /**
+     * Collects all filesystems, that are created by the AuxClasspathLoader. The real filesystems are created.
+     */
+    private static MockedStatic<FileSystems> captureJrtFilesystems(List<FileSystem> jrtFilesystems) {
+        MockedStatic<FileSystems> fileSystems = mockStatic(FileSystems.class, CALLS_REAL_METHODS);
+        fileSystems.when(() -> FileSystems.newFileSystem(any(URI.class), anyMap(), any(ClassLoader.class)))
+                .thenAnswer(invocation -> {
+                    FileSystem fileSystem = (FileSystem) invocation.callRealMethod();
+                    jrtFilesystems.add(fileSystem);
+                    return fileSystem;
+                });
+        return fileSystems;
     }
 
     @Test
