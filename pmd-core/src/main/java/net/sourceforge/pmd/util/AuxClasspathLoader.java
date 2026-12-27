@@ -241,7 +241,9 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         if (nativeMajorJavaVersion < 9) {
-            throw new IllegalStateException("ct.sym is only available for Java 9+");
+            LOG.debug("Provided Java Platform {} doesn't provide ct.sym, which is only available for Java 9+ (javaHome: {})",
+                    nativeMajorJavaVersion, javaHome);
+            return null;
         }
 
         if (nativeMajorJavaVersion < majorJavaVersion) {
@@ -257,19 +259,32 @@ public class AuxClasspathLoader implements AutoCloseable {
             return null;
         }
 
+        ZipFile zipFile = null;
         try {
-            ZipFile zipFile = new ZipFile(ctSym.toFile());
-            ctSymEntries.putAll(indexCtSym(zipFile, majorJavaVersion));
-            if (!ctSymEntries.isEmpty()) {
+            zipFile = new ZipFile(ctSym.toFile());
+            Map<String, String> entries = indexCtSym(zipFile, majorJavaVersion);
+            if (!entries.isEmpty()) {
                 LOG.debug("Using {} from Java {} which supports Java {}", ctSym, nativeMajorJavaVersion, majorJavaVersion);
+                ctSymEntries.putAll(entries);
                 return zipFile;
             }
-            zipFile.close();
-            LOG.debug("Java version {} is not supported by {}",
-                    majorJavaVersion, javaHome);
-            return null;
+            LOG.debug("Java version {} is not supported by {}", majorJavaVersion, javaHome);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            // e.g. a corrupt ct.sym. Then the platform classes are used, like without ct.sym.
+            LOG.debug("Could not read {}", ctSym, e);
+        }
+        closeQuietly(zipFile);
+        return null;
+    }
+
+    private static void closeQuietly(@Nullable ZipFile zipFile) {
+        if (zipFile == null) {
+            return;
+        }
+        try {
+            zipFile.close();
+        } catch (IOException e) {
+            LOG.debug("Could not close {}", zipFile.getName(), e);
         }
     }
     
@@ -340,8 +355,11 @@ public class AuxClasspathLoader implements AutoCloseable {
         Properties props = new Properties();
         try (Reader reader = Files.newBufferedReader(release)) {
             props.load(reader);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        } catch (IOException | IllegalArgumentException e) {
+            // IllegalArgumentException is thrown for a malformed unicode escape in the file.
+            // The version is then determined from the jar file, see #determineJavaVersion
+            LOG.debug("Could not read {}", release, e);
+            return OptionalInt.empty();
         }
 
         String javaVersion = props.getProperty("JAVA_VERSION");

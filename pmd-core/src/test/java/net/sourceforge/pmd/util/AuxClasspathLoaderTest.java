@@ -345,6 +345,34 @@ class AuxClasspathLoaderTest {
     }
 
     @Test
+    void corruptCtSymShouldFallBackToPlatformClasses() throws IOException {
+        // a copy of the current JDK, but with a corrupt ct.sym
+        Path javaHome = Paths.get(System.getProperty("java.home"));
+        Path fakeJavaHome = tempDir.resolve("jdk-with-corrupt-ct-sym");
+        Path lib = Files.createDirectories(fakeJavaHome.resolve("lib"));
+        try {
+            Files.createSymbolicLink(lib.resolve("jrt-fs.jar"), javaHome.resolve("lib/jrt-fs.jar"));
+            Files.createSymbolicLink(lib.resolve("modules"), javaHome.resolve("lib/modules"));
+        } catch (IOException | UnsupportedOperationException e) {
+            // e.g. under Windows without the required privilege
+            assumeTrue(false, "Couldn't create symbolic links: " + e);
+        }
+        Files.copy(javaHome.resolve("release"), fakeJavaHome.resolve("release"));
+        Files.write(lib.resolve("ct.sym"), "PK\003\004 Corrupt ZIP".getBytes(StandardCharsets.US_ASCII));
+
+        try (AuxClasspathLoader loader = new AuxClasspathLoader(8, lib.resolve("jrt-fs.jar").toString())) {
+            assertFalse(loader.verifyJavaVersion());
+            assertTrue(hasMethod(loader, "java/lang/String.class", "isBlank"), "should fall back to the platform classes");
+        }
+    }
+
+    @Test
+    void javaVersionFromMalformedReleaseFile() throws IOException {
+        Files.write(tempDir.resolve("release"), "JAVA_VERSION=\"\\uZZZZ\"\n".getBytes(StandardCharsets.US_ASCII));
+        assertFalse(AuxClasspathLoader.javaVersionFromReleaseFile(tempDir).isPresent());
+    }
+
+    @Test
     @SuppressWarnings("PMD.CloseResource") // closed via disableReuse
     void createShouldUseCache() throws IOException {
         String lib1 = createLib1().toString();
