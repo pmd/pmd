@@ -2068,8 +2068,19 @@ Without such a test, we might accidentally reintroduce the bug again.</li>
       <li>Make sure the PR contains only the commits related to the bugfix/feature.</li>
       <li>Add the appropriate labels on the GitHub issue: If the PR fixes a bug, the label “a:bug”
 should be used.</li>
-      <li>Add the PR to the appropriate milestone:
-If the PR fixes a bug, make sure, that the bug issue is added to the same milestone.</li>
+      <li>
+        <p>Add the PR to the appropriate milestone:
+If the PR fixes a bug, make sure, that the bug issue is added to the same milestone.</p>
+
+        <blockquote>
+          <p><strong>🛈 Note:</strong> This is done automatically by the <a href="pmd_devdocs_github_actions_workflows.html#pr-automation">PR Automation</a>
+when the PR is merged: Unless the milestone has been set manually, the PR is assigned to the expected
+milestone, which is determined from the current version of PMD. All issues that are referenced as fixed in the PR description or title get the same milestone.</p>
+
+          <p>If the expected milestone can’t be determined, or if it differs from the manually set one, the automation
+adds a comment. In that case, check the milestone of both the PR and the fixed issues manually.</p>
+        </blockquote>
+      </li>
       <li>Make sure the target branch is set to <code class="language-plaintext highlighter-rouge">main</code></li>
     </ul>
   </li>
@@ -2105,7 +2116,11 @@ gh pr checkout https://github.com/pmd/pmd/pull/123 -b pr-123     # creates a new
       </li>
       <li>If the PR fixes a bug, make sure, it is listed under the section “Fixed Issues”.
 Also make sure, that the PR description mentions this (e.g. “- Fixes #issue-number”) and
-that the PR is linked with the issue. Merging this PR will then automatically close the issue.</li>
+that the PR is linked with the issue. Merging this PR will then automatically close the issue.
+The title of the PR should then be e.g. “[java] Fix #issue-number: PR title” - this is
+adjusted automatically, when the PR is opened or its description is changed.
+Issues, that are only obsolete and not fixed, should be referenced e.g. as “obsoletes #issue-number”,
+so that they don’t count as fixed.</li>
       <li>
         <p>Commit these changes with the message:</p>
 
@@ -2249,7 +2264,7 @@ This leads to a linear history for each branch - the maintenance branches and ma
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
             <span>Page last updated:</span>
-            June 2026 (7.27.0)<br /> Site last generated: Dec 27, 2026 <br />
+            December 2026 (7.31.0)<br /> Site last generated: Dec 27, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

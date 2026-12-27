@@ -2235,14 +2235,17 @@ elevated permissions. Instead, the automation is split into two workflows:</p>
 
 <ol>
   <li><strong>PR Automation</strong> (<code class="language-plaintext highlighter-rouge">pr-automation.yml</code>) is triggered by <code class="language-plaintext highlighter-rouge">pull_request</code> for the types
-<code class="language-plaintext highlighter-rouge">opened</code>, <code class="language-plaintext highlighter-rouge">reopened</code>, <code class="language-plaintext highlighter-rouge">synchronize</code> and <code class="language-plaintext highlighter-rouge">closed</code> (a merged pull request is a closed pull request with
-the flag “merged”). It runs without any secrets and only with read permissions. It has two jobs:
+<code class="language-plaintext highlighter-rouge">opened</code>, <code class="language-plaintext highlighter-rouge">reopened</code>, <code class="language-plaintext highlighter-rouge">synchronize</code>, <code class="language-plaintext highlighter-rouge">edited</code> and <code class="language-plaintext highlighter-rouge">closed</code> (a merged pull request is a closed pull request with
+the flag “merged”; <code class="language-plaintext highlighter-rouge">edited</code> is triggered when the title, description or base branch is changed).
+It runs without any secrets and only with read permissions. It has two jobs:
     <ul>
-      <li>“PR Info” stores the pull request number in the artifact “pr-automation”.</li>
+      <li>“PR Info” stores the pull request number, the event type (e.g. <code class="language-plaintext highlighter-rouge">opened</code> or <code class="language-plaintext highlighter-rouge">edited</code>) and whether
+the description has been changed in the artifact “pr-automation”.</li>
       <li>“Allow edits by maintainers” checks, whether the option “Allow edits by maintainers” is enabled
 for pull requests from forks. If not, this check fails. The check queries the current state of
 the pull request via GitHub API, so that the contributor can enable the option and simply re-run the
-failed check. This job doesn’t run for closed pull requests.</li>
+failed check. This job doesn’t run for closed pull requests. It runs for <code class="language-plaintext highlighter-rouge">edited</code> events as well,
+otherwise a skipped check run would hide a previously failed check for the same commit.</li>
     </ul>
   </li>
   <li><strong>PR Automation Apply</strong> (<code class="language-plaintext highlighter-rouge">pr-automation-apply.yml</code>) is triggered via <code class="language-plaintext highlighter-rouge">workflow_run</code>, when “PR Automation”
@@ -2252,10 +2255,15 @@ token via <a href="https://github.com/actions/create-github-app-token">create-gi
 add comments and update the pull request. It doesn’t check out any code.
 The pull request number from the artifact is untrusted: It is validated to be a number and
 the head SHA of the pull request must match the head SHA of the triggering workflow run. All other
-information about the pull request is queried freshly via GitHub API.</li>
+information about the pull request is queried freshly via GitHub API. The event type and
+the “description changed” flag from the artifact are validated as well. They are only used to decide
+which tasks to execute: A forged artifact could at most cause the title of the very same pull request
+to be adjusted, which the author of the pull request could do anyway.</li>
 </ol>
 
-<p>Depending on the state of the pull request, the following tasks are executed:</p>
+<p>Depending on the state of the pull request and the event type, the following tasks are executed.
+The tasks for merged and closed pull requests are only executed for the event <code class="language-plaintext highlighter-rouge">closed</code>. Editing
+the description of an already merged or closed pull request doesn’t trigger these tasks again.</p>
 
 <ul>
   <li><strong>Open pull request: “Allow edits by maintainers”</strong>: Maintainers might want to push to a pull request
@@ -2267,6 +2275,14 @@ in that case the comment asks to create a new pull request from a fork in a pers
 There is only one such comment per pull request: once the option is enabled (and the check
 is re-run or a new commit is pushed), the comment is hidden as “resolved”. If the option is disabled again
 later, the same comment is shown again.</li>
+  <li><strong>Opened pull request or changed description: Title</strong>: If the description references issues as fixed,
+the title must contain these issues in the form <code class="language-plaintext highlighter-rouge">Fix #123, #234: </code> after the optional category
+prefix, e.g. <code class="language-plaintext highlighter-rouge">[java] Fix #123, #234: Title of the PR</code>. If not, the title is adjusted. An existing
+<code class="language-plaintext highlighter-rouge">Fix #...</code> part is replaced with the issues from the description. If the description doesn’t reference
+any fixed issue, the title is not changed.
+This is only done when a pull request is opened or its description is changed, but not when only
+the title is changed. That way, the title can still be corrected manually. This also prevents
+a loop, since our own title change triggers an <code class="language-plaintext highlighter-rouge">edited</code> event as well.</li>
   <li><strong>Merged pull request: Assignee</strong>: The maintainer who merged the pull request is set as the (only) assignee.
 Any other assignees are replaced. That way, maintainers can easily find the pull requests
 they merged. It also indicates ownership: The merger finally accepted the change and is responsible for
@@ -2283,10 +2299,27 @@ to assign the milestone manually.</li>
 asks the merger to double-check it.</li>
     </ul>
   </li>
+  <li><strong>Merged pull request: Milestone of fixed issues</strong>: All issues, that are fixed by the pull request,
+get the same milestone as the pull request (the milestone, that was already assigned, or the one, that
+has just been set). If an issue already has a different milestone, it is replaced. If the milestone
+of the pull request could not be determined, nothing is done. If the pull request already has a milestone,
+that doesn’t match the expected one, the issues are not milestoned either, as the milestone is questionable.
+In that case, the “double check” comment asks the merger to assign the corrected milestone to the issues as well.
+The fixed issues are taken from the description and from the <code class="language-plaintext highlighter-rouge">Fix #...</code> part of the title (the title
+is used as the commit message when squashing, so it closes the issues as well).</li>
   <li><strong>Closed (not merged) pull request: Milestone</strong>: A closed pull request must not have a milestone. If
 it has one, the milestone is removed and a comment is added. That way, maintainers can verify this,
 e.g. if the pull request has actually been merged outside the GitHub UI and therefore appears as closed.</li>
 </ul>
+
+<p><strong>Fixed issues</strong>: An issue is considered as fixed, if it is referenced in the description with one of
+GitHub’s <a href="https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue#linking-a-pull-request-to-an-issue-using-a-keyword">closing keywords</a>:
+<code class="language-plaintext highlighter-rouge">close</code>, <code class="language-plaintext highlighter-rouge">closes</code>, <code class="language-plaintext highlighter-rouge">closed</code>, <code class="language-plaintext highlighter-rouge">fix</code>, <code class="language-plaintext highlighter-rouge">fixes</code>, <code class="language-plaintext highlighter-rouge">fixed</code>, <code class="language-plaintext highlighter-rouge">resolve</code>, <code class="language-plaintext highlighter-rouge">resolves</code>, <code class="language-plaintext highlighter-rouge">resolved</code>, followed by
+<code class="language-plaintext highlighter-rouge">#123</code>, <code class="language-plaintext highlighter-rouge">pmd/pmd#123</code> or <code class="language-plaintext highlighter-rouge">https://github.com/pmd/pmd/issues/123</code> (e.g. <code class="language-plaintext highlighter-rouge">- Fixes #123</code>).
+Each issue needs its own keyword: <code class="language-plaintext highlighter-rouge">Fixes #123, #234</code> only references #123 as fixed. References inside HTML
+comments (e.g. from the pull request template) and code blocks are ignored, as well as pull requests and
+non-existing issues. Issues, that are obsolete and not fixed, should be referenced without a closing keyword,
+e.g. as <code class="language-plaintext highlighter-rouge">obsoletes #123</code>.</p>
 
 <p>All comments are “sticky”: Each comment contains a hidden marker (an HTML comment like
 <code class="language-plaintext highlighter-rouge">&lt;!-- pmd-pr-automation:milestone --&gt;</code>). If a comment with this marker created by our GitHub App
@@ -2974,7 +3007,7 @@ curl 'https://pgp.mit.edu/pks/lookup?op=get&amp;search=0x2EFA55D0785C31F956F2F87
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
             <span>Page last updated:</span>
-            November 2026 (7.30.0)<br /> Site last generated: Dec 27, 2026 <br />
+            December 2026 (7.31.0)<br /> Site last generated: Dec 27, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>
