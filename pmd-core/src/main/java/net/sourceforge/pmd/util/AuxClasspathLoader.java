@@ -65,7 +65,7 @@ import net.sourceforge.pmd.util.log.internal.LogUtil;
  * <p>This classpath loader also supports loading platform classes (e.g. {@code java.lang}) from
  * the jrt-fs filesystem. All zip files and the jrt-fs are kept open, until this classpath loader
  * is closed.</p>
- * 
+ *
  * <p>Since 7.31.0 it also supports loading cross-version symbols from {@code ct.sym}
  * from the JDK installation. This allows to use e.g. JDK 25 to correctly analyze
  * Java 8 code, as long as JDK 25 supports cross-version compilation for Java 8
@@ -93,6 +93,8 @@ public class AuxClasspathLoader implements AutoCloseable {
     private static final String MODULE_INFO_SUFFIX_SLASH = "/" + MODULE_INFO_SUFFIX;
 
     private static final Pattern CT_SYM_VERSIONS = Pattern.compile("[0-9A-Z]+");
+    /** Major version in the property JAVA_VERSION of the release file, e.g. {@code "1.8.0_392"} or {@code "21.0.1"}. */
+    private static final Pattern RELEASE_FILE_MAJOR_VERSION = Pattern.compile("^\"?(?:1\\.)?(\\d+)");
 
     private static final Object LOCK = new Object();
     private static @GuardedBy("LOCK") Map<String, AuxClasspathLoader> cache;
@@ -148,6 +150,63 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
     }
 
+    /**
+     * The classes of the requested Java version in {@code ct.sym} of the Java platform.
+     * See {@link #indexCtSym(ZipFile, int)}.
+     */
+    private static final class CtSym {
+        /** {@code ct.sym} is not used, e.g. because the Java platform on the auxClasspath already has the requested version. */
+        static final CtSym NONE = new CtSym(null, Collections.emptyMap());
+
+        private final @Nullable ZipFile zip;
+        /** Maps e.g. {@code java/lang/Object.class} to the entry in {@link #zip}. */
+        private final Map<String, String> entries;
+        /** All packages of {@link #entries}, e.g. {@code java/lang}. */
+        private final Set<String> packages;
+
+        CtSym(@Nullable ZipFile zip, Map<String, String> entries) {
+            this.zip = zip;
+            this.entries = entries;
+            this.packages = entries.keySet().stream()
+                    .map(AuxClasspathLoader::getPackageName)
+                    .collect(Collectors.toSet());
+        }
+
+        boolean isUsed() {
+            return zip != null;
+        }
+
+        /**
+         * @param name e.g. {@code java/lang/Object.class}
+         * @return {@code null}, if {@code ct.sym} doesn't contain the class
+         */
+        @Nullable InputStream findClass(String name) {
+            String entry = entries.get(name);
+            if (entry == null || zip == null) {
+                return null;
+            }
+            try {
+                return zip.getInputStream(zip.getEntry(entry));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        /**
+         * Whether we can rely on {@code ct.sym} to contain all accessible classes of the given package. In that case,
+         * a missing class doesn't exist in the requested Java version.
+         *
+         * <p>Some packages are not part of {@code ct.sym}, although they exist in the requested Java version. These are
+         * internal packages, but also e.g. {@code sun.misc} or {@code javax.smartcardio} for Java 8. If a package is
+         * completely missing, we only know for {@code java.*}, that it really doesn't exist.</p>
+         *
+         * @param packageName e.g. {@code java/lang}
+         */
+        boolean coversPackage(String packageName) {
+            return isUsed() && (packages.contains(packageName) || packageName.startsWith("java/"));
+        }
+    }
+
     // TODO: PMD 8: Consider PmdReporter, see also #3816
     private final LogUtil.WarnOrDebugLogger warnOrDebugLogger;
     private final List<Entry> auxClasspath;
@@ -159,11 +218,8 @@ public class AuxClasspathLoader implements AutoCloseable {
     private final Map<String, Set<String>> packagesDirsToModules;
     /** Major version of the Java platform on the auxClasspath. Empty, if there is none or if it is unknown. */
     private final OptionalInt platformJavaVersion;
-    private final ZipFile ctSymZip;
-    /** Maps e.g. {@code java/lang/Object.class} to the entry in {@link #ctSymZip} for the requested Java version. */
-    private final Map<String, String> ctSymEntries;
-    /** All packages of {@link #ctSymEntries}, e.g. {@code java/lang}. */
-    private final Set<String> ctSymPackages;
+    /** The classes of the requested Java version, if they are loaded from {@code ct.sym}. */
+    private final CtSym ctSym;
 
     // this is lazily initialized on first query of a module-info.class
     // Note: access to this field is not synchronized. It might therefore happen, that this field is still null,
@@ -201,20 +257,14 @@ public class AuxClasspathLoader implements AutoCloseable {
             fileSystem = null;
             packagesDirsToModules = null;
             platformJavaVersion = determineJavaVersionFromRtJar(auxClasspath);
-            ctSymEntries = Collections.emptyMap();
-            ctSymPackages = Collections.emptySet();
-            ctSymZip = null;
+            ctSym = CtSym.NONE;
         } else if (jrtJars.size() == 1) {
             Path jrtJarPath = jrtJars.get(0);
             javaHome = jrtJarPath.getParent().getParent().toString();
             fileSystem = initializeJrtFilesystem(javaHome, jrtJarPath);
             packagesDirsToModules = Collections.unmodifiableMap(initializePackagesDirsToModules());
             platformJavaVersion = determineJavaVersion(Paths.get(javaHome));
-            ctSymEntries = new HashMap<>();
-            ctSymZip = resolveCtSymZip();
-            ctSymPackages = ctSymEntries.keySet().stream()
-                    .map(AuxClasspathLoader::getPackageName)
-                    .collect(Collectors.toSet());
+            ctSym = resolveCtSym();
         } else {
             throw new IllegalStateException("Multiple jrt-fs.jar files on the auxClasspath: " + jrtJars);
         }
@@ -222,59 +272,58 @@ public class AuxClasspathLoader implements AutoCloseable {
 
     // Note: If the requested Java version is not supported, the reason is only logged at debug level.
     // Callers should use #verifyJavaVersion and issue a warning.
-    private ZipFile resolveCtSymZip() {
+    private CtSym resolveCtSym() {
         if (majorJavaVersion <= 0) {
             LOG.debug("Required Java version is not known");
-            return null;
+            return CtSym.NONE;
         }
-        
+
         if (!platformJavaVersion.isPresent()) {
             LOG.debug("Could not determine the Java version of {}", javaHome);
-            return null;
+            return CtSym.NONE;
         }
 
         int nativeMajorJavaVersion = platformJavaVersion.getAsInt();
         if (nativeMajorJavaVersion == majorJavaVersion) {
             LOG.debug("Exact match for Java Version: {} (javaHome: {})", nativeMajorJavaVersion, javaHome);
             // we don't need ct.sym
-            return null;
+            return CtSym.NONE;
         }
 
         if (nativeMajorJavaVersion < 9) {
             LOG.debug("Provided Java Platform {} doesn't provide ct.sym, which is only available for Java 9+ (javaHome: {})",
                     nativeMajorJavaVersion, javaHome);
-            return null;
+            return CtSym.NONE;
         }
 
         if (nativeMajorJavaVersion < majorJavaVersion) {
             LOG.debug("Provided Java Platform {} is too old to support Java {} (javaHome: {})",
                     nativeMajorJavaVersion, majorJavaVersion, javaHome);
-            return null;
+            return CtSym.NONE;
         }
-        
-        Path ctSym = Paths.get(javaHome, "lib", "ct.sym");
-        if (!Files.isRegularFile(ctSym)) {
+
+        Path ctSymPath = Paths.get(javaHome, "lib", "ct.sym");
+        if (!Files.isRegularFile(ctSymPath)) {
             LOG.debug("Provided Java Platform {} in javaHome {} doesn't contain ct.sym to support Java {}",
                     nativeMajorJavaVersion, javaHome, majorJavaVersion);
-            return null;
+            return CtSym.NONE;
         }
 
         ZipFile zipFile = null;
         try {
-            zipFile = new ZipFile(ctSym.toFile());
+            zipFile = new ZipFile(ctSymPath.toFile());
             Map<String, String> entries = indexCtSym(zipFile, majorJavaVersion);
             if (!entries.isEmpty()) {
-                LOG.debug("Using {} from Java {} which supports Java {}", ctSym, nativeMajorJavaVersion, majorJavaVersion);
-                ctSymEntries.putAll(entries);
-                return zipFile;
+                LOG.debug("Using {} from Java {} which supports Java {}", ctSymPath, nativeMajorJavaVersion, majorJavaVersion);
+                return new CtSym(zipFile, entries);
             }
             LOG.debug("Java version {} is not supported by {}", majorJavaVersion, javaHome);
         } catch (IOException e) {
             // e.g. a corrupt ct.sym. Then the platform classes are used, like without ct.sym.
-            LOG.debug("Could not read {}", ctSym, e);
+            LOG.debug("Could not read {}", ctSymPath, e);
         }
         closeQuietly(zipFile);
-        return null;
+        return CtSym.NONE;
     }
 
     private static void closeQuietly(@Nullable ZipFile zipFile) {
@@ -287,7 +336,7 @@ public class AuxClasspathLoader implements AutoCloseable {
             LOG.debug("Could not close {}", zipFile.getName(), e);
         }
     }
-    
+
     /**
      * Finds all classes in {@code ct.sym}, that are available for the given Java version.
      *
@@ -350,8 +399,7 @@ public class AuxClasspathLoader implements AutoCloseable {
         if (!Files.isRegularFile(release)) {
             return OptionalInt.empty();
         }
-        
-        
+
         Properties props = new Properties();
         try (Reader reader = Files.newBufferedReader(release)) {
             props.load(reader);
@@ -366,13 +414,12 @@ public class AuxClasspathLoader implements AutoCloseable {
         if (javaVersion == null) {
             return OptionalInt.empty();
         }
-        Pattern majorVersionPattern = Pattern.compile("^\"?(?:1\\.)?(\\d+)");
-        Matcher matcher = majorVersionPattern.matcher(javaVersion);
+        Matcher matcher = RELEASE_FILE_MAJOR_VERSION.matcher(javaVersion);
         return matcher.find()
                 ? OptionalInt.of(Integer.parseInt(matcher.group(1)))
                 : OptionalInt.empty();
     }
-    
+
     static OptionalInt javaVersionFromJar(Path javaHome) {
         Path jarFile = javaHome.resolve("lib/jrt-fs.jar");
         if (!Files.isRegularFile(jarFile)) {
@@ -414,11 +461,11 @@ public class AuxClasspathLoader implements AutoCloseable {
             return true;
         }
 
-        // either the java version matches exactly or we found a valid ctSymZip in javaHome.
+        // either the java version matches exactly or we found a valid ct.sym in javaHome.
         // in any other cases, either the platformJavaVersion is too old to support
         // majorJavaVersion or the ct.sym file doesn't contain majorJavaVersion anymore
         // or doesn't exist at all.
-        return platformJavaVersion.getAsInt() == majorJavaVersion || ctSymZip != null;
+        return platformJavaVersion.getAsInt() == majorJavaVersion || ctSym.isUsed();
     }
 
     /**
@@ -719,17 +766,13 @@ public class AuxClasspathLoader implements AutoCloseable {
         }
 
         // if we have a ct.sym file, we use this to find old versions of a given Java platform class
-        String ctSymEntry = ctSymEntries.get(name);
-        if (ctSymEntry != null) {
-            try {
-                return ctSymZip.getInputStream(ctSymZip.getEntry(ctSymEntry));
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+        InputStream fromCtSym = ctSym.findClass(name);
+        if (fromCtSym != null) {
+            return fromCtSym;
         }
 
         String packageName = getPackageName(name);
-        if (ctSymZip != null && isPackageCoveredByCtSym(packageName)) {
+        if (ctSym.coversPackage(packageName)) {
             // the class exists only in a different Java version
             return null;
         }
@@ -763,18 +806,6 @@ public class AuxClasspathLoader implements AutoCloseable {
 
     private static String getPackageName(String resourceName) {
         return resourceName.substring(0, Math.max(resourceName.lastIndexOf('/'), 0));
-    }
-
-    /**
-     * Whether we can rely on {@code ct.sym} to contain all accessible classes of the given package. In that case,
-     * a missing class doesn't exist in the requested Java version.
-     *
-     * <p>Some packages are not part of {@code ct.sym}, although they exist in the requested Java version. These are
-     * internal packages, but also e.g. {@code sun.misc} or {@code javax.smartcardio} for Java 8. If a package is
-     * completely missing, we only know for {@code java.*}, that it really doesn't exist.</p>
-     */
-    private boolean isPackageCoveredByCtSym(String packageName) {
-        return ctSymPackages.contains(packageName) || packageName.startsWith("java/");
     }
 
     private @Nullable ZipFile openJarFile(Path path) {
@@ -901,8 +932,8 @@ public class AuxClasspathLoader implements AutoCloseable {
 
         synchronized (this) {
             List<ZipFile> toBeClosed = new ArrayList<>(zipFiles.values());
-            if (ctSymZip != null) {
-                toBeClosed.add(ctSymZip);
+            if (ctSym.zip != null) {
+                toBeClosed.add(ctSym.zip);
             }
             try {
                 IOUtil.ensureClosed(toBeClosed, null);

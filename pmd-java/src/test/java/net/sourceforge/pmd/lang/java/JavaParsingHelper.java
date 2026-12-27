@@ -81,8 +81,6 @@ public class JavaParsingHelper extends BaseParsingHelper<JavaParsingHelper, ASTC
     private final TypeSystem ts;
     private final TypeInferenceLogger typeInfLogger;
 
-    
-    
     private JavaParsingHelper(Params params, SemanticErrorReporter logger, TypeSystem ts, TypeInferenceLogger typeInfLogger) {
         super(JavaLanguageModule.NAME, ASTCompilationUnit.class, params);
         this.semanticLogger = logger;
