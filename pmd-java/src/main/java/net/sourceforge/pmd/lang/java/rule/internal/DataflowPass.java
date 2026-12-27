@@ -44,6 +44,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTContinueStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTDoStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTEnumConstant;
+import net.sourceforge.pmd.lang.java.ast.ASTExplicitConstructorInvocation;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldAccess;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
@@ -113,7 +114,6 @@ public final class DataflowPass {
     //  the flow-sensitive scopes of pattern variables
 
     // todo things missing for full coverage of the JLS:
-    //  - follow `this(...)` constructor calls
     //  - treat `while(true)` and `do while(true)` specially
 
     //  see also the todo comments in UnusedAssignmentRule
@@ -1283,15 +1283,91 @@ public final class DataflowPass {
             }
 
             SpanInfo ctorEndState = ctors.isEmpty() ? ctorHeader : null;
+            Map<ASTBodyDeclaration, SpanInfo> ctorEndStates = new LinkedHashMap<>();
             for (ASTBodyDeclaration ctor : ctors) {
-                SpanInfo ctorBody = ctorHeader.forkCapturingNonLocal();
-                ctorBody.declareSpecialFieldValues(classSymbol, true);
-                SpanInfo state = instanceVisitor.acceptOpt(ctor, ctorBody);
+                SpanInfo state = processConstructor(ctor, ctors, ctorHeader, classSymbol,
+                                                    instanceVisitor, ctorEndStates, new LinkedHashSet<>());
                 ctorEndState = ctorEndState == null ? state : ctorEndState.absorb(state);
             }
 
             // assignments that reach the end of any constructor must be considered used
             useAllSelfFields(ctorEndState, false, classSymbol);
+        }
+
+        /**
+         * Processes one constructor and returns the state at its end. A
+         * constructor that delegates with {@code this(...)} does not run the
+         * field initializers itself: it starts from the end state of the
+         * delegate constructor, so assignments made by the delegate reach
+         * the rest of the delegating body (and an assignment there kills
+         * them). The delegate is still also processed on its own, as it can
+         * be invoked directly. If the delegate cannot be resolved to a
+         * constructor of this type, or delegation is cyclic (invalid code),
+         * the constructor is processed from the initializer state as before.
+         */
+        private static SpanInfo processConstructor(ASTBodyDeclaration ctor,
+                                                   List<ASTBodyDeclaration> ctors,
+                                                   SpanInfo ctorHeader,
+                                                   @NonNull JClassSymbol classSymbol,
+                                                   ReachingDefsVisitor instanceVisitor,
+                                                   Map<ASTBodyDeclaration, SpanInfo> ctorEndStates,
+                                                   Set<ASTBodyDeclaration> inProgress) {
+            SpanInfo memoized = ctorEndStates.get(ctor);
+            if (memoized != null) {
+                return memoized;
+            }
+
+            ASTBodyDeclaration delegate = getDelegateConstructor(ctor, ctors);
+            SpanInfo ctorBody;
+            if (delegate != null && inProgress.add(ctor)) {
+                SpanInfo delegateEnd = processConstructor(delegate, ctors, ctorHeader, classSymbol,
+                                                          instanceVisitor, ctorEndStates, inProgress);
+                inProgress.remove(ctor);
+                ctorBody = delegateEnd.forkCapturingNonLocal();
+                // A field missing from the delegate end state means every
+                // path through the delegate completed abruptly (return or
+                // throw) before the end, which clears the tracked state.
+                // Seed it with its definition and mark it as escaping, so
+                // the default value is conservatively considered to reach
+                // the end of this constructor as well.
+                for (JFieldSymbol field : classSymbol.getDeclaredFields()) {
+                    if (!ctorBody.symtable.containsKey(field)) {
+                        ASTVariableId fieldId = field.tryGetNode();
+                        AssignmentEntry fieldDef = fieldId == null ? null : getFieldDefinition(fieldId);
+                        if (fieldDef != null) {
+                            ctorBody.symtable.put(field, new VarLocalInfo(Collections.singleton(fieldDef)));
+                            ctorBody.assignOutOfScope(field, classSymbol.tryGetNode(),
+                                                      SpecialAssignmentKind.INITIAL_FIELD_VALUE);
+                        }
+                    }
+                }
+            } else {
+                ctorBody = ctorHeader.forkCapturingNonLocal();
+                ctorBody.declareSpecialFieldValues(classSymbol, true);
+            }
+
+            SpanInfo state = instanceVisitor.acceptOpt(ctor, ctorBody);
+            ctorEndStates.put(ctor, state);
+            return state;
+        }
+
+        private static @Nullable ASTBodyDeclaration getDelegateConstructor(ASTBodyDeclaration ctor,
+                                                                             List<ASTBodyDeclaration> ctors) {
+            if (!(ctor instanceof ASTConstructorDeclaration)) {
+                return null;
+            }
+            ASTBlock body = ((ASTConstructorDeclaration) ctor).getBody();
+            if (body == null || !(body.getFirstChild() instanceof ASTExplicitConstructorInvocation)) {
+                return null;
+            }
+            ASTExplicitConstructorInvocation invocation = (ASTExplicitConstructorInvocation) body.getFirstChild();
+            if (!invocation.isThis() || invocation.getOverloadSelectionInfo().isFailed()) {
+                return null;
+            }
+            JavaNode delegate = invocation.getOverloadSelectionInfo().getMethodType().getSymbol().tryGetNode();
+            return delegate instanceof ASTBodyDeclaration && ctors.contains(delegate)
+                   ? (ASTBodyDeclaration) delegate
+                   : null;
         }
 
         static void useAllSelfFields(SpanInfo state, boolean inStaticCtx, JClassSymbol enclosingSym) {

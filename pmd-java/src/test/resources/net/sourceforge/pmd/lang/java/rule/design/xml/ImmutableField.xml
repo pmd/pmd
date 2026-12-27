@@ -62,7 +62,7 @@ public class Foo {
         ]]></code>
     </test-code>
 
-<test-code>
+    <test-code>
         <description>#7592 [java] ImmutableField: false negative with delegating constructors</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>2</expected-linenumbers>
@@ -179,6 +179,46 @@ public class Holder {
         if (!flag) {
             return;
         }
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: initializer overwritten only in delegate constructor</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public class Holder {
+    private String val = "default";
+
+    public Holder() {
+        this("other");
+    }
+
+    public Holder(final String val) {
+        this.val = val;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7592 [java] ImmutableField: delegating constructor conditionally reassigns field</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Holder {
+    private String val;
+
+    public Holder(final String val, boolean flag) {
+        this(val);
+        if (flag) {
+            this.val = val + "!";
+        }
+    }
+
+    public Holder(final String val) {
         this.val = val;
     }
 }
