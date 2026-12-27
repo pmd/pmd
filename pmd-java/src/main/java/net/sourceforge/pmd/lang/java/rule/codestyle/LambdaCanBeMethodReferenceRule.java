@@ -70,7 +70,7 @@ public class LambdaCanBeMethodReferenceRule extends AbstractJavaRulechainRule {
 
     private static final PropertyDescriptor<Boolean> IGNORE_IF_RECEIVER_IS_METHOD =
         PropertyFactory.booleanProperty("ignoreIfReceiverIsMethod")
-                       .desc("Ignore if the receiver of the method reference is a method call. "
+                       .desc("Ignore if the receiver of the method reference is or contains a method call. "
                            + "These may cause side effects that often should prevent the conversion to a method reference.")
                        .defaultValue(true)
                        .build();
@@ -198,8 +198,10 @@ public class LambdaCanBeMethodReferenceRule extends AbstractJavaRulechainRule {
             return true;
         }
 
+        // a method reference evaluates its receiver once, the lambda evaluates it on every invocation
         boolean isIgnoredBecauseOfMethodCall =
-            qualifier instanceof ASTMethodCall && getProperty(IGNORE_IF_RECEIVER_IS_METHOD);
+            qualifier.descendantsOrSelf().filterIs(ASTMethodCall.class).nonEmpty()
+                && getProperty(IGNORE_IF_RECEIVER_IS_METHOD);
 
         // if call uses first lambda parm as receiver, then the mref may not npe at creation time
         boolean mayNPE = lambda.getParameters().size() == call.getArguments().size();
