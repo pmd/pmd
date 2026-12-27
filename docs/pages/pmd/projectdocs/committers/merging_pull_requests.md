@@ -20,8 +20,11 @@ author: Andreas Dangel <andreas.dangel@adangel.org>
         If the PR fixes a bug, make sure, that the bug issue is added to the same milestone.
 
         > **🛈 Note:** This is done automatically by the [PR Automation](pmd_devdocs_github_actions_workflows.html#pr-automation)
-        > when the PR is merged: The milestone of the PR is set (if missing) and all issues, that are
-        > referenced as fixed in the PR description or title, get the same milestone.
+        > when the PR is merged: Unless the milestone has been set manually, the PR is assigned to the expected
+        > milestone, which is determined from the current version of PMD. All issues that are referenced as fixed in the PR description or title get the same milestone.
+        >
+        > If the expected milestone can't be determined, or if it differs from the manually set one, the automation
+        > adds a comment. In that case, check the milestone of both the PR and the fixed issues manually.
     *   Make sure the target branch is set to `main`
 
 2.  Checkout the branch locally:

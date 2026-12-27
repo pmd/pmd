@@ -401,7 +401,7 @@ jobs:
 
           ${details}
 
-          Please assign the correct milestone manually.
+          Please assign the correct milestone manually to this pull request and to the issues fixed by it.
           EOF
           elif [ "${current}" = "${expected}" ]; then
             echo "Milestone ${current} is correct."
