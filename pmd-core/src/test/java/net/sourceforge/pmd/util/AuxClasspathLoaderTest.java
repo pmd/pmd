@@ -406,6 +406,27 @@ class AuxClasspathLoaderTest {
     }
 
     @Test
+    void failureToIndexCtSymShouldCloseCtSymAndJrtFilesystem() throws IOException {
+        String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
+        List<FileSystem> jrtFilesystems = new ArrayList<>();
+        ZipFile ctSym = ctSymFailingOnClose();
+        IllegalStateException indexFailure = new IllegalStateException("index failed");
+
+        try (MockedStatic<FileSystems> ignored = captureJrtFilesystems(jrtFilesystems);
+             MockedStatic<AuxClasspathLoader> loaderStatics = mockStatic(AuxClasspathLoader.class, CALLS_REAL_METHODS)) {
+            loaderStatics.when(() -> AuxClasspathLoader.openCtSym(any())).thenReturn(ctSym);
+            when(ctSym.stream()).thenThrow(indexFailure);
+
+            IllegalStateException e = assertThrows(IllegalStateException.class, () -> new AuxClasspathLoader(8, classPath));
+            assertSame(indexFailure, e);
+            verify(ctSym).close();
+            assertThat(e.getSuppressed()[0].getMessage(), containsString("close failed"));
+            assertEquals(1, jrtFilesystems.size());
+            assertFalse(jrtFilesystems.get(0).isOpen(), "jrt filesystem should be closed");
+        }
+    }
+
+    @Test
     void failureToCloseCtSymShouldStillCloseJrtFilesystem() throws IOException {
         String classPath = Paths.get(System.getProperty("java.home"), "lib", "jrt-fs.jar").toString();
         List<FileSystem> jrtFilesystems = new ArrayList<>();

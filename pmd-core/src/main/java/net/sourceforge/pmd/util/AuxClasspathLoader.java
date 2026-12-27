@@ -318,32 +318,37 @@ public class AuxClasspathLoader implements AutoCloseable {
             return CtSym.NONE;
         }
 
-        ZipFile zipFile = null;
-        IOException readFailure = null;
+        ZipFile zipFile;
         try {
             zipFile = openCtSym(ctSymPath);
-            Map<String, String> entries = indexCtSym(zipFile, majorJavaVersion);
-            if (!entries.isEmpty()) {
-                LOG.debug("Using {} from Java {} which supports Java {}", ctSymPath, nativeMajorJavaVersion, majorJavaVersion);
-                return new CtSym(zipFile, entries);
-            }
-            LOG.debug("Java version {} is not supported by {}", majorJavaVersion, javaHome);
         } catch (IOException e) {
             // e.g. a corrupt ct.sym. Then the platform classes are used, like without ct.sym.
-            LOG.debug("Could not read {}", ctSymPath, e);
-            readFailure = e;
+            LOG.debug("Could not open {}", ctSymPath, e);
+            return CtSym.NONE;
         }
 
-        if (zipFile != null) {
+        Map<String, String> entries;
+        try {
+            entries = indexCtSym(zipFile, majorJavaVersion);
+        } catch (RuntimeException e) {
             try {
                 zipFile.close();
-            } catch (IOException e) {
-                // Unlike a corrupt ct.sym, this is unexpected. Don't continue silently.
-                if (readFailure != null) {
-                    e.addSuppressed(readFailure);
-                }
-                throw new UncheckedIOException("Could not close " + ctSymPath, e);
+            } catch (IOException closeFailure) {
+                e.addSuppressed(closeFailure);
             }
+            throw e;
+        }
+        if (!entries.isEmpty()) {
+            LOG.debug("Using {} from Java {} which supports Java {}", ctSymPath, nativeMajorJavaVersion, majorJavaVersion);
+            return new CtSym(zipFile, entries);
+        }
+
+        LOG.debug("Java version {} is not supported by {}", majorJavaVersion, javaHome);
+        try {
+            zipFile.close();
+        } catch (IOException e) {
+            // Unlike a corrupt ct.sym, this is unexpected. Don't continue silently.
+            throw new UncheckedIOException("Could not close " + ctSymPath, e);
         }
         return CtSym.NONE;
     }
