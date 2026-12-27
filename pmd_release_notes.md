@@ -13,6 +13,7 @@ This is a minor release.
     * [Rule tests fail when a rule cannot be initialized](#rule-tests-fail-when-a-rule-cannot-be-initialized)
     * [✨ New CPD report format SARIF](#new-cpd-report-format-sarif)
     * [CPD respects `--relativize-paths-with`](#cpd-respects---relativize-paths-with)
+    * [Analyzing older Java versions with a newer JDK](#analyzing-older-java-versions-with-a-newer-jdk)
 * [🌟️ New and Changed Rules](#new-and-changed-rules)
     * [New Rules](#new-rules)
     * [Changed Rules](#changed-rules)
@@ -45,6 +46,26 @@ of the duplicated code are included as locations. See [Report formats for CPD](h
 CPD accepted the option `--relativize-paths-with` (`-z`), but ignored it and always reported absolute paths.
 Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
 Without this option, CPD still reports absolute paths.
+
+#### Analyzing older Java versions with a newer JDK
+
+If the auxClasspath doesn't contain the Java platform (`jrt-fs.jar` or `rt.jar`), PMD falls back to the classes of the
+running JVM. If that JVM is newer than the Java version of the analyzed code, PMD now resolves the platform classes
+for the correct version. For example, when running PMD with Java 25 and analyzing code for Java 8, `String#isBlank()`
+or `java.lang.Record` are not known anymore. Before, the classes of the newer JVM were used in this case, which
+could lead to false positives or negatives. The results of some rules might therefore change. The same
+applies if the `jrt-fs.jar` on the auxClasspath belongs to a newer JDK.
+
+If no auxClasspath is configured at all, PMD still uses the classes of the running JVM.
+
+This requires a JDK 11 or later that still supports the older version via `javac --release`. No extra configuration
+is needed.
+
+The warning "Adding current platform ... to auxClasspath, which could be the wrong java version" is gone. Instead, PMD
+only logs a warning if the Java platform on the auxClasspath really doesn't support the requested Java version.
+This warning is now also logged, if the `jrt-fs.jar` on the auxClasspath belongs to an older JDK than the requested
+Java version. Note that without an explicitly set version, e.g. via `--use-version`, the latest Java version
+supported by PMD is requested. See [Providing the auxiliary classpath](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_languages_java.html#providing-the-auxiliary-classpath).
 
 ### 🌟️ New and Changed Rules
 #### New Rules
@@ -198,6 +219,10 @@ Without this option, CPD still reports absolute paths.
     * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/cpd/CPDReportRenderer.html#getOutputCharset()"><code>CPDReportRenderer#getOutputCharset</code></a>: CPD renderers can now define the charset in
       which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
       the platform default charset.
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(int,java.lang.String)"><code>AuxClasspathLoader#create(int, String)</code></a>: Creates an AuxClasspathLoader for
+      a specific Java version. If the Java platform on the classpath is newer, the classes of the requested version are
+      loaded, if possible. Use <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/util/AuxClasspathLoader.html#verifyJavaVersion()"><code>AuxClasspathLoader#verifyJavaVersion</code></a> to
+      check whether the requested version is supported.
 * kotlin
     * The new <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/kotlin/ast/KtMultiVariableDeclarationAttributes.html#"><code>KtMultiVariableDeclarationAttributes</code></a> gives
       `MultiVariableDeclaration` nodes, the pattern `(a, b)` of `val (a, b) = ...`, `for ((a, b) in ...)`
@@ -215,6 +240,8 @@ Without this option, CPD still reports absolute paths.
 
 #### Deprecations
 * core
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(java.lang.String)"><code>AuxClasspathLoader#create(String)</code></a> has been deprecated.
+      Use <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(int,java.lang.String)"><code>AuxClasspathLoader#create(int, String)</code></a> instead.
     * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/HTMLRenderer.html#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report)"><code>HTMLRenderer#renderBody</code></a> has been deprecated.
       It was only used to allow SummaryHTMLRenderer access to HTMLRenderers internals. This has now been refactored.
     * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#flush()"><code>Renderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/renderers/Renderer.html#close()"><code>close</code></a>.
@@ -249,6 +276,13 @@ Without this option, CPD still reports absolute paths.
       `getResourceAsStream("category/java/categories.properties")`) instead of using
       <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/rule/RuleSetLoader.html#"><code>RuleSetLoader</code></a>, or if you reference the files by their source location on GitHub
       (`.../src/main/resources/category/...`).
+    * <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/PmdAnalysis.html#create(net.sourceforge.pmd.PMDConfiguration)"><code>PmdAnalysis#create</code></a> now always sets the language version in the
+      language properties to the version that is used to parse the files. Before, these versions could be different,
+      which means for Java, that the types were resolved for the wrong Java version.
+
+      If you set the version only via
+      <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/lang/LanguagePropertyBundle.html#setLanguageVersion(java.lang.String)"><code>LanguagePropertyBundle#setLanguageVersion</code></a>, it is now overridden. Use
+      <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0-SNAPSHOT/net/sourceforge/pmd/AbstractConfiguration.html#setDefaultLanguageVersion(net.sourceforge.pmd.lang.LanguageVersion)"><code>AbstractConfiguration#setDefaultLanguageVersion</code></a> instead.
 * kotlin
     * pmd-kotlin no longer depends on `kotlin-compiler-embeddable`. The Kotlin compiler is now embedded in
       kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
