@@ -27,6 +27,17 @@ with opt-in support for XPath 2.0.
 See [the Saxonica documentation](https://www.saxonica.com/html/documentation/expressions/xpath31new.html)
 for an introduction to new features in XPath 3.1.
 
+The prefix `map` is declared for the XPath 3.1 map functions, like `map:merge`, `map:entry` and `map:contains`.
+A map can be built once and then be used for lookups in constant time, instead of comparing with a whole sequence:
+
+```xpath
+let $names := map:merge(('a', 'b') ! map:entry(., true()))
+return //MethodCall[$names(@MethodName)]
+```
+
+The other standard prefixes, such as `array` and `math`, are not declared. If needed, use the expanded name
+instead, for example `Q{http://www.w3.org/2005/xpath-functions/array}size([1, 2])`.
+
 The property `version` of {% jdoc core::lang.rule.xpath.XPathRule %} is deprecated and
 has been removed with PMD 7.
 

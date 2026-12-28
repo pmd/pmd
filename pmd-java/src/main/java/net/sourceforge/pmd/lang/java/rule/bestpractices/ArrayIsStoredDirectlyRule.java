@@ -4,20 +4,23 @@
 
 package net.sourceforge.pmd.lang.java.rule.bestpractices;
 
-import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
-import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
-import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTExecutableDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTFormalParameter;
-import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ModifierOwner.Visibility;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
+import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
+import net.sourceforge.pmd.util.DataMap;
 
 /**
  * If a method or constructor receives an array as an argument, the array should
@@ -26,6 +29,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
  */
 public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
 
+    private static final DataMap.SimpleDataKey<ArrayEscapeAnalysis> ANALYSIS = DataMap.simpleDataKey("java.array.stores");
     private static final PropertyDescriptor<Boolean> ALLOW_PRIVATE =
         PropertyFactory.booleanProperty("allowPrivate")
                        .defaultValue(true)
@@ -33,52 +37,42 @@ public class ArrayIsStoredDirectlyRule extends AbstractJavaRulechainRule {
                        .build();
 
     public ArrayIsStoredDirectlyRule() {
-        super(ASTMethodDeclaration.class, ASTConstructorDeclaration.class);
+        super(ASTAssignmentExpression.class);
         definePropertyDescriptor(ALLOW_PRIVATE);
     }
 
     @Override
-    public Object visit(ASTConstructorDeclaration node, Object data) {
+    public Object visit(ASTAssignmentExpression assignment, Object data) {
         RuleContext ctx = (RuleContext) data;
 
-        checkAssignments(ctx, node);
-        return null;
-    }
-
-    @Override
-    public Object visit(ASTMethodDeclaration node, Object data) {
-        RuleContext ctx = (RuleContext) data;
-
-        checkAssignments(ctx, node);
-        return null;
-    }
-
-    private void checkAssignments(RuleContext context, ASTExecutableDeclaration method) {
-        if (method.getVisibility() == Visibility.V_PRIVATE && getProperty(ALLOW_PRIVATE)
-            || method.getBody() == null) {
-            return;
+        if (assignment.isCompound() || !JavaAstUtils.isRefToFieldOfThisInstance(assignment.getLeftOperand())) {
+            return null;
         }
 
-        nextFormal:
-        for (ASTFormalParameter formal : method.getFormalParameters()) {
-            if (formal.getTypeMirror().isArray()) {
-                for (ASTNamedReferenceExpr usage : formal.getVarId().getLocalUsages()) {
-                    // We assume usages order corresponds to control-flow order
-                    // This may not hold, but it's as precise as the rule was before 7.0
-                    if (usage.getAccessType() == AccessType.WRITE) {
-                        continue nextFormal; // variable is overwritten
-                    }
+        // Include all enclosing methods, since local and anonymous classes can capture their parameters.
+        NodeStream<ASTExecutableDeclaration> scopes = assignment.ancestors(ASTExecutableDeclaration.class);
+        List<ASTFormalParameter> parameters = scopes
+            .filter(method -> method.getVisibility() != Visibility.V_PRIVATE || !getProperty(ALLOW_PRIVATE))
+            .flatMap(method -> method.getFormalParameters().toStream())
+            .filter(param -> param.getTypeMirror().isArray())
+            .toList();
+        if (parameters.isEmpty()) {
+            return null;
+        }
 
-                    // the RHS of an assignment
-                    if (usage.getParent() instanceof ASTAssignmentExpression && usage.getIndexInParent() == 1) {
-                        ASTAssignableExpr assigned = ((ASTAssignmentExpression) usage.getParent()).getLeftOperand();
-                        if (JavaAstUtils.isRefToFieldOfThisInstance(assigned)) {
-                            context.addViolation(usage.getParent(), usage.getName());
-                        }
-                    }
-                }
+        ASTExecutableDeclaration owner = scopes.firstOrThrow();
+        ArrayEscapeAnalysis analysis = owner.getUserMap().computeIfAbsent(ANALYSIS,
+            () -> new ArrayEscapeAnalysis(owner, ArrayEscapeAnalysis.Target.PARAMETER));
+        Set<JVariableSymbol> sources = analysis.sources(assignment.getRightOperand())
+                                               .map(ASTNamedReferenceExpr::getReferencedSym)
+                                               .collect(Collectors.toSet());
+        // Report once, preferring the innermost scope and then declaration order.
+        for (ASTFormalParameter parameter : parameters) {
+            if (sources.contains(parameter.getVarId().getSymbol())) {
+                ctx.addViolation(assignment, parameter.getVarId().getName());
+                break;
             }
         }
+        return null;
     }
-
 }
