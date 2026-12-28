@@ -42,11 +42,11 @@
                 <!-- toggle sidebar button -->
                 <li class="nav-item"><a id="tg-sb-link" class="nav-link" href="#"><i id="tg-sb-icon" class="fas fa-toggle-on"></i> Nav</a></li>
                 <!-- entries without drop-downs appear here -->
-                <li class="nav-item"><a class="nav-link" href="https://github.com/pmd/pmd/releases/tag/pmd_releases%2F7.31.0-SNAPSHOT" target="_blank">Download</a></li>
+                <li class="nav-item"><a class="nav-link" href="https://github.com/pmd/pmd/releases/tag/pmd_releases%2F7.32.0-SNAPSHOT" target="_blank">Download</a></li>
                 <li class="nav-item"><a class="nav-link" href="https://github.com/pmd/pmd" target="_blank">GitHub</a></li>
                 <!-- entries with drop-downs appear here -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarPmdVersionsDropdownMenuLink" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">7.31.0-SNAPSHOT<b class="caret"></b></a>
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarPmdVersionsDropdownMenuLink" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">7.32.0-SNAPSHOT<b class="caret"></b></a>
                     <div class="dropdown-menu" aria-labelledby="navbarPmdVersionsDropdownMenuLink" id="pmdVersions">
                     </div>
                 </li>
@@ -79,8 +79,8 @@
 
 
 <ul id="mysidebar" class="nav">
-    <li class="sidebarTitle">PMD 7.31.0-SNAPSHOT</li>
-    <div class="sidebarTitleDate">Release date: 28-December-2026</div>
+    <li class="sidebarTitle">PMD 7.32.0-SNAPSHOT</li>
+    <div class="sidebarTitleDate">Release date: 29-January-2027</div>
     
     
     
@@ -2056,13 +2056,550 @@
 
   <p>Previous versions of PMD can be downloaded here: <a href="https://github.com/pmd/pmd/releases">Releases - pmd/pmd (GitHub)</a></p>
 
+<h2 id="28-december-2026---7310">28-December-2026 - 7.31.0</h2>
+
+<p>The PMD team is pleased to announce PMD 7.31.0.</p>
+
+<p>This is a minor release.</p>
+
+<h3 id="table-of-contents">Table Of Contents</h3>
+
+<ul>
+  <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
+    <ul>
+      <li><a href="#security-fixes">Security fixes</a></li>
+      <li><a href="#rule-tests-fail-when-a-rule-cannot-be-initialized">Rule tests fail when a rule cannot be initialized</a></li>
+      <li><a href="#new-cpd-report-format-sarif">✨ New CPD report format SARIF</a></li>
+      <li><a href="#cpd-respects---relativize-paths-with">CPD respects <code class="language-plaintext highlighter-rouge">--relativize-paths-with</code></a></li>
+      <li><a href="#analyzing-older-java-versions-with-a-newer-jdk">Analyzing older Java versions with a newer JDK</a></li>
+    </ul>
+  </li>
+  <li><a href="#new-and-changed-rules">🌟️ New and Changed Rules</a>
+    <ul>
+      <li><a href="#new-rules">New Rules</a></li>
+      <li><a href="#changed-rules">Changed Rules</a></li>
+    </ul>
+  </li>
+  <li><a href="#fixed-issues">🐛️ Fixed Issues</a></li>
+  <li><a href="#api-changes">🚨️ API Changes</a>
+    <ul>
+      <li><a href="#experimental-api">Experimental API</a></li>
+      <li><a href="#deprecations">Deprecations</a></li>
+      <li><a href="#other-api-changes">Other API changes</a></li>
+    </ul>
+  </li>
+  <li><a href="#merged-pull-requests">✨️ Merged pull requests</a></li>
+  <li><a href="#dependency-updates">📦️ Dependency updates</a></li>
+  <li><a href="#stats">📈️ Stats</a></li>
+</ul>
+
+<h3 id="️-new-and-noteworthy">🚀️ New and noteworthy</h3>
+<h4 id="security-fixes">Security fixes</h4>
+<p>All known security vulnerabilities are described in full detail on the page
+<a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_about_security.html">PMD Security</a>. This release, the following
+security vulnerabilities were fixed:</p>
+<ul>
+  <li><a href="https://github.com/pmd/pmd/security/advisories/GHSA-g9qq-q6c7-6pfr">GHSA-g9qq-q6c7-6pfr</a>:
+XSS via unescaped file name in CPD’s Markdown format.<br />
+The CPD <code class="language-plaintext highlighter-rouge">markdown</code> report format wrote the names of files with duplications into the report without
+escaping. A source file with a crafted name could inject raw HTML, Markdown links or images, or new
+block-level content into the report. If the report is rendered by a Markdown pipeline that passes raw
+HTML or <code class="language-plaintext highlighter-rouge">javascript:</code> links through, this allows stored XSS for anyone viewing it. This affects setups
+where CPD analyzes untrusted source code (e.g. a pull request from an external contributor) and the
+Markdown report is rendered and published. File names are now escaped for Markdown, so they always
+render as literal text.<br />
+Affected versions: <code class="language-plaintext highlighter-rouge">net.sourceforge.pmd:pmd-core</code> &gt;= 7.17.0, &lt;= 7.30.0. If you use the CPD markdown
+report format, it is recommended to upgrade PMD.<br />
+Reported by <a href="https://github.com/adityasunny06help-coder">Aditay Kumar</a> (@adityasunny06help-coder).</li>
+</ul>
+
+<h4 id="rule-tests-fail-when-a-rule-cannot-be-initialized">Rule tests fail when a rule cannot be initialized</h4>
+
+<p><code class="language-plaintext highlighter-rouge">RuleTst</code> in pmd-test now fails a test when the rule under test cannot be initialized, for example
+because of an invalid XPath expression. Before, this was only logged and the rule was not run, so a test
+that expects no violations passed. If tests of your own rules now fail, see the logged error and fix the rule.</p>
+
+<h4 id="-new-cpd-report-format-sarif">✨ New CPD report format SARIF</h4>
+
+<p>CPD can now render its report in the <a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html">Static Analysis Results Interchange Format (SARIF)</a>
+with <code class="language-plaintext highlighter-rouge">--format sarif</code>. This allows to upload the found duplications e.g. to GitHub code scanning, the same way
+as it is already possible for PMD’s report. Each duplication is reported as one result; all occurrences
+of the duplicated code are included as locations. See <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_userdocs_cpd_report_formats.html#sarif">Report formats for CPD</a>.</p>
+
+<h4 id="cpd-respects---relativize-paths-with">CPD respects <code class="language-plaintext highlighter-rouge">--relativize-paths-with</code></h4>
+
+<p>CPD accepted the option <code class="language-plaintext highlighter-rouge">--relativize-paths-with</code> (<code class="language-plaintext highlighter-rouge">-z</code>), but ignored it and always reported absolute paths.
+Now the paths are rendered relative to the given directories in all report formats, as it is already the case for PMD.
+Without this option, CPD still reports absolute paths.</p>
+
+<h4 id="analyzing-older-java-versions-with-a-newer-jdk">Analyzing older Java versions with a newer JDK</h4>
+
+<p>If the auxClasspath doesn’t contain the Java platform (<code class="language-plaintext highlighter-rouge">jrt-fs.jar</code> or <code class="language-plaintext highlighter-rouge">rt.jar</code>), PMD falls back to the classes of the
+running JVM. If that JVM is newer than the Java version of the analyzed code, PMD now resolves the platform classes
+for the correct version. For example, when running PMD with Java 25 and analyzing code for Java 8, <code class="language-plaintext highlighter-rouge">String#isBlank()</code>
+or <code class="language-plaintext highlighter-rouge">java.lang.Record</code> are not known anymore. Before, the classes of the newer JVM were used in this case, which
+could lead to false positives or negatives. The results of some rules might therefore change. The same
+applies if the <code class="language-plaintext highlighter-rouge">jrt-fs.jar</code> on the auxClasspath belongs to a newer JDK.</p>
+
+<p>If no auxClasspath is configured at all, PMD still uses the classes of the running JVM.</p>
+
+<p>This requires a JDK 11 or later that still supports the older version via <code class="language-plaintext highlighter-rouge">javac --release</code>. No extra configuration
+is needed.</p>
+
+<p>The warning “Adding current platform … to auxClasspath, which could be the wrong java version” is gone. Instead, PMD
+only logs a warning if the Java platform on the auxClasspath really doesn’t support the requested Java version.
+This warning is now also logged, if the <code class="language-plaintext highlighter-rouge">jrt-fs.jar</code> on the auxClasspath belongs to an older JDK than the requested
+Java version. Note that without an explicitly set version, e.g. via <code class="language-plaintext highlighter-rouge">--use-version</code>, the latest Java version
+supported by PMD is requested. See <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_languages_java.html#providing-the-auxiliary-classpath">Providing the auxiliary classpath</a>.</p>
+
+<h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules">New Rules</h4>
+<ul>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_bestpractices.html#assertwithoutmessage"><code class="language-plaintext highlighter-rouge">AssertWithoutMessage</code></a>
+reports assert statements that do not provide a detail message.</li>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_documentation.html#markdownjavadocbeforejava23"><code class="language-plaintext highlighter-rouge">MarkdownJavadocBeforeJava23</code></a>
+reports comments starting with <code class="language-plaintext highlighter-rouge">///</code>, so they can be reviewed before
+switching to Java 23. The rule stays off for Java 23 and later.</li>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_bestpractices.html#toomanylifecyclemethods"><code class="language-plaintext highlighter-rouge">TooManyLifecycleMethods</code></a>
+reports classes that use the same test framework lifecycle annotation (such as <code class="language-plaintext highlighter-rouge">@BeforeAll</code> or <code class="language-plaintext highlighter-rouge">@BeforeEach</code>)
+on multiple methods. That might make the test setup hard to understand.</li>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_bestpractices.html#replacesystempropertycalls"><code class="language-plaintext highlighter-rouge">ReplaceSystemPropertyCalls</code></a>
+reports calls to <code class="language-plaintext highlighter-rouge">System.getProperty()</code> that can be replaced by using another method,
+such as <code class="language-plaintext highlighter-rouge">System.lineSeparator()</code> instead of <code class="language-plaintext highlighter-rouge">System.getProperty("line.separator")</code>.
+Using dedicated methods like that is less prone to typos and improves performance.</li>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_bestpractices.html#useinstanceofpattern"><code class="language-plaintext highlighter-rouge">UseInstanceofPattern</code></a>
+reports casts that can be replaced by a pattern variable from a JEP 394
+instanceof check.</li>
+  <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_codestyle.html#unnecessarystringconcatenation"><code class="language-plaintext highlighter-rouge">UnnecessaryStringConcatenation</code></a>
+reports empty string literals that can be removed from a concatenation without
+changing its value, e.g. <code class="language-plaintext highlighter-rouge">"" + s + " suffix"</code> instead of <code class="language-plaintext highlighter-rouge">s + " suffix"</code>.
+It also reports <code class="language-plaintext highlighter-rouge">s += ""</code> if <code class="language-plaintext highlighter-rouge">s</code> is a local variable known to hold a non-null string.
+Empty strings needed to convert a value to a string, e.g. <code class="language-plaintext highlighter-rouge">"" + 1</code>, are not reported.</li>
+</ul>
+
+<h4 id="changed-rules">Changed Rules</h4>
+<ul>
+  <li>The Apex rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_apex_security.html#apexsoqlinjection"><code class="language-plaintext highlighter-rouge">ApexSOQLInjection</code></a> now reports violations on the
+whole <code class="language-plaintext highlighter-rouge">Database.query</code> / <code class="language-plaintext highlighter-rouge">Database.countQuery</code> call instead of on the unsafe variable.
+The rule message now names the unsafe variable, e.g.
+“Avoid untrusted/unescaped variables in DML query: userToContactLookupField”.
+Because both the location and the message change, existing <code class="language-plaintext highlighter-rouge">// NOPMD</code> comments may need
+to move to the first line of the call. Baselines or tools that match violations by message
+or line will show these as new violations.</li>
+  <li>The Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_errorprone.html#avoidbranchingstatementaslastinloop"><code class="language-plaintext highlighter-rouge">AvoidBranchingStatementAsLastInLoop</code></a> now also reports
+<code class="language-plaintext highlighter-rouge">throw</code> statements in loops. The rule now provides a new property <code class="language-plaintext highlighter-rouge">checkThrowLoopTypes</code> that determines
+in which loops should the <code class="language-plaintext highlighter-rouge">throw</code> statements be reported.</li>
+  <li>The property <code class="language-plaintext highlighter-rouge">ignoredAnnotations</code> of the rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_codestyle.html#unnecessaryconstructor"><code class="language-plaintext highlighter-rouge">UnnecessaryConstructor</code></a> is now
+deprecated and no longer has any effect. The rule now ignores constructors annotated with any annotation
+other than @<!-- -->SuppressWarnings.</li>
+  <li>The Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_errorprone.html#closeresource"><code class="language-plaintext highlighter-rouge">CloseResource</code></a> has a new optional property,
+<code class="language-plaintext highlighter-rouge">requiredResourceMethodPatterns</code>, to require closing resources returned by selected methods
+even when their types or factory methods are otherwise allowed. This can distinguish
+resource-backed streams from ordinary streams without removing the general stream exemption.
+By default, the property contains the methods from <code class="language-plaintext highlighter-rouge">java.nio.file.Files</code> that return streams
+that must be closed.</li>
+  <li>The Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_documentation.html#commentrequired"><code class="language-plaintext highlighter-rouge">CommentRequired</code></a> is now easier to configure, and its defaults have changed:
+    <ul>
+      <li>By default, only public and protected elements are reported. The new property <code class="language-plaintext highlighter-rouge">minimumVisibility</code>
+changes this threshold.</li>
+      <li>The rule now uses the effective visibility of elements: a public method in a private class is treated as private.</li>
+      <li>Records and annotation types are now checked as well. The new property <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code> covers all types:
+classes, interfaces, enums, records and annotation types.</li>
+      <li>The new property <code class="language-plaintext highlighter-rouge">methodCommentRequirement</code> covers methods and constructors of any visibility.</li>
+      <li>The new property value <code class="language-plaintext highlighter-rouge">whenVisible</code> requires comments only for elements with at least the <code class="language-plaintext highlighter-rouge">minimumVisibility</code>.
+The value <code class="language-plaintext highlighter-rouge">required</code> applies at any visibility.</li>
+      <li>The properties <code class="language-plaintext highlighter-rouge">classCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">enumCommentRequirement</code>, <code class="language-plaintext highlighter-rouge">publicMethodCommentRequirement</code>,
+<code class="language-plaintext highlighter-rouge">protectedMethodCommentRequirement</code> and <code class="language-plaintext highlighter-rouge">packageMethodCommentRequirement</code> are deprecated. They still work for
+the elements they name, but the new defaults and the use of effective visibility also apply to existing
+configurations. They can’t be combined with <code class="language-plaintext highlighter-rouge">minimumVisibility</code> or their replacement property, or be set
+to <code class="language-plaintext highlighter-rouge">whenVisible</code>.</li>
+      <li>To still require comments for types and fields of any visibility, set <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code> and
+<code class="language-plaintext highlighter-rouge">fieldCommentRequirement</code> to <code class="language-plaintext highlighter-rouge">required</code>. If you still use <code class="language-plaintext highlighter-rouge">classCommentRequirement</code> or
+<code class="language-plaintext highlighter-rouge">enumCommentRequirement</code>, set both of these to <code class="language-plaintext highlighter-rouge">required</code> instead of <code class="language-plaintext highlighter-rouge">typeCommentRequirement</code>.</li>
+    </ul>
+  </li>
+  <li>The Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.31.0/pmd_rules_java_errorprone.html#replacejavautildate"><code class="language-plaintext highlighter-rouge">ReplaceJavaUtilDate</code></a> has a new property <code class="language-plaintext highlighter-rouge">reportSqlTypes</code>.
+By default, the rule still reports <code class="language-plaintext highlighter-rouge">java.sql.Date</code>, <code class="language-plaintext highlighter-rouge">java.sql.Time</code>, <code class="language-plaintext highlighter-rouge">java.sql.Timestamp</code> and their
+subtypes. Set the property to <code class="language-plaintext highlighter-rouge">false</code> to allow these types, e.g. in JDBC code.</li>
+</ul>
+
+<h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
+<ul>
+  <li>core
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4632">#4632</a>: [core] CPD SARIF support</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6236">#6236</a>: [core] Log “No files to analyze.” message on INFO instead of warning</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6869">#6869</a>: [core] AssertionError in DeterministicOutputListenerWrapper.close() under high file/violation count with multithreading</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7306">#7306</a>: [core] IntelliJ and DeterministicOutputListenerWrapperTest</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7482">#7482</a>: [core] XPath: declare the standard prefix map</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7484">#7484</a>: [core] Report Format XSLT with pmd-nicerhtml.xsl uses deprecated <code class="language-plaintext highlighter-rouge">name</code> attribute for links</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7570">#7570</a>: [core] CPD ignores –relativize-paths-with</li>
+    </ul>
+  </li>
+  <li>cli
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7468">#7468</a>: [cli] Random “An unknown exception occurred” errors when the progress bar writes to a non-interactive output (StringIndexOutOfBoundsException in ProgressBarUtil)</li>
+    </ul>
+  </li>
+  <li>doc
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7470">#7470</a>: [doc] Use html-proofer for the website</li>
+    </ul>
+  </li>
+  <li>apex-bestpractices
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7332">#7332</a>: [apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace</li>
+    </ul>
+  </li>
+  <li>apex-design
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/6261">#6261</a>: [apex] AvoidBooleanMethodParameters: False positive on getter and setter</li>
+    </ul>
+  </li>
+  <li>apex-security
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4019">#4019</a>: [apex] ApexCRUDViolation: False negative inside of DML inside property getter/setter</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5463">#5463</a>: [apex] ApexCRUDViolation: False negative for SOQL inside property getter/setter</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5511">#5511</a>: [apex] ApexSharingViolations violation for classes without modifiers includes all lines as location of the violation</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5633">#5633</a>: [apex] ApexCRUDViolation: False positive due to SObject name case sensitive check</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5734">#5734</a>: [apex] ApexSOQLInjection: Violation range should cover the whole method call</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6624">#6624</a>: [apex] ApexCRUDViolation: False negative for DML on list-indexed element</li>
+    </ul>
+  </li>
+  <li>go
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/6235">#6235</a>: [go] Go tokenizer doesn’t recognize tilde syntax for specifying underlying types</li>
+    </ul>
+  </li>
+  <li>java
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4436">#4436</a>: [java] [7.0-rc1] Processing errors: Disambiguation pass should resolve everything except qualified ctor calls</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5794">#5794</a>: [java] Error parsing Java class with 7.14.0 (Disambiguation pass…)</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7147">#7147</a>: [java] Protected access check ignores enclosing classes, the qualifier type and the constructor form</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7152">#7152</a>: [java] Type-name-qualified invocation filters out instance methods before overload resolution</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7266">#7266</a>: [java] Class file streams opened by <code class="language-plaintext highlighter-rouge">AsmSymbolResolver</code> are never closed, and <code class="language-plaintext highlighter-rouge">ResolutionFailure.UNKNOWN</code> keeps the whole type system reachable</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7392">#7392</a>: [java] PMD 7.29.0 fails to resolve a switch pattern variable passed to an anonymous class constructor</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7394">#7394</a>: [java] ParseException for a record declared in an annotation interface</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7475">#7475</a>: [java] Processing error “Disambiguation pass should resolve everything except qualified ctor calls” for a class with a static on-demand import of itself and an implements clause</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7565">#7565</a>: [java] Error for record with Lombok Builder and annotated component</li>
+    </ul>
+  </li>
+  <li>java-bestpractices
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2132">#2132</a>: [java] New rule for simplifiable system property access: ReplaceSystemPropertyCalls</li>
+      <li><a href="https://github.com/pmd/pmd/issues/2616">#2616</a>: [java] New rule: TooManyLifecycleMethods in unit tests</li>
+      <li><a href="https://github.com/pmd/pmd/issues/2949">#2949</a>: [java] New rule: AssertWithoutMessage</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4781">#4781</a>: [java] JUnitTestsShouldIncludeAssert: False positive with BDDMockito’s then()</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5665">#5665</a>: [java] Example of GuardLogStatement is not applicable to Slf4j</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5761">#5761</a>: [java] New rule: UseInstanceofPattern</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7269">#7269</a>: [java] UnusedAssignment: False negative when a lambda parameter is overwritten before it is read</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7308">#7308</a>: [java] MethodReturnsInternalArray: document that private methods are not checked</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7310">#7310</a>: [java] UnusedAssignment: False positive for i++ in a do-while condition</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7338">#7338</a>: [java] UnusedAssignment: False positive on conditionally overwritten field when method exits via return</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7341">#7341</a>: [java] ArrayIsStoredDirectly: False negative when arrays stored through a generic accessor</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7425">#7425</a>: [java] UnusedAssignment: False negative when a variable is reassigned in every branch of a total switch</li>
+    </ul>
+  </li>
+  <li>java-codestyle
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/3791">#3791</a>: [java] UnnecessaryConstructor: False positive with annotated ctor</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7331">#7331</a>: [java] New Rule: Unnecessary string concatenation</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7595">#7595</a>: [java] LambdaCanBeMethodReference: False positive when the receiver contains a method call</li>
+    </ul>
+  </li>
+  <li>java-design
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4022">#4022</a>: [java] ImmutableField: False negative when only assigned in non-static initializer</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4547">#4547</a>: [java] ImmutableField: False negative on static field</li>
+      <li><a href="https://github.com/pmd/pmd/issues/5610">#5610</a>: [java] FinalFieldCouldBeStatic: False positive on some fields annotated with Mockito Spy</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7328">#7328</a>: [java] CollapsibleIfStatements: False negative when a bare block separates the two if statements</li>
+    </ul>
+  </li>
+  <li>java-documentation
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/4515">#4515</a>: [java] CommentRequired: False negative for annotations and records</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4570">#4570</a>: [java] CommentRequired: Private classes and members should not be flagged by default</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7057">#7057</a>: [java] New rule: MarkdownJavadocBeforeJava23</li>
+    </ul>
+  </li>
+  <li>java-errorprone
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2261">#2261</a>: [java] AvoidBranchingStatements: False negative for throw in loops</li>
+      <li><a href="https://github.com/pmd/pmd/issues/4469">#4469</a>: [java] DoNotTerminateVM: False negative when system exit in lambda</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6562">#6562</a>: [java] CloseResource: Disallow allowedResourceTypes classes returned by certain methods</li>
+      <li><a href="https://github.com/pmd/pmd/issues/6629">#6629</a>: [java] ImplicitSwitchFallThrough: Improve documentation of fallthrough comment behavior</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7270">#7270</a>: [java] CloseResource: False negative when a resource declared inside a lambda body</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7278">#7278</a>: [java] FinalizeOnlyCallsSuperFinalize: False negative when super.finalize() is inside a bare block</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7309">#7309</a>: [java] TestClassWithoutTestCases: document that abstract classes and interfaces are not checked</li>
+      <li><a href="https://github.com/pmd/pmd/pull/7554">#7554</a>: [java] ReplaceJavaUtilDate: Make JDBC date type reports configurable</li>
+    </ul>
+  </li>
+  <li>java-performance
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/3775">#3775</a>: [java] ConsecutiveAppendsShouldReuse: False negative when .append is wrapped by brace</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7271">#7271</a>: [java] UseStringBufferForStringAppends: False negative when append inside a forEach lambda</li>
+      <li><a href="https://github.com/pmd/pmd/issues/7276">#7276</a>: [java] UseArraysAsList: False negative when List.add call is inside a bare block or without a block</li>
+    </ul>
+  </li>
+  <li>java-security
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7329">#7329</a>: [java] InsecureCryptoIv / HardCodedCryptoKey: False negative with qualified field access (e.g. this.field)</li>
+    </ul>
+  </li>
+  <li>kotlin
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/pull/7345">#7345</a>: [kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration</li>
+      <li><a href="https://github.com/pmd/pmd/pull/7538">#7538</a>: [kotlin] Update kotlin-type-mapper to 0.9.0</li>
+    </ul>
+  </li>
+  <li>test
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/7483">#7483</a>: [test] RuleTst does not fail when a rule cannot be initialized</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="️-api-changes">🚨️ API Changes</h3>
+<h4 id="experimental-api">Experimental API</h4>
+<ul>
+  <li>core
+    <ul>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/cpd/CPDReportRenderer.html#getOutputCharset()"><code>CPDReportRenderer#getOutputCharset</code></a>: CPD renderers can now define the charset in
+which the report is written. The new SARIF renderer uses it to always write UTF-8. The default is still
+the platform default charset.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(int,java.lang.String)"><code>AuxClasspathLoader#create(int, String)</code></a>: Creates an AuxClasspathLoader for
+a specific Java version. If the Java platform on the classpath is newer, the classes of the requested version are
+loaded, if possible. Use <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/util/AuxClasspathLoader.html#verifyJavaVersion()"><code>AuxClasspathLoader#verifyJavaVersion</code></a> to
+check whether the requested version is supported.</li>
+    </ul>
+  </li>
+  <li>kotlin
+    <ul>
+      <li>The new <a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.31.0/net/sourceforge/pmd/lang/kotlin/ast/KtMultiVariableDeclarationAttributes.html#"><code>KtMultiVariableDeclarationAttributes</code></a> gives
+<code class="language-plaintext highlighter-rouge">MultiVariableDeclaration</code> nodes, the pattern <code class="language-plaintext highlighter-rouge">(a, b)</code> of <code class="language-plaintext highlighter-rouge">val (a, b) = ...</code>, <code class="language-plaintext highlighter-rouge">for ((a, b) in ...)</code>
+and <code class="language-plaintext highlighter-rouge">{ (a, b) -&gt; ... }</code>, a <code class="language-plaintext highlighter-rouge">@TypeName</code> attribute: the type of the destructured value as a whole,
+e.g. <code class="language-plaintext highlighter-rouge">kotlin.Pair&lt;kotlin.Int, kotlin.String&gt;</code>. The types of the components stay on their
+<code class="language-plaintext highlighter-rouge">VariableDeclaration</code> nodes. The XPath functions <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIs</code>, <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIsExactly</code>
+and <code class="language-plaintext highlighter-rouge">pmd-kotlin:isNullable</code> support <code class="language-plaintext highlighter-rouge">MultiVariableDeclaration</code> nodes as well.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-kotlin/7.30.0/net/sourceforge/pmd/lang/kotlin/ast/KtForStatementAttributes.html#"><code>KtForStatementAttributes</code></a> has been removed, and <code class="language-plaintext highlighter-rouge">ForStatement</code>
+nodes no longer have a <code class="language-plaintext highlighter-rouge">@TypeName</code> attribute. <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIs</code>, <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIsExactly</code> and
+<code class="language-plaintext highlighter-rouge">pmd-kotlin:isNullable</code> no longer match a <code class="language-plaintext highlighter-rouge">ForStatement</code> by the type of its loop variable, nor a lambda
+by the type of its parameters. Query the variables instead: <code class="language-plaintext highlighter-rouge">//ForStatement/VariableDeclaration</code> for a
+loop variable, <code class="language-plaintext highlighter-rouge">//ForStatement/MultiVariableDeclaration</code> for a destructured element, e.g.
+<code class="language-plaintext highlighter-rouge">//ForStatement/MultiVariableDeclaration[pmd-kotlin:typeIs('kotlin.Pair')]</code>, and
+<code class="language-plaintext highlighter-rouge">//LambdaParameter/VariableDeclaration</code> for a lambda parameter.</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="deprecations">Deprecations</h4>
+<ul>
+  <li>core
+    <ul>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(java.lang.String)"><code>AuxClasspathLoader#create(String)</code></a> has been deprecated.
+Use <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/util/AuxClasspathLoader.html#create(int,java.lang.String)"><code>AuxClasspathLoader#create(int, String)</code></a> instead.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/renderers/HTMLRenderer.html#renderBody(java.io.PrintWriter,net.sourceforge.pmd.reporting.Report)"><code>HTMLRenderer#renderBody</code></a> has been deprecated.
+It was only used to allow SummaryHTMLRenderer access to HTMLRenderers internals. This has now been refactored.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/renderers/Renderer.html#flush()"><code>Renderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/renderers/Renderer.html#close()"><code>close</code></a>.
+The old name has been deprecated and will remain available until PMD 8.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/renderers/AbstractRenderer.html#flush()"><code>AbstractRenderer#flush</code></a> has been renamed to <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/renderers/AbstractRenderer.html#close()"><code>close</code></a>.
+The old name has been deprecated and will remain available until PMD 8.</li>
+    </ul>
+  </li>
+  <li>java
+    <ul>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/types/TypeOps.html#getMethodsOf(net.sourceforge.pmd.lang.java.types.JTypeMirror,java.lang.String,boolean,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#getMethodsOf</code></a>
+has been deprecated. This method does not compute the candidate methods of a qualified method call correctly (JLS 15.12.2.1):
+with <code class="language-plaintext highlighter-rouge">staticOnly</code> it leaves out instance methods, and without it it returns accessible methods that are not members of the type.
+To find the method a call resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/ast/ASTMethodCall.html#getMethodType()"><code>ASTMethodCall#getMethodType</code></a>. There is no replacement.</li>
+      <li><a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/types/TypeOps.html#accessibleMethodFilter(java.lang.String,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#accessibleMethodFilter</code></a>,
+<a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/types/TypeOps.html#lazyFilterAccessible(java.util.List,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#lazyFilterAccessible</code></a> and
+<a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/types/TypeOps.html#filterAccessible(java.util.List,net.sourceforge.pmd.lang.java.symbols.JClassSymbol)"><code>TypeOps#filterAccessible</code></a>
+have been deprecated. They do not check protected access correctly (JLS 6.6.2). To find the method that a call
+or method reference resolves to, use <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/ast/InvocationNode.html#getMethodType()"><code>getMethodType</code></a> or
+<a href="https://docs.pmd-code.org/apidocs/pmd-java/7.31.0/net/sourceforge/pmd/lang/java/ast/ASTMethodReference.html#getReferencedMethod()"><code>getReferencedMethod</code></a>. There is no replacement.</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="other-api-changes">Other API changes</h4>
+<ul>
+  <li>core
+    <ul>
+      <li>
+        <p>The built-in rulesets and categories have moved inside the jar files from <code class="language-plaintext highlighter-rouge">category/&lt;lang&gt;/*.xml</code>
+and <code class="language-plaintext highlighter-rouge">rulesets/&lt;lang&gt;/*.xml</code> to <code class="language-plaintext highlighter-rouge">META-INF/pmd/category/&lt;lang&gt;/*.xml</code> and <code class="language-plaintext highlighter-rouge">META-INF/pmd/rulesets/&lt;lang&gt;/*.xml</code>.
+This prepares PMD for the Java Module System: resources under <code class="language-plaintext highlighter-rouge">META-INF</code> are not encapsulated
+by named modules, so the language modules won’t need to open their ruleset directories (e.g. <code class="language-plaintext highlighter-rouge">opens category.java;</code>)
+once they become named modules.</p>
+
+        <p>Ruleset references don’t change: <code class="language-plaintext highlighter-rouge">category/java/bestpractices.xml</code>, <code class="language-plaintext highlighter-rouge">rulesets/java/quickstart.xml</code>
+or <code class="language-plaintext highlighter-rouge">category/java/bestpractices.xml/UnusedPrivateField</code> still work, both on the command line and in
+custom rulesets. If a resource isn’t found under its given name, PMD also looks under <code class="language-plaintext highlighter-rouge">META-INF/pmd/</code>.</p>
+
+        <p>You need to adjust your setup only if your tool reads these files directly from the classpath (e.g.
+<code class="language-plaintext highlighter-rouge">getResourceAsStream("category/java/categories.properties")</code>) instead of using
+<a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/lang/rule/RuleSetLoader.html#"><code>RuleSetLoader</code></a>, or if you reference the files by their source location on GitHub
+(<code class="language-plaintext highlighter-rouge">.../src/main/resources/category/...</code>).</p>
+      </li>
+      <li>
+        <p><a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/PmdAnalysis.html#create(net.sourceforge.pmd.PMDConfiguration)"><code>PmdAnalysis#create</code></a> now always sets the language version in the
+language properties to the version that is used to parse the files. Before, these versions could be different,
+which means for Java, that the types were resolved for the wrong Java version.</p>
+
+        <p>If you set the version only via
+<a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/lang/LanguagePropertyBundle.html#setLanguageVersion(java.lang.String)"><code>LanguagePropertyBundle#setLanguageVersion</code></a>, it is now overridden. Use
+<a href="https://docs.pmd-code.org/apidocs/pmd-core/7.31.0/net/sourceforge/pmd/AbstractConfiguration.html#setDefaultLanguageVersion(net.sourceforge.pmd.lang.LanguageVersion)"><code>AbstractConfiguration#setDefaultLanguageVersion</code></a> instead.</p>
+      </li>
+    </ul>
+  </li>
+  <li>kotlin
+    <ul>
+      <li>pmd-kotlin no longer depends on <code class="language-plaintext highlighter-rouge">kotlin-compiler-embeddable</code>. The Kotlin compiler is now embedded in
+kotlin-type-mapper and loaded in a private class loader. This avoids class conflicts when PMD is
+integrated into tools that ship their own Kotlin compiler, such as IDE plugins, and makes the binary
+distribution about 18 MB smaller.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="️-merged-pull-requests">✨️ Merged pull requests</h3>
+<!-- content will be automatically generated, see /do-release.sh -->
+<ul>
+  <li><a href="https://github.com/pmd/pmd/pull/7083">#7083</a>: [go] Fix #6235: Go tokenizer doesn’t recognize tilde syntax for specifying underlying types  - <a href="https://github.com/ethanstoner">Ethan Stoner</a> (@ethanstoner)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7200">#7200</a>: [java] Fix #4515, #4570: CommentRequired - new properties <code class="language-plaintext highlighter-rouge">minimumVisibility</code> and <code class="language-plaintext highlighter-rouge">methodCommentRequirement</code> - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7226">#7226</a>: [apex] Fix #6261: Exclude property accessors from AvoidBooleanMethodParameters - <a href="https://github.com/behalnihal">Nihal Gupta</a> (@behalnihal)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7241">#7241</a>: [java] Lombok: support <code class="language-plaintext highlighter-rouge">@&lt;!-- --&gt;Builder</code> on types - <a href="https://github.com/Pankraz76">Vincent Potuček</a> (@Pankraz76)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7268">#7268</a>: [apex] Fix #5734: Report SOQL injection violations at query calls - <a href="https://github.com/Gabrieljr42">João Gabriel Alves Junior</a> (@Gabrieljr42)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7272">#7272</a>: [java] Fix #7269: Track initial lambda parameter assignments - <a href="https://github.com/Gabrieljr42">João Gabriel Alves Junior</a> (@Gabrieljr42)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7273">#7273</a>: [java] Fix #7270: CloseResource checks inside lambdas - <a href="https://github.com/Gabrieljr42">João Gabriel Alves Junior</a> (@Gabrieljr42)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7282">#7282</a>: [java] Fix #7266: Close class file streams and stop retaining the type system - <a href="https://github.com/t-gergely">t-gergely</a> (@t-gergely)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7284">#7284</a>: [java] Fix #7276: UseArraysAsList through bare blocks - <a href="https://github.com/wozhenbang2004">kayokoi Zhang</a> (@wozhenbang2004)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7285">#7285</a>: [java] Fix #7278: Handle bare blocks in finalizer rules - <a href="https://github.com/wozhenbang2004">kayokoi Zhang</a> (@wozhenbang2004)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7296">#7296</a>: [core] Fix #6869: Don’t hide analysis Error behind AssertionError - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7298">#7298</a>: [core] Rename Renderer.flush() to Renderer.close() - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7299">#7299</a>: [java] Fix #7152: Consider instance methods for type-name-qualified calls - <a href="https://github.com/saryn17">sary</a> (@saryn17)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7305">#7305</a>: [java] Remove InefficientStringBufferingRule.isInStringBufferOperationChain() - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7307">#7307</a>: [java] Fix #7271: UseStringBufferForStringAppends: report appends inside forEach lambdas - <a href="https://github.com/MohdAzmaan1">Mohd Azmaan</a> (@MohdAzmaan1)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7312">#7312</a>: [java] Fix #7310: UnusedAssignment false positive for increment in do-while condition - <a href="https://github.com/dodoshell">dodoshell</a> (@dodoshell)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7315">#7315</a>: [java] Fix #7147: Check protected access as in JLS 6.6.2 - <a href="https://github.com/saryn17">sary</a> (@saryn17)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7330">#7330</a>: [java] Fix #7329: Resolve this-qualified fields in InsecureCryptoIv and HardCodedCryptoKey - <a href="https://github.com/dodoshell">dodoshell</a> (@dodoshell)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7332">#7332</a>: [apex] QueueableWithoutFinalizer: False negative when Queueable/QueueableContext is qualified with System namespace - <a href="https://github.com/ahmedmonsef184">ahmedmonsef184</a> (@ahmedmonsef184)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7333">#7333</a>: [apex] Fix #6624: ApexCRUDViolation: report DML on a list element accessed by index - <a href="https://github.com/ahmedmonsef184">ahmedmonsef184</a> (@ahmedmonsef184)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7335">#7335</a>: [java] Fix #7308: Document private method behavior in MethodReturnsInternalArray - <a href="https://github.com/sahithib20">sahithib20</a> (@sahithib20)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7336">#7336</a>: [java] Fix #7328: CollapsibleIfStatements: report nested if behind bare blocks - <a href="https://github.com/adityaanikam">Aditya Nikam</a> (@adityaanikam)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7337">#7337</a>: [core] Untangle HTML renderers and fix two bugs on the way - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7343">#7343</a>: [java] Prefix comments about incomplete auxclasspath workarounds - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7345">#7345</a>: [kotlin] Add @<!-- -->TypeName to MultiVariableDeclaration - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7346">#7346</a>: [core] Fix #7306: Don’t close System.out in DeterministicOutputListenerWrapperTest - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7349">#7349</a>: [test] build: replace pmd-core test-jar with new module pmd-lang-dummy - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7353">#7353</a>: [java] Follow-Up on #7048: Add tests to AvoidDuplicateLiterals.xml, PrimitiveWrapperInstantiation.xml and SuspiciousOctalEscape.xml - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7354">#7354</a>: [java] Fix #7331: New rule UnnecessaryStringConcatenation - <a href="https://github.com/Ashfaq-Riyaldeen">Ashfaq Riyaldeen</a> (@Ashfaq-Riyaldeen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7365">#7365</a>: [java] Fix #7057: New rule: MarkdownJavadocBeforeJava23 - <a href="https://github.com/noor-ahmadi">Noor Ahmadi</a> (@noor-ahmadi)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7374">#7374</a>: [java] Fix #3775: Detect consecutive appends across single-statement blocks - <a href="https://github.com/wozhenbang2004">kayokoi Zhang</a> (@wozhenbang2004)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7377">#7377</a>: [java] Fix #7341: ArrayIsStoredDirectly follows local variables and generic calls and consistently excludes static fields - <a href="https://github.com/jantrw">jantrw</a> (@jantrw)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7378">#7378</a>: [java] Fix #7309: Update documentation, fix TestFrameworksUtil.isJUnit5NestedClass - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7379">#7379</a>: [java] Fix #7338: UnusedAssignment false positive on field store before return in or after finally - <a href="https://github.com/arimu1">dev_Hakaze</a> (@arimu1)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7391">#7391</a>: [apex] Fix #5633: ApexCRUDViolation: Ignore case of object names in CRUD checks - <a href="https://github.com/disha94-sf">Disha</a> (@disha94-sf)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7395">#7395</a>: [java] Fix #7394: Support record declarations in annotation interfaces - <a href="https://github.com/mmichaelis-cm">Mark Michaelis</a> (@mmichaelis-cm)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7397">#7397</a>: [java] Fix #7392: Resolve switch patterns before constructor inference - <a href="https://github.com/CEXpp">爱星</a> (@CEXpp)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7400">#7400</a>: [test] build: replace kotlin-test-junit with kotlin-test-junit5 - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7401">#7401</a>: [java] Fix #4436, #5794: “Disambiguation pass should resolve everything except qualified ctor calls” - <a href="https://github.com/oowekyala">Clément Fournier</a> (@oowekyala)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7402">#7402</a>: [apex] Fix #4019, #5463: ApexCRUDViolation false negative in property accessors - <a href="https://github.com/Pankraz76">Vincent Potuček</a> (@Pankraz76)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7403">#7403</a>: [java] Fix #5761: New rule: UseInstanceofPattern - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7406">#7406</a>: [java] Fix #4469: DoNotTerminateVM: handle lambdas, anonymous classes, and method references consistently - <a href="https://github.com/jtoledo3970">José Toledo</a> (@jtoledo3970)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7415">#7415</a>: [java] Fix #2949: New rule: AssertWithoutMessage - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7417">#7417</a>: [apex] Fix #5511: Report only the class name for ApexSharingViolations - <a href="https://github.com/disha94-sf">Disha</a> (@disha94-sf)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7418">#7418</a>: [java] Fix #3791: Preserve annotated constructors - <a href="https://github.com/Bembaby">Belal Embaby</a> (@Bembaby)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7419">#7419</a>: [java] Fix #2261: AvoidBranchingStatementAsLastInLoopRule: false negative for throw in loops - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7426">#7426</a>: [java] Fix #7425: UnusedAssignment false negative when all switch branches reassign - <a href="https://github.com/markjoin123">markxu</a> (@markjoin123)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7427">#7427</a>: [java] UnsynchronizedStaticFormatter: Add testcase for #4688 - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7431">#7431</a>: [java] Fix #2616: New rule: TooManyLifecycleMethods in unit tests - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7439">#7439</a>: [java] Fix #4781: UnitTestShouldIncludeAssert: Treat BDDMockito then().should() as assertion - <a href="https://github.com/Asimmirzac">Asım Mirza Çiftler</a> (@Asimmirzac)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7440">#7440</a>: [java] Fix #2132: New rule ReplaceSystemPropertyCalls - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7442">#7442</a>: [apex] Prepare deprecation of asCtx in pmd-apex (part of #4814) - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7443">#7443</a>: Configure wget to retry - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7450">#7450</a>: [core] Fix #4632: Add SARIF renderer for CPD - <a href="https://github.com/Bukama">Matthias Bünger</a> (@Bukama)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7451">#7451</a>: [java] Fix #6629: ImplicitSwitchFallThrough: Clarify fall-through comment placement for braced switch cases - <a href="https://github.com/amritkang165">Amrit Kang</a> (@amritkang165)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7452">#7452</a>: [java] Fix #6562: Add required resource method patterns to CloseResource - <a href="https://github.com/amritkang165">Amrit Kang</a> (@amritkang165)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7453">#7453</a>: [docs] repair merge fail in release notes - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7460">#7460</a>: [java] remove minimumLanguageVersion from ReplaceSystemPropertyCalls - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7469">#7469</a>: [cli] Fix #7468: Serialize non-interactive progress-bar updates - <a href="https://github.com/markjoin123">markxu</a> (@markjoin123)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7471">#7471</a>: [chore] Update typos.toml - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7472">#7472</a>: [doc] Fix #7470, #7484: Use html-proofer to check links - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7473">#7473</a>: [ci] PR automation: Adjust PR title and milestone fixed issues - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7474">#7474</a>: [doc] Update release notes and quickstart ruleset - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7478">#7478</a>: [java] Follow-up to #7452: Add defaults for requiredResourceMethodPatterns property of CloseResourceRule - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7479">#7479</a>: [java] Fix #5610: FinalFieldCouldBeStatic: Ignore fields annotated with Mockito’s <code class="language-plaintext highlighter-rouge">@&lt;!-- --&gt;Spy</code> - <a href="https://github.com/alphaNumericEntity">Staff engineer</a> (@alphaNumericEntity)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7480">#7480</a>: [core] refactor: move rulesets and categories to META-INF/pmd/ - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7495">#7495</a>: [java] Fix #4022: ImmutableField: Consider assignments in instance initializers - <a href="https://github.com/PranavNagaraji">Pranav N</a> (@PranavNagaraji)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7499">#7499</a>: [java] Fix #5665: GuardLogStatement: Show the SLF4J fluent API in the example - <a href="https://github.com/PranavNagaraji">Pranav N</a> (@PranavNagaraji)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7506">#7506</a>: [core] Fix #6236: Log empty PMD analyses at INFO - <a href="https://github.com/Shubchynskyi">Dmytro Shubchynskyi</a> (@Shubchynskyi)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7508">#7508</a>: [test] Fix #7483: RuleTst fails when a rule cannot be initialized - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7509">#7509</a>: [core] Fix #7482: XPath: declare the standard prefix map - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7511">#7511</a>: [java] Fix #4547: ImmutableField: Report static fields that are never written - <a href="https://github.com/PranavNagaraji">Pranav N</a> (@PranavNagaraji)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7530">#7530</a>: [ci] Cache Maven wrapper - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7533">#7533</a>: [doc] Do not update gems as part of documentation build - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7538">#7538</a>: [kotlin] Update kotlin-type-mapper to 0.9.0 - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7542">#7542</a>: chore: fix chained .append() continuation indentation in pmd-core - <a href="https://github.com/Hrushikesh-ramilla">Hrushikesh Ramilla</a> (@Hrushikesh-ramilla)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7554">#7554</a>: [java] ReplaceJavaUtilDate: Make JDBC date type reports configurable - <a href="https://github.com/litoxe">litoxe</a> (@litoxe)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7566">#7566</a>: [java] Fix #7565: Error for record with Lombok Builder and annotated component - <a href="https://github.com/therajchhetri">Raj Chhetri</a> (@therajchhetri)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7571">#7571</a>: [core] Fix #7570: CPD: Respect –relativize-paths-with - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7581">#7581</a>: [java] Use the correct Java platform classes for older Java versions (ct.sym) - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7596">#7596</a>: [java] Fix #7595: LambdaCanBeMethodReference: False positive when the receiver contains a method call - <a href="https://github.com/rvullriede">Raphael Vullriede</a> (@rvullriede)</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7601">#7601</a>: [core] CPD MarkdownRenderer: Properly escape file names - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
+</ul>
+
+<h3 id="️-dependency-updates">📦️ Dependency updates</h3>
+<!-- content will be automatically generated, see /do-release.sh -->
+<ul>
+  <li><a href="https://github.com/pmd/pmd/pull/7398">#7398</a>: Bump PMD from 7.29.0 to 7.30.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7408">#7408</a>: chore(deps): bump org.codehaus.mojo:extra-enforcer-rules from 1.12.1 to 1.13.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7410">#7410</a>: chore(deps-dev): bump org.codehaus.mojo:versions-maven-plugin from 2.25.2 to 2.25.3</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7412">#7412</a>: chore(deps): bump ruby/setup-ruby from 1.343.0 to 1.345.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7414">#7414</a>: chore(deps-dev): bump all-contributors-cli from 7.0.3 to 7.0.4</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7413">#7413</a>: chore(deps): bump actions/create-github-app-token from 3.3.0 to 3.4.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7420">#7420</a>: chore(deps): bump org.apache.groovy:groovy from 5.1.3 to 5.1.4</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7422">#7422</a>: chore(deps): bump org.mockito:mockito-core from 5.24.0 to 5.25.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7424">#7424</a>: chore(deps): bump com.github.siom79.japicmp:japicmp-maven-plugin from 0.27.0 to 0.28.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7428">#7428</a>: chore(deps): bump addressable from 2.9.1 to 2.10.0 in /docs</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7454">#7454</a>: chore(deps): bump org.codehaus.mojo:exec-maven-plugin from 3.7.0 to 3.8.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7455">#7455</a>: chore(deps): bump org.codehaus.mojo:build-helper-maven-plugin from 3.8.0 to 3.9.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7456">#7456</a>: chore(deps): bump com.puppycrawl.tools:checkstyle from 14.4.0 to 14.5.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7463">#7463</a>: chore(deps): bump ruby/setup-ruby from 1.345.0 to 1.348.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7464">#7464</a>: chore(deps-dev): bump org.codehaus.mojo:versions-maven-plugin from 2.25.3 to 2.26.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7465">#7465</a>: chore(deps): bump crate-ci/typos from 1.52.2 to 1.53.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7467">#7467</a>: chore(deps-dev): bump io.github.git-commit-id:git-commit-id-maven-plugin from 10.0.1 to 10.0.2</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7513">#7513</a>: chore(deps): bump marocchino/sticky-pull-request-comment from 3.0.5 to 4.0.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7515">#7515</a>: chore(deps): bump ruby/setup-ruby from 1.348.0 to 1.349.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7514">#7514</a>: chore(deps): bump surefire.version from 3.6.1 to 3.7.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7516">#7516</a>: chore(deps-dev): bump io.github.git-commit-id:git-commit-id-maven-plugin from 10.0.2 to 10.1.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7518">#7518</a>: chore(deps): bump org.apache.maven:apache-maven from 3.10.2 to 3.10.3</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7534">#7534</a>: chore(deps): bump org.codehaus.mojo:extra-enforcer-rules from 1.13.0 to 1.14.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7535">#7535</a>: [chore] Remove dependency on extra-enforcer-rules</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7572">#7572</a>: chore(deps): bump marocchino/sticky-pull-request-comment from 4.0.0 to 4.0.2</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7573">#7573</a>: chore(deps): bump actions/create-github-app-token from 3.4.0 to 3.5.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7574">#7574</a>: chore(deps): bump org.apache.groovy:groovy from 5.1.4 to 5.1.5</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7575">#7575</a>: chore(deps): bump org.apache.maven.plugins:maven-source-plugin from 3.4.0 to 3.5.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7576">#7576</a>: chore(deps): bump com.github.siom79.japicmp:japicmp-maven-plugin from 0.28.0 to 1.0.0</li>
+  <li><a href="https://github.com/pmd/pmd/pull/7577">#7577</a>: chore(deps-dev): bump io.github.git-commit-id:git-commit-id-maven-plugin from 10.1.0 to 10.1.1</li>
+</ul>
+
+<h3 id="️-stats">📈️ Stats</h3>
+<!-- content will be automatically generated, see /do-release.sh -->
+<ul>
+  <li>115 commits</li>
+  <li>142 closed tickets &amp; PRs</li>
+  <li>Days since last release: 31</li>
+</ul>
+
 <h2 id="27-november-2026---7300">27-November-2026 - 7.30.0</h2>
 
 <p>The PMD team is pleased to announce PMD 7.30.0.</p>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents">Table Of Contents</h3>
+<h3 id="table-of-contents-1">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -2091,8 +2628,8 @@
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy">🚀️ New and noteworthy</h3>
-<h4 id="security-fixes">Security fixes</h4>
+<h3 id="️-new-and-noteworthy-1">🚀️ New and noteworthy</h3>
+<h4 id="security-fixes-1">Security fixes</h4>
 <p>All known security vulnerabilities are described in full detail on the page
 <a href="https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_about_security.html">PMD Security</a>. This release, the following
 security vulnerabilities were fixed:</p>
@@ -2114,8 +2651,8 @@ PMD’s binary distribution now ships ControlsFX 8 for Java 8 and ControlsFX 11 
 Java 9 and 10 are not supported.<br />
 For the changes, see <a href="https://github.com/pmd/pmd-designer/releases/tag/7.30.0">PMD Designer Changelog (7.30.0)</a>.</p>
 
-<h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules">New Rules</h4>
+<h3 id="️-new-and-changed-rules-1">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-1">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_rules_java_bestpractices.html#controlflowintest"><code class="language-plaintext highlighter-rouge">ControlFlowInTest</code></a>
 reports control flow in test methods that can obscure which assertions
@@ -2126,7 +2663,7 @@ Loops are allowed by default and can be reported by setting
 <code class="language-plaintext highlighter-rouge">allowLoops</code> to <code class="language-plaintext highlighter-rouge">false</code>.</li>
 </ul>
 
-<h4 id="changed-rules">Changed Rules</h4>
+<h4 id="changed-rules-1">Changed Rules</h4>
 <ul>
   <li>The Apex rule <a href="https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_rules_apex_bestpractices.html#apexunittestshouldnotuseseealldatatrue"><code class="language-plaintext highlighter-rouge">ApexUnitTestShouldNotUseSeeAllDataTrue</code></a> has a new property
   <code class="language-plaintext highlighter-rouge">reportConnectApi</code>. It defaults to <code class="language-plaintext highlighter-rouge">true</code>. Set it to <code class="language-plaintext highlighter-rouge">false</code>, and the rule does not report <code class="language-plaintext highlighter-rouge">seeAllData=true</code> on a
@@ -2146,7 +2683,7 @@ The rule is excluded when referencing the whole Performance category, but explic
 references continue to work during the deprecation period.</li>
 </ul>
 
-<h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-1">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex
     <ul>
@@ -2250,7 +2787,7 @@ The attribute is always present. Its value is <code class="language-plaintext hi
   </li>
 </ul>
 
-<h4 id="experimental-api">Experimental API</h4>
+<h4 id="experimental-api-1">Experimental API</h4>
 <ul>
   <li>kotlin
     <ul>
@@ -2267,7 +2804,7 @@ by type, query the component nodes instead: <code class="language-plaintext high
   </li>
 </ul>
 
-<h4 id="deprecations">Deprecations</h4>
+<h4 id="deprecations-1">Deprecations</h4>
 <ul>
   <li>apex
     <ul>
@@ -2355,7 +2892,7 @@ which have no replacement API yet. They will be deprecated once we have decided 
 the inner classes.</li>
 </ul>
 
-<h4 id="other-api-changes">Other API changes</h4>
+<h4 id="other-api-changes-1">Other API changes</h4>
 <ul>
   <li>xml
     <ul>
@@ -2371,7 +2908,7 @@ are now package-private in <code class="language-plaintext highlighter-rouge">ne
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-1">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/7168">#7168</a>: [kotlin] Add @<!-- -->TypeName to VariableDeclaration, fix destructuring type leak - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
@@ -2431,7 +2968,7 @@ are now package-private in <code class="language-plaintext highlighter-rouge">ne
   <li><a href="https://github.com/pmd/pmd/pull/7396">#7396</a>: [java] UnnecessaryImport: Fix StackOverflowError for very long Javadoc references - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-1">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/7265">#7265</a>: Bump PMD from 7.28.0 to 7.29.0</li>
@@ -2469,7 +3006,7 @@ are now package-private in <code class="language-plaintext highlighter-rouge">ne
   <li><a href="https://github.com/pmd/pmd/pull/7390">#7390</a>: chore(deps-dev): bump org.sonarsource.scanner.maven:sonar-maven-plugin from 5.8.0.7211 to 5.9.0.7382</li>
 </ul>
 
-<h3 id="️-stats">📈️ Stats</h3>
+<h3 id="️-stats-1">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>84 commits</li>
@@ -2483,7 +3020,7 @@ are now package-private in <code class="language-plaintext highlighter-rouge">ne
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-1">Table Of Contents</h3>
+<h3 id="table-of-contents-2">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -2505,8 +3042,8 @@ are now package-private in <code class="language-plaintext highlighter-rouge">ne
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-1">🚀️ New and noteworthy</h3>
-<h4 id="security-fixes-1">Security fixes</h4>
+<h3 id="️-new-and-noteworthy-2">🚀️ New and noteworthy</h3>
+<h4 id="security-fixes-2">Security fixes</h4>
 <p>All known security vulnerabilities are described in full detail on the page
 <a href="https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_about_security.html">PMD Security</a>. This release, the following
 security vulnerabilities were fixed:</p>
@@ -2581,8 +3118,8 @@ Reported by <a href="https://github.com/ThejasRajamoney">lapeace</a> (@ThejasRaj
 Independently reported by <a href="https://github.com/Hama1cco">Hama1cco</a> (@Hama1cco).</li>
 </ul>
 
-<h3 id="️-new-and-changed-rules-1">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-1">New Rules</h4>
+<h3 id="️-new-and-changed-rules-2">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-2">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#replacejavautilvector"><code class="language-plaintext highlighter-rouge">ReplaceJavaUtilVector</code></a> reports usages of <code class="language-plaintext highlighter-rouge">java.util.Vector</code>,
 including subclasses such as <code class="language-plaintext highlighter-rouge">Stack</code>, and suggests modern alternatives when thread safety is not required.
@@ -2599,7 +3136,7 @@ parameters, function return types) using concrete collection/map implementation 
 <code class="language-plaintext highlighter-rouge">pmd-kotlin:typeIs()</code> XPath function introduced in PMD 7.28.0.</li>
 </ul>
 
-<h4 id="changed-rules-1">Changed Rules</h4>
+<h4 id="changed-rules-2">Changed Rules</h4>
 <ul>
   <li>Several Java rules now benefit from improved constant folding (see <a href="https://github.com/pmd/pmd/issues/7060">#7060</a>),
 which now recognizes final local variables and unqualified instance fields initialized with constant
@@ -2624,7 +3161,7 @@ this property.</li>
 <a href="https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java_bestpractices.html#replacejavautilvector"><code class="language-plaintext highlighter-rouge">ReplaceJavaUtilVector</code></a>. Update rule references to use the new name.</li>
 </ul>
 
-<h3 id="️-fixed-issues-1">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-2">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex-performance
     <ul>
@@ -2723,7 +3260,7 @@ this property.</li>
   </li>
 </ul>
 
-<h3 id="️-api-changes">🚨️ API Changes</h3>
+<h3 id="️-api-changes-1">🚨️ API Changes</h3>
 <ul>
   <li>pmd-java
     <ul>
@@ -2777,7 +3314,7 @@ by mistake and is not used. The parser production has already been deprecated si
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-1">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-2">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6923">#6923</a>: [java] Fix #6882: New Rule: Enforce that local variables are declared at the start of their scope without initialization - <a href="https://github.com/Will-6543">Will-6543</a> (@Will-6543)</li>
@@ -2837,7 +3374,7 @@ by mistake and is not used. The parser production has already been deprecated si
   <li><a href="https://github.com/pmd/pmd/pull/7262">#7262</a>: [core] Fix missing escaping in CSV renderers - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates-1">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-2">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/7113">#7113</a>: Bump PMD from 7.27.0 to 7.28.0</li>
@@ -2874,7 +3411,7 @@ by mistake and is not used. The parser production has already been deprecated si
   <li><a href="https://github.com/pmd/pmd/pull/7251">#7251</a>: chore(deps): bump com.google.code.gson:gson from 2.14.0 to 2.15.0</li>
 </ul>
 
-<h3 id="️-stats-1">📈️ Stats</h3>
+<h3 id="️-stats-2">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>91 commits</li>
@@ -2888,7 +3425,7 @@ by mistake and is not used. The parser production has already been deprecated si
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-2">Table Of Contents</h3>
+<h3 id="table-of-contents-3">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -2913,7 +3450,7 @@ by mistake and is not used. The parser production has already been deprecated si
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-2">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-3">🚀️ New and noteworthy</h3>
 <h4 id="kotlin-xpath-functions-and-type-attributes">Kotlin XPath functions and type attributes</h4>
 <p>Type data is now accessible in XPath rules via new attributes and helper functions (see <a href="https://docs.pmd-code.org/pmd-doc-7.28.0/pmd_languages_kotlin.html#xpath-rule-support">Kotlin XPath rule support</a>):</p>
 
@@ -2938,8 +3475,8 @@ they’re always present regardless of <code class="language-plaintext highlight
   </li>
 </ul>
 
-<h3 id="️-new-and-changed-rules-2">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-2">New Rules</h4>
+<h3 id="️-new-and-changed-rules-3">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-3">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.28.0/pmd_rules_java_bestpractices.html#ondemandimport"><code class="language-plaintext highlighter-rouge">OnDemandImport</code></a> reports on-demand imports, also known as wildcard imports.
 By default, static imports from JUnit and TestNG are allowed. The allowed static and type import packages
@@ -2960,7 +3497,7 @@ These parameters help to identify which tests should be executed during a <code 
 Note: These annotation parameters are Beta and require Salesforce API 66.0+.</li>
 </ul>
 
-<h4 id="changed-rules-2">Changed Rules</h4>
+<h4 id="changed-rules-3">Changed Rules</h4>
 <ul>
   <li>The property <code class="language-plaintext highlighter-rouge">checkNonStaticMethods</code> of the rule <a href="https://docs.pmd-code.org/pmd-doc-7.28.0/pmd_rules_java_multithreading.html#nonthreadsafesingleton"><code class="language-plaintext highlighter-rouge">NonThreadSafeSingleton</code></a> is now
 deprecated and no longer has any effect. Its implementation did the opposite of what the documentation described.
@@ -2977,7 +3514,7 @@ Setting it to <code class="language-plaintext highlighter-rouge">false</code> re
 effects, which can lead to false positives. The property will be removed in PMD 8.0.0.</li>
 </ul>
 
-<h3 id="️-fixed-issues-2">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-3">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex-bestpractices
     <ul>
@@ -3067,8 +3604,8 @@ effects, which can lead to false positives. The property will be removed in PMD 
   </li>
 </ul>
 
-<h3 id="️-api-changes-1">🚨️ API Changes</h3>
-<h4 id="experimental-api-1">Experimental API</h4>
+<h3 id="️-api-changes-2">🚨️ API Changes</h3>
+<h4 id="experimental-api-2">Experimental API</h4>
 <ul>
   <li>kotlin
     <ul>
@@ -3097,7 +3634,7 @@ a <code class="language-plaintext highlighter-rouge">@TypeName</code> XPath attr
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-2">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-3">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6864">#6864</a>: [java] Fix #6780: NonThreadSafeSingleton checkNonStaticMethods contradicting impl - <a href="https://github.com/dweep-js">Subhadeep</a> (@dweep-js)</li>
@@ -3143,7 +3680,7 @@ a <code class="language-plaintext highlighter-rouge">@TypeName</code> XPath attr
   <li><a href="https://github.com/pmd/pmd/pull/7111">#7111</a>: [doc] Add gradle environment vars example - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates-2">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-3">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/5421">#5421</a>: chore(deps): bump me.tongfei:progressbar from 0.9.5 to 0.10.2</li>
@@ -3179,7 +3716,7 @@ a <code class="language-plaintext highlighter-rouge">@TypeName</code> XPath attr
   <li><a href="https://github.com/pmd/pmd/pull/7098">#7098</a>: chore(deps): bump ruby/setup-ruby from 1.321.0 to 1.324.0</li>
 </ul>
 
-<h3 id="️-stats-2">📈️ Stats</h3>
+<h3 id="️-stats-3">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>74 commits</li>
@@ -3193,7 +3730,7 @@ a <code class="language-plaintext highlighter-rouge">@TypeName</code> XPath attr
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-3">Table Of Contents</h3>
+<h3 id="table-of-contents-4">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -3223,7 +3760,7 @@ a <code class="language-plaintext highlighter-rouge">@TypeName</code> XPath attr
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-3">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-4">🚀️ New and noteworthy</h3>
 <h4 id="java-27-support">Java 27 Support</h4>
 <p>This release of PMD brings support for Java 27.</p>
 
@@ -3254,8 +3791,8 @@ Resolved type names, return types, and annotation FQNs are available through
 
 <p>Note: Type data is not yet accessible in XPath rules or the PMD Rule Designer. This will be added in the next version.</p>
 
-<h3 id="️-new-and-changed-rules-3">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-3">New Rules</h4>
+<h3 id="️-new-and-changed-rules-4">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-4">New Rules</h4>
 <ul>
   <li>The new java rule <a href="https://docs.pmd-code.org/pmd-doc-7.27.0/pmd_rules_java_errorprone.html#unusedreturnvalue"><code class="language-plaintext highlighter-rouge">UnusedReturnValue</code></a> (Java Error Prone) finds method calls whose result is not used,
 although ignoring the result of these method calls is likely a mistake.<br />
@@ -3273,7 +3810,7 @@ The rule is referenced in the quickstart.xml ruleset for Java.</li>
 The old name still works but is deprecated.</li>
 </ul>
 
-<h4 id="changed-rules-3">Changed Rules</h4>
+<h4 id="changed-rules-4">Changed Rules</h4>
 <ul>
   <li>The rule <a href="https://docs.pmd-code.org/pmd-doc-7.27.0/pmd_rules_java_documentation.html#commentrequired"><code class="language-plaintext highlighter-rouge">CommentRequired</code></a> (Java Documentation)
 has a new property <code class="language-plaintext highlighter-rouge">packageMethodCommentRequirement</code>. It controls whether Javadoc comments are required (or
@@ -3294,7 +3831,7 @@ in favor of the new rule <a href="https://docs.pmd-code.org/pmd-doc-7.27.0/pmd_r
 in favor of the new rule <a href="https://docs.pmd-code.org/pmd-doc-7.27.0/pmd_rules_java_errorprone.html#unusedreturnvalue"><code class="language-plaintext highlighter-rouge">UnusedReturnValue</code></a>.</li>
 </ul>
 
-<h3 id="️-fixed-issues-3">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-4">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex
     <ul>
@@ -3398,8 +3935,8 @@ in favor of the new rule <a href="https://docs.pmd-code.org/pmd-doc-7.27.0/pmd_r
   </li>
 </ul>
 
-<h3 id="️-api-changes-2">🚨️ API Changes</h3>
-<h4 id="deprecations-1">Deprecations</h4>
+<h3 id="️-api-changes-3">🚨️ API Changes</h3>
+<h4 id="deprecations-2">Deprecations</h4>
 <ul>
   <li>core
     <ul>
@@ -3431,7 +3968,7 @@ instead.</li>
   </li>
 </ul>
 
-<h4 id="experimental-api-2">Experimental API</h4>
+<h4 id="experimental-api-3">Experimental API</h4>
 <ul>
   <li>core
     <ul>
@@ -3450,7 +3987,7 @@ on Kotlin AST nodes. It’s part of the new Kotlin type-aware analysis.</li>
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-3">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-4">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6795">#6795</a>: [kotlin] Add kotlin-type-mapper infrastructure - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
@@ -3523,7 +4060,7 @@ on Kotlin AST nodes. It’s part of the new Kotlin type-aware analysis.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6990">#6990</a>: [java] Move ProtectedMemberInFinalClass to design category - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
 </ul>
 
-<h3 id="️-dependency-updates-3">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-4">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6824">#6824</a>: Bump PMD from 7.25.0 to 7.26.0</li>
@@ -3577,7 +4114,7 @@ on Kotlin AST nodes. It’s part of the new Kotlin type-aware analysis.</li>
   <li><a href="https://github.com/pmd/pmd/pull/7001">#7001</a>: chore(deps): bump io.github.apex-dev-tools:apex-parser from 5.1.0 to 5.2.0</li>
 </ul>
 
-<h3 id="️-stats-3">📈️ Stats</h3>
+<h3 id="️-stats-4">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>120 commits</li>
@@ -3591,7 +4128,7 @@ on Kotlin AST nodes. It’s part of the new Kotlin type-aware analysis.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-4">Table Of Contents</h3>
+<h3 id="table-of-contents-5">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -3613,7 +4150,7 @@ on Kotlin AST nodes. It’s part of the new Kotlin type-aware analysis.</li>
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-4">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-5">🚀️ New and noteworthy</h3>
 <h4 id="swift-changes">Swift Changes</h4>
 <p>The Swift parser now forwards syntax errors as usual processing errors. Before it just logged any errors and
 tried to move on, resulting in an incomplete AST with error nodes. As part of this change, the grammar has been
@@ -3625,8 +4162,8 @@ obvious problems. The Swift module in PMD now behaves like other modules in rega
 <p>This PMD release ships a new version of the pmd-designer.
 For the changes, see <a href="https://github.com/pmd/pmd-designer/releases/tag/7.19.3">PMD Designer Changelog (7.19.3)</a>.</p>
 
-<h3 id="️-new-and-changed-rules-4">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-4">New Rules</h4>
+<h3 id="️-new-and-changed-rules-5">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-5">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.26.0/pmd_rules_java_errorprone.html#wrongtestannotation"><code class="language-plaintext highlighter-rouge">WrongTestAnnotation</code></a> detects when test annotations from the wrong
 testing framework (JUnit 4, JUnit Jupiter, or TestNG) are used in your code, preventing tests from being silently
@@ -3649,7 +4186,7 @@ runtime exception occur when Salesforce Flow tries to instantiate such classes.<
 instead. The old rule name still works.</li>
 </ul>
 
-<h3 id="️-fixed-issues-4">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-5">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex
     <ul>
@@ -3739,7 +4276,7 @@ instead. The old rule name still works.</li>
   </li>
 </ul>
 
-<h3 id="️-api-changes-3">🚨️ API Changes</h3>
+<h3 id="️-api-changes-4">🚨️ API Changes</h3>
 <ul>
   <li>core
     <ul>
@@ -3757,7 +4294,7 @@ The corresponding XPath attribute <code class="language-plaintext highlighter-ro
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-4">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-5">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6678">#6678</a>: [kotlin] Fix #6677: Add auxClasspath language property - <a href="https://github.com/stokpop">Peter Paul Bakker</a> (@stokpop)</li>
@@ -3801,7 +4338,7 @@ The corresponding XPath attribute <code class="language-plaintext highlighter-ro
   <li><a href="https://github.com/pmd/pmd/pull/6821">#6821</a>: [java] Fix #6627: UnusedPrivateMethod: add javax to ignored annotations - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
 </ul>
 
-<h3 id="️-dependency-updates-4">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-5">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6734">#6734</a>: Bump PMD from 7.24.0 to 7.25.0</li>
@@ -3837,7 +4374,7 @@ The corresponding XPath attribute <code class="language-plaintext highlighter-ro
   <li><a href="https://github.com/pmd/pmd/pull/6820">#6820</a>: chore(deps-dev): bump commons-logging:commons-logging from 1.3.6 to 1.4.0</li>
 </ul>
 
-<h3 id="️-stats-4">📈️ Stats</h3>
+<h3 id="️-stats-5">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>151 commits</li>
@@ -3851,7 +4388,7 @@ The corresponding XPath attribute <code class="language-plaintext highlighter-ro
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-5">Table Of Contents</h3>
+<h3 id="table-of-contents-6">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -3878,7 +4415,7 @@ The corresponding XPath attribute <code class="language-plaintext highlighter-ro
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-5">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-6">🚀️ New and noteworthy</h3>
 <h4 id="updated-antlr-library-to-4132">Updated ANTLR library to 4.13.2</h4>
 <p>We have updated the ANTLR library (parser generator) from 4.9.3 to the latest version 4.13.2,
 in order to be able to use the latest version of Apex parser library.</p>
@@ -3889,8 +4426,8 @@ need to make sure to regenerate all of your lexers and parsers with the new ANTL
 <p>For the ANTLR based language modules, that PMD ships (kotlin and swift and various CPD modules),
 this is already done.</p>
 
-<h3 id="️-new-and-changed-rules-5">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-5">New Rules</h4>
+<h3 id="️-new-and-changed-rules-6">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-6">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.25.0/pmd_rules_java_errorprone.html#junitjupitertestnoprivatemodifier"><code class="language-plaintext highlighter-rouge">JUnitJupiterTestNoPrivateModifier</code></a> find JUnit test classes and
 methods that are private. Test classes, test methods, and lifecycle methods are not required to be public,
@@ -3906,7 +4443,7 @@ These should be replaced by framework assertion methods such as <code class="lan
 Such methods provide better error messages and make test behave correctly when running without <code class="language-plaintext highlighter-rouge">-ea</code>.</li>
 </ul>
 
-<h4 id="changed-rules-4">Changed Rules</h4>
+<h4 id="changed-rules-5">Changed Rules</h4>
 <ul>
   <li>The rule <a href="https://docs.pmd-code.org/pmd-doc-7.25.0/pmd_rules_java_codestyle.html#onlyonereturn"><code class="language-plaintext highlighter-rouge">OnlyOneReturn</code></a> has a new property <code class="language-plaintext highlighter-rouge">allowGuardIfs</code>. When this property is
 true, then guard ifs at the beginning of a method are allowed their return statements don’t count.</li>
@@ -3975,7 +4512,7 @@ is still ongoing, the following Java rules have been updated in this release:
 
 <p>The old names still work but are deprecated.</p>
 
-<h3 id="️-fixed-issues-5">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-6">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -4049,8 +4586,8 @@ is still ongoing, the following Java rules have been updated in this release:
   </li>
 </ul>
 
-<h3 id="️-api-changes-4">🚨️ API Changes</h3>
-<h4 id="deprecations-2">Deprecations</h4>
+<h3 id="️-api-changes-5">🚨️ API Changes</h3>
+<h4 id="deprecations-3">Deprecations</h4>
 <ul>
   <li>java
     <ul>
@@ -4082,7 +4619,7 @@ See <a href="https://github.com/pmd/pmd/issues/4787">#4787</a> for more informat
   </li>
 </ul>
 
-<h4 id="experimental-api-3">Experimental API</h4>
+<h4 id="experimental-api-4">Experimental API</h4>
 <ul>
   <li>kotlin
     <ul>
@@ -4108,7 +4645,7 @@ The attributes are also automatically exposed for XPath rules.</li>
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-5">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-6">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6084">#6084</a>: [java] Shrink reported locations for some rules - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
@@ -4155,7 +4692,7 @@ The attributes are also automatically exposed for XPath rules.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6726">#6726</a>: [java] Fix #6719: UseStandardCharsets UTF-32 on Java &gt;= 22 - <a href="https://github.com/UncleOwen">Sören Glimm</a> (@UncleOwen)</li>
 </ul>
 
-<h3 id="️-dependency-updates-5">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-6">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6612">#6612</a>: chore(deps): bump io.github.apex-dev-tools:apex-parser from 4.4.1 to 5.0.0</li>
@@ -4189,7 +4726,7 @@ The attributes are also automatically exposed for XPath rules.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6729">#6729</a>: chore(deps-dev): bump build-tools from 37 to 38</li>
 </ul>
 
-<h3 id="️-stats-5">📈️ Stats</h3>
+<h3 id="️-stats-6">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>308 commits</li>
@@ -4203,7 +4740,7 @@ The attributes are also automatically exposed for XPath rules.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-6">Table Of Contents</h3>
+<h3 id="table-of-contents-7">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-rules">🌟️ New Rules</a></li>
@@ -4223,7 +4760,7 @@ not being able to get entries by key.</li>
 This is not recommended. Instead, implement <code class="language-plaintext highlighter-rouge">Runnable</code> and pass an instance to the thread constructor.</li>
 </ul>
 
-<h3 id="️-fixed-issues-6">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-7">🐛️ Fixed Issues</h3>
 <ul>
   <li>apex
     <ul>
@@ -4257,7 +4794,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-6">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-7">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6493">#6493</a>: [apex] New Rule: AvoidInterfaceAsMapKeyRule - <a href="https://github.com/JonnyPower">Jonny Alexander Power</a> (@JonnyPower)</li>
@@ -4270,7 +4807,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="https://github.com/pmd/pmd/pull/6607">#6607</a>: [doc] basic.xml has been gone for a long time - <a href="https://github.com/UncleOwen">UncleOwen</a> (@UncleOwen)</li>
 </ul>
 
-<h3 id="️-dependency-updates-6">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-7">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6515">#6515</a>: chore: bump pmd-regression-tester from 1.6.2 to 1.7.0</li>
@@ -4309,7 +4846,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="https://github.com/pmd/pmd/pull/6618">#6618</a>: chore(deps): bump bigdecimal from 4.1.1 to 4.1.2 in /docs</li>
 </ul>
 
-<h3 id="️-stats-6">📈️ Stats</h3>
+<h3 id="️-stats-7">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>82 commits</li>
@@ -4323,7 +4860,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-7">Table Of Contents</h3>
+<h3 id="table-of-contents-8">Table Of Contents</h3>
 
 <ul>
   <li><a href="#fixed-issues">🐛️ Fixed Issues</a></li>
@@ -4332,7 +4869,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-fixed-issues-7">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-8">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -4351,7 +4888,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-7">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-8">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6467">#6467</a>: [ci] Use typos gh-action - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
@@ -4362,7 +4899,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="https://github.com/pmd/pmd/pull/6545">#6545</a>: [java] Fix #6531: False negative in InsecureCryptoIv with array initializers - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
 </ul>
 
-<h3 id="️-dependency-updates-7">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-8">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6476">#6476</a>: Bump PMD from 7.21.0 to 7.22.0</li>
@@ -4392,7 +4929,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="https://github.com/pmd/pmd/pull/6551">#6551</a>: chore: use ruby4</li>
 </ul>
 
-<h3 id="️-stats-7">📈️ Stats</h3>
+<h3 id="️-stats-8">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>38 commits</li>
@@ -4406,7 +4943,7 @@ This is not recommended. Instead, implement <code class="language-plaintext high
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-8">Table Of Contents</h3>
+<h3 id="table-of-contents-9">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -4431,9 +4968,9 @@ This is not recommended. Instead, implement <code class="language-plaintext high
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-6">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-7">🚀️ New and noteworthy</h3>
 
-<h4 id="security-fixes-2">Security fixes</h4>
+<h4 id="security-fixes-3">Security fixes</h4>
 <ul>
   <li>This release fixes a stored XSS vulnerability in VBHTMLRenderer and YAHTMLRenderer via unescaped violation messages.<br />
 Affects CI/CD pipelines that run PMD with <code class="language-plaintext highlighter-rouge">--format vbhtml</code> or <code class="language-plaintext highlighter-rouge">--format yahtml</code> on untrusted source code
@@ -4445,8 +4982,8 @@ If you use these reports, it is recommended to upgrade PMD.<br />
 Reported by <a href="https://github.com/smaranchand">Smaran Chand</a> (@smaranchand).</li>
 </ul>
 
-<h3 id="️-new-and-changed-rules-6">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-6">New Rules</h4>
+<h3 id="️-new-and-changed-rules-7">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-7">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.22.0/pmd_rules_java_codestyle.html#unnecessaryinterfacedeclaration"><code class="language-plaintext highlighter-rouge">UnnecessaryInterfaceDeclaration</code></a> detects classes that
 implement interfaces that are already implemented by its superclass, and interfaces
@@ -4454,7 +4991,7 @@ that extend other interfaces already declared by their superinterfaces.<br />
 These declarations are redundant and can be removed to simplify the code.</li>
 </ul>
 
-<h4 id="changed-rules-5">Changed Rules</h4>
+<h4 id="changed-rules-6">Changed Rules</h4>
 <ul>
   <li>The rule <a href="https://docs.pmd-code.org/pmd-doc-7.22.0/pmd_rules_java_errorprone.html#closeresource"><code class="language-plaintext highlighter-rouge">CloseResource</code></a> introduces a new property, <code class="language-plaintext highlighter-rouge">allowedResourceMethodPatterns</code>,
 which lets you specify method invocation patterns whose return values are resources managed externally.
@@ -4465,7 +5002,7 @@ resources returned by methods on <code class="language-plaintext highlighter-rou
 (both <code class="language-plaintext highlighter-rouge">javax.servlet</code> and <code class="language-plaintext highlighter-rouge">jakarta.servlet</code>).</li>
 </ul>
 
-<h3 id="️-fixed-issues-8">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-9">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -4496,9 +5033,9 @@ resources returned by methods on <code class="language-plaintext highlighter-rou
   </li>
 </ul>
 
-<h3 id="️-api-changes-5">🚨️ API Changes</h3>
+<h3 id="️-api-changes-6">🚨️ API Changes</h3>
 
-<h4 id="deprecations-3">Deprecations</h4>
+<h4 id="deprecations-4">Deprecations</h4>
 <ul>
   <li>core
     <ul>
@@ -4517,7 +5054,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-visualforce/7.22.0/net/source
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-8">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-9">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6396">#6396</a>: [doc] Mention test-pmd-tool as alternative for testing - <a href="https://github.com/metalshark">Beech Horn</a> (@metalshark)</li>
@@ -4534,7 +5071,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-visualforce/7.22.0/net/source
   <li><a href="https://github.com/pmd/pmd/pull/6475">#6475</a>: [core] Fix stored XSS in VBHTMLRenderer and YAHTMLRenderer - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates-8">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-9">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6433">#6433</a>: Bump PMD from 7.20.0 to 7.21.0</li>
@@ -4558,7 +5095,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-visualforce/7.22.0/net/source
   <li><a href="https://github.com/pmd/pmd/pull/6474">#6474</a>: chore(deps): bump faraday from 2.13.3 to 2.14.1</li>
 </ul>
 
-<h3 id="️-stats-8">📈️ Stats</h3>
+<h3 id="️-stats-9">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>66 commits</li>
@@ -4572,7 +5109,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-visualforce/7.22.0/net/source
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-9">Table Of Contents</h3>
+<h3 id="table-of-contents-10">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -4600,7 +5137,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-visualforce/7.22.0/net/source
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-7">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-8">🚀️ New and noteworthy</h3>
 
 <h4 id="️-new-java-26-support">🚀️ New: Java 26 Support</h4>
 <p>This release of PMD brings support for Java 26.</p>
@@ -4631,8 +5168,8 @@ checkstyle version during the build.</p>
   <li>The Apex module now supports <a href="https://docs.pmd-code.org/latest/pmd_userdocs_cpd.html#suppression">suppression</a> through <code class="language-plaintext highlighter-rouge">CPD-ON</code>/<code class="language-plaintext highlighter-rouge">CPD-OFF</code> comment pairs. See <a href="https://github.com/pmd/pmd/pull/6417">#6417</a></li>
 </ul>
 
-<h3 id="️-new-and-changed-rules-7">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-7">New Rules</h4>
+<h3 id="️-new-and-changed-rules-8">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-8">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.21.0/pmd_rules_java_design.html#publicmemberinnonpublictype"><code class="language-plaintext highlighter-rouge">PublicMemberInNonPublicType</code></a> detects public members (such as methods
 or fields) within non-public types. Non-public types should not declare public members, as their effective
@@ -4644,7 +5181,7 @@ highlighting such usage during code reviews and encouraging migration to officia
 the Foreign Function &amp; Memory API.</li>
 </ul>
 
-<h4 id="changed-rules-6">Changed Rules</h4>
+<h4 id="changed-rules-7">Changed Rules</h4>
 <p>The following rules have been changed to use a consistent implementation of enum based
 rule properties:</p>
 <ul>
@@ -4687,7 +5224,7 @@ rule properties:</p>
 <a href="https://docs.pmd-code.org/pmd-doc-7.21.0/pmd_rules_java_errorprone.html#unsupportedjdkapiusage"><code class="language-plaintext highlighter-rouge">UnsupportedJdkApiUsage</code></a>.</li>
 </ul>
 
-<h3 id="️-fixed-issues-9">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-10">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -4734,9 +5271,9 @@ rule properties:</p>
   </li>
 </ul>
 
-<h3 id="️-api-changes-6">🚨️ API Changes</h3>
+<h3 id="️-api-changes-7">🚨️ API Changes</h3>
 
-<h4 id="deprecations-4">Deprecations</h4>
+<h4 id="deprecations-5">Deprecations</h4>
 <ul>
   <li>core
     <ul>
@@ -4797,7 +5334,7 @@ to provide the enum at construction time.</li>
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-9">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-10">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6231">#6231</a>: [java] New Rule: PublicMemberInNonPublicType - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
@@ -4824,7 +5361,7 @@ to provide the enum at construction time.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6430">#6430</a>: [java] Fix #6364: Parse error with yield lambda - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates-9">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-10">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6367">#6367</a>: Bump PMD from 7.19.0 to 7.20.0</li>
@@ -4858,7 +5395,7 @@ to provide the enum at construction time.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6425">#6425</a>: chore(deps): bump org.apache.groovy:groovy from 5.0.3 to 5.0.4</li>
 </ul>
 
-<h3 id="️-stats-9">📈️ Stats</h3>
+<h3 id="️-stats-10">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>146 commits</li>
@@ -4872,7 +5409,7 @@ to provide the enum at construction time.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-10">Table Of Contents</h3>
+<h3 id="table-of-contents-11">Table Of Contents</h3>
 
 <ul>
   <li><a href="#changed-rules">🌟️ Changed Rules</a></li>
@@ -4894,7 +5431,7 @@ default is set to <code class="language-plaintext highlighter-rouge">compareTo</
 for these methods. To restore the old behavior, simply set this property to an empty value.</li>
 </ul>
 
-<h3 id="️-fixed-issues-10">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-11">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -4945,14 +5482,14 @@ for these methods. To restore the old behavior, simply set this property to an e
   </li>
 </ul>
 
-<h3 id="️-api-changes-7">🚨️ API Changes</h3>
+<h3 id="️-api-changes-8">🚨️ API Changes</h3>
 
-<h4 id="experimental-api-4">Experimental API</h4>
+<h4 id="experimental-api-5">Experimental API</h4>
 <ul>
   <li>pmd-java: <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.20.0/net/sourceforge/pmd/lang/java/types/OverloadSelectionResult.html#hadSeveralApplicableOverloads()"><code>OverloadSelectionResult#hadSeveralApplicableOverloads</code></a></li>
 </ul>
 
-<h3 id="️-merged-pull-requests-10">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-11">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6262">#6262</a>: [java] UnusedLocalVariable: fix false positive with guard in switch - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
@@ -4978,7 +5515,7 @@ for these methods. To restore the old behavior, simply set this property to an e
   <li><a href="https://github.com/pmd/pmd/pull/6363">#6363</a>: [apex] Add sca-extra ruleset for Salesforce Apex testing - <a href="https://github.com/metalshark">Beech Horn</a> (@metalshark)</li>
 </ul>
 
-<h3 id="️-dependency-updates-10">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-11">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6286">#6286</a>: Bump PMD from 7.18.0 to 7.19.0</li>
@@ -5016,7 +5553,7 @@ for these methods. To restore the old behavior, simply set this property to an e
   <li><a href="https://github.com/pmd/pmd/pull/6358">#6358</a>: chore(deps): bump bigdecimal from 4.0.0 to 4.0.1 in /docs</li>
 </ul>
 
-<h3 id="️-stats-10">📈️ Stats</h3>
+<h3 id="️-stats-11">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>102 commits</li>
@@ -5030,7 +5567,7 @@ for these methods. To restore the old behavior, simply set this property to an e
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-11">Table Of Contents</h3>
+<h3 id="table-of-contents-12">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -5055,7 +5592,7 @@ for these methods. To restore the old behavior, simply set this property to an e
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-8">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-9">🚀️ New and noteworthy</h3>
 
 <h4 id="updated-pmd-designer-2">Updated PMD Designer</h4>
 
@@ -5063,8 +5600,8 @@ for these methods. To restore the old behavior, simply set this property to an e
 For the changes, see <a href="https://github.com/pmd/pmd-designer/releases/tag/7.19.0">PMD Designer Changelog (7.19.0)</a>
 and <a href="https://github.com/pmd/pmd-designer/releases/tag/7.19.1">PMD Designer Changelog (7.19.1)</a>.</p>
 
-<h3 id="️-new-and-changed-rules-8">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-8">New Rules</h4>
+<h3 id="️-new-and-changed-rules-9">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-9">New Rules</h4>
 <ul>
   <li>The new Apex rule <a href="https://docs.pmd-code.org/pmd-doc-7.19.0/pmd_rules_apex_bestpractices.html#avoidfutureannotation"><code class="language-plaintext highlighter-rouge">AvoidFutureAnnotation</code></a> finds usages of the <code class="language-plaintext highlighter-rouge">@Future</code>
 annotation. It is a legacy way to execute asynchronous Apex code. New code should implement
@@ -5117,7 +5654,7 @@ instead or create a custom XPath based rule using
 deprecated in favor of the new rule <a href="https://docs.pmd-code.org/pmd-doc-7.19.0/pmd_rules_plsql_design.html#ncsscount"><code class="language-plaintext highlighter-rouge">NcssCount</code></a>.</li>
 </ul>
 
-<h3 id="️-fixed-issues-11">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-12">🐛️ Fixed Issues</h3>
 <ul>
   <li>core
     <ul>
@@ -5180,9 +5717,9 @@ deprecated in favor of the new rule <a href="https://docs.pmd-code.org/pmd-doc-7
   </li>
 </ul>
 
-<h3 id="️-api-changes-8">🚨️ API Changes</h3>
+<h3 id="️-api-changes-9">🚨️ API Changes</h3>
 
-<h4 id="deprecations-5">Deprecations</h4>
+<h4 id="deprecations-6">Deprecations</h4>
 <ul>
   <li>core
     <ul>
@@ -5215,7 +5752,7 @@ PL/SQL. For PMD 8.0.0 all these classes will be removed from pmd-core.</li>
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-11">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-12">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6081">#6081</a>: [java] Fix #6072: OverrideBothEqualsAndHashCodeOnComparable should not be required for record classes - <a href="https://github.com/UncleOwen">UncleOwen</a> (@UncleOwen)</li>
@@ -5245,7 +5782,7 @@ PL/SQL. For PMD 8.0.0 all these classes will be removed from pmd-core.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6282">#6282</a>: [java] Fix #6256: ignore invalid annotation type - <a href="https://github.com/adangel">Andreas Dangel</a> (@adangel)</li>
 </ul>
 
-<h3 id="️-dependency-updates-11">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-12">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6197">#6197</a>: Bump PMD from 7.17.0 to 7.18.0</li>
@@ -5277,7 +5814,7 @@ PL/SQL. For PMD 8.0.0 all these classes will be removed from pmd-core.</li>
   <li><a href="https://github.com/pmd/pmd/pull/6283">#6283</a>: Bump PMD Designer from 7.10.0 to 7.19.1</li>
 </ul>
 
-<h3 id="️-stats-11">📈️ Stats</h3>
+<h3 id="️-stats-12">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>122 commits</li>
@@ -5291,7 +5828,7 @@ PL/SQL. For PMD 8.0.0 all these classes will be removed from pmd-core.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-12">Table Of Contents</h3>
+<h3 id="table-of-contents-13">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀️ New and noteworthy</a>
@@ -5317,15 +5854,15 @@ PL/SQL. For PMD 8.0.0 all these classes will be removed from pmd-core.</li>
   <li><a href="#stats">📈️ Stats</a></li>
 </ul>
 
-<h3 id="️-new-and-noteworthy-9">🚀️ New and noteworthy</h3>
+<h3 id="️-new-and-noteworthy-10">🚀️ New and noteworthy</h3>
 
 <h4 id="build-requirement-is-java-17">Build Requirement is Java 17</h4>
 <p>From now on, Java 17 or newer is required to build PMD. PMD itself still remains compatible with Java 8,
 so that it still can be used in a pure Java 8 environment. This allows us to use the latest
 checkstyle version during the build.</p>
 
-<h3 id="️-new-and-changed-rules-9">🌟️ New and Changed Rules</h3>
-<h4 id="new-rules-9">New Rules</h4>
+<h3 id="️-new-and-changed-rules-10">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules-10">New Rules</h4>
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.18.0/pmd_rules_java_errorprone.html#identicalconditionalbranches"><code class="language-plaintext highlighter-rouge">IdenticalConditionalBranches</code></a> finds conditional statements
 that do the same thing when the condition is true and false. This is either incorrect or redundant.</li>
@@ -5336,7 +5873,7 @@ loops (do, while, for). But it has a property to flag also those labeled loops.<
 only make the code hard to read. This new rule will be part of the quickstart ruleset.</li>
 </ul>
 
-<h4 id="changed-rules-7">Changed Rules</h4>
+<h4 id="changed-rules-8">Changed Rules</h4>
 <ul>
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.18.0/pmd_rules_java_codestyle.html#confusingternary"><code class="language-plaintext highlighter-rouge">ConfusingTernary</code></a> has a new property <code class="language-plaintext highlighter-rouge">nullCheckBranch</code> to control, whether null-checks
 should be allowed (the default case) or should lead to a violation.</li>
@@ -5358,7 +5895,7 @@ again (otherwise it won’t be included anymore):
 <a href="https://docs.pmd-code.org/pmd-doc-7.18.0/pmd_rules_java_errorprone.html#avoidcatchinggenericexception"><code class="language-plaintext highlighter-rouge">AvoidCatchingGenericException</code></a>, which is now configurable.</li>
 </ul>
 
-<h3 id="️-fixed-issues-12">🐛️ Fixed Issues</h3>
+<h3 id="️-fixed-issues-13">🐛️ Fixed Issues</h3>
 <ul>
   <li>general
     <ul>
@@ -5461,9 +5998,9 @@ again (otherwise it won’t be included anymore):
   </li>
 </ul>
 
-<h3 id="️-api-changes-9">🚨️ API Changes</h3>
+<h3 id="️-api-changes-10">🚨️ API Changes</h3>
 
-<h4 id="deprecations-6">Deprecations</h4>
+<h4 id="deprecations-7">Deprecations</h4>
 <ul>
   <li>java
     <ul>
@@ -5479,7 +6016,7 @@ used anymore and are not required to be implemented anymore:
   </li>
 </ul>
 
-<h3 id="️-merged-pull-requests-12">✨️ Merged pull requests</h3>
+<h3 id="️-merged-pull-requests-13">✨️ Merged pull requests</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6021">#6021</a>: [java] Fix #5569: ExcessiveImports/ExcessiveParameterList/ExcessivePublicCount include the metric in the message - <a href="https://github.com/UncleOwen">UncleOwen</a> (@UncleOwen)</li>
@@ -5532,7 +6069,7 @@ used anymore and are not required to be implemented anymore:
   <li><a href="https://github.com/pmd/pmd/pull/6191">#6191</a>: [java] HardCodedCryptoKey: NPE when constants from parent class are used - <a href="https://github.com/zbynek">Zbynek Konecny</a> (@zbynek)</li>
 </ul>
 
-<h3 id="️-dependency-updates-12">📦️ Dependency updates</h3>
+<h3 id="️-dependency-updates-13">📦️ Dependency updates</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li><a href="https://github.com/pmd/pmd/pull/6034">#6034</a>: chore(deps): bump com.puppycrawl.tools:checkstyle from 10.26.1 to 11.0.1</li>
@@ -5590,7 +6127,7 @@ used anymore and are not required to be implemented anymore:
   <li><a href="https://github.com/pmd/pmd/pull/6182">#6182</a>: chore(deps-dev): bump net.bytebuddy:byte-buddy from 1.17.7 to 1.17.8</li>
 </ul>
 
-<h3 id="️-stats-12">📈️ Stats</h3>
+<h3 id="️-stats-13">📈️ Stats</h3>
 <!-- content will be automatically generated, see /do-release.sh -->
 <ul>
   <li>233 commits</li>
@@ -5604,7 +6141,7 @@ used anymore and are not required to be implemented anymore:
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-13">Table Of Contents</h3>
+<h3 id="table-of-contents-14">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -5770,14 +6307,14 @@ See <a href="https://docs.pmd-code.org/pmd-doc-7.17.0/pmd_userdocs_cpd_report_fo
 </ul>
 
 <h3 id="-api-changes">🚨 API Changes</h3>
-<h4 id="deprecations-7">Deprecations</h4>
+<h4 id="deprecations-8">Deprecations</h4>
 <ul>
   <li>pmd-java:
     <ul>
       <li><a href="https://docs.pmd-code.org/apidocs/pmd-java/7.17.0/net/sourceforge/pmd/lang/java/symbols/JClassSymbol.html#annotationAppliesTo(java.lang.annotation.ElementType)"><code>JClassSymbol#annotationAppliesTo</code></a>: Use
 <a href="https://docs.pmd-code.org/apidocs/pmd-java/7.17.0/net/sourceforge/pmd/lang/java/symbols/JClassSymbol.html#annotationAppliesToContext(java.lang.annotation.ElementType,net.sourceforge.pmd.lang.LanguageVersion)"><code>JClassSymbol#annotationAppliesToContext</code></a>
 instead.
-        <h4 id="experimental-api-5">Experimental API</h4>
+        <h4 id="experimental-api-6">Experimental API</h4>
       </li>
     </ul>
   </li>
@@ -5805,7 +6342,7 @@ are <em>no</em> suppressed violations, then this was not possible. Now the <code
 empty. This is available in version 1.1.1 of the schema.
 See <a href="https://docs.pmd-code.org/pmd-doc-7.17.0/pmd_userdocs_extending_testing.html">Testing your rules</a> for more information.</p>
 
-<h4 id="deprecations-8">Deprecations</h4>
+<h4 id="deprecations-9">Deprecations</h4>
 <ul>
   <li>test
     <ul>
@@ -5911,7 +6448,7 @@ PMD has the rule <a href="https://docs.pmd-code.org/pmd-doc-7.17.0/pmd_rules_xml
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-14">Table Of Contents</h3>
+<h3 id="table-of-contents-15">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6078,7 +6615,7 @@ stable API.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-15">Table Of Contents</h3>
+<h3 id="table-of-contents-16">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6225,7 +6762,7 @@ is now only in the module “pmd-test-schema”. It has been removed from the ol
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-16">Table Of Contents</h3>
+<h3 id="table-of-contents-17">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6360,7 +6897,7 @@ for a list of common, shared parameters that are valid for both commands.</p>
   <li>The option <code class="language-plaintext highlighter-rouge">--ignore-list</code> in PMD is renamed to <code class="language-plaintext highlighter-rouge">--exclude-file-list</code>.</li>
 </ul>
 
-<h4 id="deprecations-9">Deprecations</h4>
+<h4 id="deprecations-10">Deprecations</h4>
 <ul>
   <li>CLI
     <ul>
@@ -6460,7 +6997,7 @@ and uses Long instead of BigInteger.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-17">Table Of Contents</h3>
+<h3 id="table-of-contents-18">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6556,7 +7093,7 @@ Shadowing these namespaces in this way can lead to confusion and unexpected beha
 
 <h3 id="-api-changes-4">🚨 API Changes</h3>
 
-<h4 id="deprecations-10">Deprecations</h4>
+<h4 id="deprecations-11">Deprecations</h4>
 <ul>
   <li><a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.13.0/net/sourceforge/pmd/lang/xml/pom/PomLanguageModule.html#"><code>net.sourceforge.pmd.lang.xml.pom.PomLanguageModule</code></a> is deprecated. POM is now a dialect of XML.
 Use <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.13.0/net/sourceforge/pmd/lang/xml/pom/PomDialectModule.html#"><code>PomDialectModule</code></a> instead.</li>
@@ -6566,7 +7103,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.13.0/net/sourceforge/pm
 Use <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.13.0/net/sourceforge/pmd/lang/xml/xsl/XslDialectModule.html#"><code>XslDialectModule</code></a> instead.</li>
 </ul>
 
-<h4 id="experimental-api-6">Experimental API</h4>
+<h4 id="experimental-api-7">Experimental API</h4>
 <ul>
   <li>The core API around support for language dialects:
     <ul>
@@ -6642,7 +7179,7 @@ Use <a href="https://docs.pmd-code.org/apidocs/pmd-xml/7.13.0/net/sourceforge/pm
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-18">Table Of Contents</h3>
+<h3 id="table-of-contents-19">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6717,7 +7254,7 @@ annotation to make this clear.</li>
 </ul>
 
 <h3 id="-api-changes-5">🚨 API Changes</h3>
-<h4 id="deprecations-11">Deprecations</h4>
+<h4 id="deprecations-12">Deprecations</h4>
 <ul>
   <li>java
     <ul>
@@ -6801,7 +7338,7 @@ internally and not needed anymore.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-19">Table Of Contents</h3>
+<h3 id="table-of-contents-20">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -6878,7 +7415,7 @@ See the page <a href="pmd_userdocs_signed_releases.html">Signed Releases</a> in 
 </ul>
 
 <h3 id="-api-changes-6">🚨 API Changes</h3>
-<h4 id="deprecations-12">Deprecations</h4>
+<h4 id="deprecations-13">Deprecations</h4>
 <ul>
   <li>java
     <ul>
@@ -6957,7 +7494,7 @@ is more flexible.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-20">Table Of Contents</h3>
+<h3 id="table-of-contents-21">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -7032,7 +7569,7 @@ For the changes, see <a href="https://github.com/pmd/pmd-designer/releases/tag/7
 
 <h3 id="-new-and-changed-rules">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-10">New Rules</h4>
+<h4 id="new-rules-11">New Rules</h4>
 
 <ul>
   <li>The new Java rule <a href="https://docs.pmd-code.org/pmd-doc-7.10.0/pmd_rules_java_bestpractices.html#exhaustiveswitchhasdefault"><code class="language-plaintext highlighter-rouge">ExhaustiveSwitchHasDefault</code></a> finds switch statements and
@@ -7135,7 +7672,7 @@ and has been removed from Java for now. We now cleaned up the PMD implementation
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-21">Table Of Contents</h3>
+<h3 id="table-of-contents-22">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -7188,7 +7725,7 @@ It is shipped in the new module <code class="language-plaintext highlighter-roug
 
 <h3 id="-api-changes-8">🚨 API Changes</h3>
 
-<h4 id="experimental-api-7">Experimental API</h4>
+<h4 id="experimental-api-8">Experimental API</h4>
 
 <ul>
   <li>pmd-core: <a href="https://docs.pmd-code.org/apidocs/pmd-core/7.9.0/net/sourceforge/pmd/reporting/RuleContext.html#addViolationWithPosition(net.sourceforge.pmd.reporting.Reportable,net.sourceforge.pmd.lang.ast.AstInfo,net.sourceforge.pmd.lang.document.FileLocation,java.lang.String,java.lang.Object...)"><code>RuleContext#addViolationWithPosition</code></a></li>
@@ -7247,7 +7784,7 @@ It is shipped in the new module <code class="language-plaintext highlighter-roug
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-22">Table Of Contents</h3>
+<h3 id="table-of-contents-23">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a></li>
@@ -7271,7 +7808,7 @@ It is shipped in the new module <code class="language-plaintext highlighter-roug
 
 <h3 id="-new-and-changed-rules-1">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-11">New Rules</h4>
+<h4 id="new-rules-12">New Rules</h4>
 <ul>
   <li>The new Apex rule <a href="https://docs.pmd-code.org/pmd-doc-7.8.0/pmd_rules_apex_bestpractices.html#queueablewithoutfinalizer"><code class="language-plaintext highlighter-rouge">QueueableWithoutFinalizer</code></a> detects when the Queueable interface
 is used but a Finalizer is not attached. Without attaching a Finalizer, there is no way of designing error
@@ -7341,7 +7878,7 @@ recovery actions should the Queueable action fail.</li>
 
 <h3 id="-api-changes-9">🚨 API Changes</h3>
 
-<h4 id="deprecations-13">Deprecations</h4>
+<h4 id="deprecations-14">Deprecations</h4>
 <ul>
   <li>pmd-coco
     <ul>
@@ -7481,7 +8018,7 @@ instead (note different package <code class="language-plaintext highlighter-roug
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-23">Table Of Contents</h3>
+<h3 id="table-of-contents-24">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -7513,7 +8050,7 @@ See <a href="https://github.com/pmd/pmd/pull/5040">PR #5040</a> for details.</p>
 
 <h3 id="-rule-changes">🌟 Rule Changes</h3>
 
-<h4 id="changed-rules-8">Changed Rules</h4>
+<h4 id="changed-rules-9">Changed Rules</h4>
 <ul>
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_bestpractices.html#switchstmtsshouldhavedefault"><code class="language-plaintext highlighter-rouge">SwitchStmtsShouldHaveDefault</code></a> (Java Best Practices) doesn’t report empty switch statements anymore.
 To detect these, use <a href="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_codestyle.html#emptycontrolstatement"><code class="language-plaintext highlighter-rouge">EmptyControlStatement</code></a>.</li>
@@ -7665,7 +8202,7 @@ and to Switch Expressions:
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-24">Table Of Contents</h3>
+<h3 id="table-of-contents-25">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -7805,7 +8342,7 @@ well (Settings &gt; Default Branch).</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-25">Table Of Contents</h3>
+<h3 id="table-of-contents-26">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-java-23-support">🚀 New: Java 23 Support</a></li>
@@ -7907,7 +8444,7 @@ on the Console API (e.g. <code class="language-plaintext highlighter-rouge">cons
 </ul>
 
 <h3 id="-api-changes-12">🚨 API Changes</h3>
-<h4 id="deprecations-14">Deprecations</h4>
+<h4 id="deprecations-15">Deprecations</h4>
 <ul>
   <li>pmd-jsp
     <ul>
@@ -7983,7 +8520,7 @@ because this is an implementation class that should not be used directly.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-26">Table Of Contents</h3>
+<h3 id="table-of-contents-27">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-changed-rules">🌟 New and changed rules</a>
@@ -8001,13 +8538,13 @@ because this is an implementation class that should not be used directly.</li>
 
 <h3 id="-new-and-changed-rules-2">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-12">New Rules</h4>
+<h4 id="new-rules-13">New Rules</h4>
 <ul>
   <li>The new Apex rule <a href="https://docs.pmd-code.org/pmd-doc-7.4.0/pmd_rules_apex_performance.html#avoidnonrestrictivequeries"><code class="language-plaintext highlighter-rouge">AvoidNonRestrictiveQueries</code></a> finds SOQL and SOSL queries without a where
 or limit statement. This can quickly cause governor limit exceptions.</li>
 </ul>
 
-<h4 id="changed-rules-9">Changed rules</h4>
+<h4 id="changed-rules-10">Changed rules</h4>
 <ul>
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.4.0/pmd_rules_apex_codestyle.html#classnamingconventions"><code class="language-plaintext highlighter-rouge">ClassNamingConventions</code></a> (Apex Codestyle): Two new properties to configure different patterns
 for inner classes and interfaces: <code class="language-plaintext highlighter-rouge">innerClassPattern</code> and <code class="language-plaintext highlighter-rouge">innerInterfacePattern</code>.</li>
@@ -8115,7 +8652,7 @@ The old rule name still works but is deprecated.</li>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-27">Table Of Contents</h3>
+<h3 id="table-of-contents-28">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -8315,7 +8852,7 @@ See above for details.</p>
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-28">Table Of Contents</h3>
+<h3 id="table-of-contents-29">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -8434,7 +8971,7 @@ For the changes, see <a href="https://github.com/pmd/pmd-designer/releases/tag/7
 
 <p>This is a minor release.</p>
 
-<h3 id="table-of-contents-29">Table Of Contents</h3>
+<h3 id="table-of-contents-30">Table Of Contents</h3>
 
 <ul>
   <li><a href="#new-and-noteworthy">🚀 New and noteworthy</a>
@@ -9587,7 +10124,7 @@ You can see the progress in <a href="https://github.com/pmd/pmd/issues/3898">PMD
 for all.</p>
 </div>
 
-<h3 id="table-of-contents-30">Table Of Contents</h3>
+<h3 id="table-of-contents-31">Table Of Contents</h3>
 
 <ul>
   <li><a href="#changes-since-7.0.0-rc3">Changes since 7.0.0-rc3</a>
@@ -10229,7 +10766,7 @@ or be omitted.</li>
 
 <h3 id="-new-and-changed-rules-3">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-13">New Rules</h4>
+<h4 id="new-rules-14">New Rules</h4>
 
 <p><strong>Apex</strong></p>
 <ul>
@@ -10255,7 +10792,7 @@ or be omitted.</li>
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.0.0-rc4/pmd_rules_swift_errorprone.html#forcetry"><code class="language-plaintext highlighter-rouge">ForceTry</code></a></li>
 </ul>
 
-<h4 id="changed-rules-10">Changed Rules</h4>
+<h4 id="changed-rules-11">Changed Rules</h4>
 
 <p><strong>General changes</strong></p>
 
@@ -10822,7 +11359,7 @@ You can see the progress in <a href="https://github.com/pmd/pmd/issues/3898">PMD
 for all.</p>
 </div>
 
-<h3 id="table-of-contents-31">Table Of Contents</h3>
+<h3 id="table-of-contents-32">Table Of Contents</h3>
 
 <ul>
   <li><a href="#changes-since-7.0.0-rc2">Changes since 7.0.0-rc2</a>
@@ -11131,7 +11668,7 @@ literals were ignored. The new option additional ignores identifiers as well in 
 
 <h3 id="-new-and-changed-rules-4">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-14">New Rules</h4>
+<h4 id="new-rules-15">New Rules</h4>
 
 <p><strong>Apex</strong></p>
 <ul>
@@ -11157,7 +11694,7 @@ literals were ignored. The new option additional ignores identifiers as well in 
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.0.0-rc3/pmd_rules_swift_errorprone.html#forcetry"><code class="language-plaintext highlighter-rouge">ForceTry</code></a></li>
 </ul>
 
-<h4 id="changed-rules-11">Changed Rules</h4>
+<h4 id="changed-rules-12">Changed Rules</h4>
 
 <p><strong>General changes</strong></p>
 
@@ -11686,7 +12223,7 @@ You can see the progress in <a href="https://github.com/pmd/pmd/issues/3898">PMD
 for all.</p>
 </div>
 
-<h3 id="table-of-contents-32">Table Of Contents</h3>
+<h3 id="table-of-contents-33">Table Of Contents</h3>
 
 <ul>
   <li><a href="#changes-since-7.0.0-rc1">Changes since 7.0.0-rc1</a>
@@ -11951,7 +12488,7 @@ in the new module <code class="language-plaintext highlighter-rouge">pmd-julia</
 
 <h3 id="-new-and-changed-rules-5">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-15">New Rules</h4>
+<h4 id="new-rules-16">New Rules</h4>
 
 <p><strong>Apex</strong></p>
 <ul>
@@ -11977,7 +12514,7 @@ in the new module <code class="language-plaintext highlighter-rouge">pmd-julia</
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.0.0-rc2/pmd_rules_swift_errorprone.html#forcetry"><code class="language-plaintext highlighter-rouge">ForceTry</code></a></li>
 </ul>
 
-<h4 id="changed-rules-12">Changed Rules</h4>
+<h4 id="changed-rules-13">Changed Rules</h4>
 
 <p><strong>General changes</strong></p>
 
@@ -12472,7 +13009,7 @@ You can see the progress in <a href="https://github.com/pmd/pmd/issues/3898">PMD
 for all.</p>
 </div>
 
-<h3 id="table-of-contents-33">Table Of Contents</h3>
+<h3 id="table-of-contents-34">Table Of Contents</h3>
 
 <ul>
   <li><a href="#🚀-major-features-and-enhancements">🚀 Major Features and Enhancements</a>
@@ -12604,7 +13141,7 @@ For more information on the languages, see the <a href="pmd_release_notes_old_pm
 
 <h3 id="-new-and-changed-rules-6">🌟 New and changed rules</h3>
 
-<h4 id="new-rules-16">New Rules</h4>
+<h4 id="new-rules-17">New Rules</h4>
 
 <p><strong>Apex</strong></p>
 <ul>
@@ -12630,7 +13167,7 @@ For more information on the languages, see the <a href="pmd_release_notes_old_pm
   <li><a href="https://docs.pmd-code.org/pmd-doc-7.0.0-rc1/pmd_rules_swift_errorprone.html#forcetry"><code class="language-plaintext highlighter-rouge">ForceTry</code></a></li>
 </ul>
 
-<h4 id="changed-rules-13">Changed Rules</h4>
+<h4 id="changed-rules-14">Changed Rules</h4>
 
 <p><strong>Java</strong></p>
 
