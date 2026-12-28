@@ -183,6 +183,7 @@ supported by PMD is requested. See [Providing the auxiliary classpath](https://d
 * java-codestyle
     * [#3791](https://github.com/pmd/pmd/issues/3791): \[java] UnnecessaryConstructor: False positive with annotated ctor
     * [#7331](https://github.com/pmd/pmd/issues/7331): \[java] New Rule: Unnecessary string concatenation
+    * [#7595](https://github.com/pmd/pmd/issues/7595): \[java] LambdaCanBeMethodReference: False positive when the receiver contains a method call
 * java-design
     * [#4022](https://github.com/pmd/pmd/issues/4022): \[java] ImmutableField: false negative when only assigned in non-static initializer
     * [#4547](https://github.com/pmd/pmd/issues/4547): \[java] ImmutableField: false negative on static field

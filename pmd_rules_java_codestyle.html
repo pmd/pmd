@@ -3280,7 +3280,7 @@ branch.</p>
 
 <p>In some cases rewriting a lambda to a method reference can change the semantics of the code. For instance in <code class="language-plaintext highlighter-rouge">(x) -&gt; someVar.call(x)</code>, the invocation of the lambda may produce a NullPointerException (NPE) if <code class="language-plaintext highlighter-rouge">someVar</code> is null. The method reference <code class="language-plaintext highlighter-rouge">someVar::call</code> will also NPE if <code class="language-plaintext highlighter-rouge">someVar</code> is null, but it will do so at the point the method reference is created, while the lambda is created without error and its NPE is only thrown if the lambda is invoked (which may be never). Code should probably not rely on this subtle semantic difference, therefore these potentially problematic lambdas are also reported by default. This behavior can be disabled by setting the property <code class="language-plaintext highlighter-rouge">ignoreIfMayNPE</code> to <code class="language-plaintext highlighter-rouge">true</code>.</p>
 
-<p>The property <code class="language-plaintext highlighter-rouge">ignoreIfMayNPE</code> is true by default. By default, calls whose receiver is itself a method call are ignored, because they could cause side effects. This may be changed by setting the property <code class="language-plaintext highlighter-rouge">ignoreIfReceiverIsMethod</code> to <code class="language-plaintext highlighter-rouge">false</code>.</p>
+<p>The property <code class="language-plaintext highlighter-rouge">ignoreIfMayNPE</code> is true by default. By default, calls whose receiver is or contains a method call are ignored, because they could cause side effects. This may be changed by setting the property <code class="language-plaintext highlighter-rouge">ignoreIfReceiverIsMethod</code> to <code class="language-plaintext highlighter-rouge">false</code>.</p>
 
 <p>Scope limitations:</p>
 <ul>
@@ -3323,7 +3323,7 @@ branch.</p>
     <tr>
       <td>ignoreIfReceiverIsMethod</td>
       <td>true</td>
-      <td>Ignore if the receiver of the method reference is a method call. These may cause side effects that often should prevent the conversion to a method reference.</td>
+      <td>Ignore if the receiver of the method reference is or contains a method call. These may cause side effects that often should prevent the conversion to a method reference.</td>
     </tr>
   </tbody>
 </table>
