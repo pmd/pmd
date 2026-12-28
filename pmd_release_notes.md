@@ -10,6 +10,7 @@ This is a minor release.
 ### Table Of Contents
 
 * [🚀️ New and noteworthy](#new-and-noteworthy)
+    * [Security fixes](#security-fixes)
     * [Rule tests fail when a rule cannot be initialized](#rule-tests-fail-when-a-rule-cannot-be-initialized)
     * [✨ New CPD report format SARIF](#new-cpd-report-format-sarif)
     * [CPD respects `--relativize-paths-with`](#cpd-respects---relativize-paths-with)
@@ -27,6 +28,22 @@ This is a minor release.
 * [📈️ Stats](#stats)
 
 ### 🚀️ New and noteworthy
+#### Security fixes
+All known security vulnerabilities are described in full detail on the page
+[PMD Security](https://docs.pmd-code.org/pmd-doc-7.31.0-SNAPSHOT/pmd_about_security.html). This release, the following
+security vulnerabilities were fixed:
+*   [GHSA-g9qq-q6c7-6pfr](https://github.com/pmd/pmd/security/advisories/GHSA-g9qq-q6c7-6pfr):
+    XSS via unescaped file name in CPD's Markdown format.  
+    The CPD `markdown` report format wrote the names of files with duplications into the report without
+    escaping. A source file with a crafted name could inject raw HTML, Markdown links or images, or new
+    block-level content into the report. If the report is rendered by a Markdown pipeline that passes raw
+    HTML or `javascript:` links through, this allows stored XSS for anyone viewing it. This affects setups
+    where CPD analyzes untrusted source code (e.g. a pull request from an external contributor) and the
+    Markdown report is rendered and published. File names are now escaped for Markdown, so they always
+    render as literal text.  
+    Affected versions: `net.sourceforge.pmd:pmd-core` >= 7.17.0, <= 7.30.0. If you use the CPD markdown
+    report format, it is recommended to upgrade PMD.  
+    Reported by [Aditay Kumar](https://github.com/adityasunny06help-coder) (@adityasunny06help-coder).
 
 #### Rule tests fail when a rule cannot be initialized
 

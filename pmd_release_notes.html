@@ -2062,6 +2062,24 @@
 <p>This is a minor release.</p>
 
 <h3 id="️-new-and-noteworthy">🚀️ New and noteworthy</h3>
+<h4 id="security-fixes">Security fixes</h4>
+<p>All known security vulnerabilities are described in full detail on the page
+<a href="pmd_about_security.html">PMD Security</a>. This release, the following
+security vulnerabilities were fixed:</p>
+<ul>
+  <li><a href="https://github.com/pmd/pmd/security/advisories/GHSA-g9qq-q6c7-6pfr">GHSA-g9qq-q6c7-6pfr</a>:
+XSS via unescaped file name in CPD’s Markdown format.<br />
+The CPD <code class="language-plaintext highlighter-rouge">markdown</code> report format wrote the names of files with duplications into the report without
+escaping. A source file with a crafted name could inject raw HTML, Markdown links or images, or new
+block-level content into the report. If the report is rendered by a Markdown pipeline that passes raw
+HTML or <code class="language-plaintext highlighter-rouge">javascript:</code> links through, this allows stored XSS for anyone viewing it. This affects setups
+where CPD analyzes untrusted source code (e.g. a pull request from an external contributor) and the
+Markdown report is rendered and published. File names are now escaped for Markdown, so they always
+render as literal text.<br />
+Affected versions: <code class="language-plaintext highlighter-rouge">net.sourceforge.pmd:pmd-core</code> &gt;= 7.17.0, &lt;= 7.30.0. If you use the CPD markdown
+report format, it is recommended to upgrade PMD.<br />
+Reported by <a href="https://github.com/adityasunny06help-coder">Aditay Kumar</a> (@adityasunny06help-coder).</li>
+</ul>
 
 <h4 id="rule-tests-fail-when-a-rule-cannot-be-initialized">Rule tests fail when a rule cannot be initialized</h4>
 
@@ -2451,7 +2469,7 @@ distribution about 18 MB smaller.</li>
         <div class="col-lg-12 footer">
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
-             Site last generated: Dec 27, 2026 <br />
+             Site last generated: Dec 28, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

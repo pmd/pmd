@@ -2058,6 +2058,86 @@
 
 <h2 id="security-vulnerabilities">Security Vulnerabilities</h2>
 
+<h3 id="ghsa-g9qq-q6c7-6pfr">GHSA-g9qq-q6c7-6pfr</h3>
+<p><strong>Published:</strong> 2026-12-28</p>
+
+<p><strong>CVE:</strong> Requested</p>
+
+<p><strong>Severity:</strong> Low</p>
+
+<p><strong>Summary:</strong></p>
+
+<p>The CPD <code class="language-plaintext highlighter-rouge">markdown</code> report format writes the display name of each file containing a duplication into the report
+without any Markdown/HTML escaping. A crafted source file name therefore injects arbitrary raw HTML into the
+generated Markdown report. When rendered by a Markdown pipeline that passes raw HTML through
+(e.g. Python-Markdown default settings, many static-site generators, internal report portals), this is
+stored XSS for whoever views the rendered report.
+In sanitizing renderers (GitHub/GitLab) event handlers are stripped, but attacker-controlled
+links/images/content can still be injected.
+MarkdownRenderer carefully computes a safe code-fence length for the snippet but does not escape the file name at all.</p>
+
+<p><strong>Versions Affected:</strong></p>
+
+<ul>
+  <li>net.sourceforge.pmd:pmd-core &gt;= 7.17.0, &lt;= 7.30.0</li>
+</ul>
+
+<p><strong>Details:</strong></p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">MarkdownRenderer.java</code>:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">private static final String STARTING_AT_LINE_TEMPLATE = "* Starting at line %d of %s\n";</code></li>
+      <li>… <code class="language-plaintext highlighter-rouge">writer.append(String.format(STARTING_AT_LINE_TEMPLATE, loc.getStartLine(), report.getDisplayName(loc.getFileId())));</code></li>
+      <li>The display name is attacker-controlled when PMD/CPD analyzes an untrusted source tree
+(PR in CI, delivered source package), because it contains the file name verbatim.</li>
+    </ul>
+  </li>
+</ul>
+
+<p><strong>PoC:</strong></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mkdir -p src
+CODE='class Dup { int a=1; int b=2; int c=3; int d=4; int e=5; int f=6; }'
+printf '%s\n' "$CODE" &gt; 'src/&lt;img src=x onerror=alert(1)&gt;.java'
+printf '%s\n' "$CODE" &gt; src/x.java
+printf '%s\n' "$CODE" &gt; src/y.java
+
+pmd cpd -d src -l java --minimum-tokens 10 -f markdown -r cpd.md
+</code></pre></div></div>
+
+<p>Generated cpd.md contains unescaped:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>* Starting at line 1 of /path/to/src/&lt;img src=x onerror=alert(1)&gt;.java
+</code></pre></div></div>
+
+<p>Rendering with Python-Markdown (default) preserves onerror=alert(1) verbatim, so script executes when rendered
+report is viewed. A file name containing newlines also allows block-level raw HTML injection.</p>
+
+<p><strong>Impact:</strong></p>
+
+<p>Attacker who can get a crafted file name into a source tree analyzed by CPD (e.g. PR whose CI publishes/renders
+the CPD Markdown report) can inject arbitrary HTML: stored XSS in non-sanitizing pipelines, content spoofing
+even in sanitizing ones.</p>
+
+<p><strong>Fixes:</strong></p>
+<ul>
+  <li>See <a href="https://github.com/pmd/pmd/pull/7601">#7601</a> [core] CPD MarkdownRenderer: Properly escape file names</li>
+  <li>File names are now escaped for Markdown instead of being written verbatim: line breaks are replaced by spaces,
+so a file name can no longer start new block-level content, and the characters <code class="language-plaintext highlighter-rouge">\ ` * _ [ ] ( ) &lt; &gt; ! &amp; # | ~</code>
+are backslash-escaped, so raw HTML, entities, links, images, emphasis and code fences render as literal text.</li>
+</ul>
+
+<p><strong>Credits:</strong></p>
+<ul>
+  <li>Reported by <a href="https://github.com/adityasunny06help-coder">Aditay Kumar</a> (@adityasunny06help-coder)</li>
+</ul>
+
+<p><strong>References:</strong></p>
+<ul>
+  <li><a href="https://github.com/pmd/pmd/security/advisories/GHSA-g9qq-q6c7-6pfr">GHSA-g9qq-q6c7-6pfr</a> - XSS via unescaped file name in CPD’s Markdown format</li>
+</ul>
+
 <h3 id="ghsa-p8c4-pmh9-36vf">GHSA-p8c4-pmh9-36vf</h3>
 <p><strong>Published:</strong> 2026-11-27</p>
 
@@ -3098,7 +3178,7 @@ because of a 2017-09-15 change.)</p>
             &copy;2026 PMD Open Source Project. All rights
             reserved. <br />
             <span>Page last updated:</span>
-            November 2026 (7.30.0)<br /> Site last generated: Dec 27, 2026 <br />
+            November 2026 (7.30.0)<br /> Site last generated: Dec 28, 2026 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>
