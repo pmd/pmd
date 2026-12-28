@@ -78,7 +78,7 @@ public abstract class AbstractAnalysisPmdSubcommand<C extends AbstractConfigurat
 
         @Option(names = {"--relativize-paths-with", "-z"}, description = "Path relative to which directories are rendered in the report. "
                                                                          + "This option allows shortening directories in the report; "
-                                                                         + "without it, paths are rendered as mentioned in the source directory (option \"--dir\"). "
+                                                                         + "without it, PMD renders paths as mentioned in the source directory (option \"--dir\") and CPD renders absolute paths. "
                                                                          + "The option can be repeated, in which case the shortest relative path will be used. "
                                                                          + "If the root path is mentioned (e.g. \"/\" or \"C:\\\"), then the paths will be rendered as absolute.",
                 arity = "1..*", split = ",")

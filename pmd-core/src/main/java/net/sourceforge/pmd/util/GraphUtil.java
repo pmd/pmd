@@ -39,7 +39,7 @@ public final class GraphUtil {
         Function<? super V, String> labelFun
     ) {
         // generates a DOT representation of the lattice
-        // Visualize eg at http://webgraphviz.com/
+        // Visualize eg at https://dreampuf.github.io/GraphvizOnline/
         StringBuilder sb = new StringBuilder("strict digraph {\n");
         Map<V, String> ids = new HashMap<>();
         int i = 0;
@@ -49,10 +49,10 @@ public final class GraphUtil {
             String id = "n" + i++;
             ids.put(node, id);
             sb.append(id)
-              .append(" [ shape=box, color=")
-              .append(colorFun.apply(node).toDot())
-              .append(", label=\"")
-              .append(escapeDotString(labelFun.apply(node)))
+                .append(" [ shape=box, color=")
+                .append(colorFun.apply(node).toDot())
+                .append(", label=\"")
+                .append(escapeDotString(labelFun.apply(node)))
                 .append("\" ];\n");
         }
 

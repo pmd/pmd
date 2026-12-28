@@ -6,14 +6,18 @@ package net.sourceforge.pmd.lang.java.internal;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.lang.JvmLanguagePropertyBundle;
+import net.sourceforge.pmd.lang.LanguageVersion;
 import net.sourceforge.pmd.lang.LanguageVersionHandler;
 import net.sourceforge.pmd.lang.ast.Parser;
 import net.sourceforge.pmd.lang.impl.BatchLanguageProcessor;
@@ -46,6 +50,14 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
     implements LanguageVersionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(JavaLanguageProcessor.class);
+
+    /**
+     * AuxClasspathLoaders, for which the warning about an unsupported java version has been logged already.
+     * If AuxClasspathLoaders are reused (see {@link AuxClasspathLoader#enableReuse(int)}), e.g. in an IDE plugin
+     * or in tests, the warning would be the same every time, as the java version and the auxClasspath are the same.
+     */
+    private static final Set<AuxClasspathLoader> WARNED_UNSUPPORTED_JAVA_VERSION =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private final LanguageMetricsProvider myMetricsProvider = new JavaMetricsProvider();
     private final JavaParser parser;
@@ -82,17 +94,33 @@ public class JavaLanguageProcessor extends BatchLanguageProcessor<JavaLanguagePr
                     "Set env var PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true to disable this warning.");
             if (!AuxClasspathUtil.containsPlatformClasspath(auxClasspath)) {
                 Path platformClasspath = AuxClasspathUtil.getPlatformClasspath();
-
-                warnOrDebugLogger.log(LOG, "Adding current platform {} to auxClasspath, which could be the wrong java version. "
-                                + "Please add the correct jrt-fs.jar explicitly to the auxClasspath. "
-                                + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath",
-                        platformClasspath);
+                // The current runtime could be the wrong java version, but this is checked later.
+                LOG.debug("Adding current platform {} to auxClasspath", platformClasspath);
                 auxClasspath.add(platformClasspath);
             }
             String expandedAuxClasspath = AuxClasspathUtil.toRawClasspath(auxClasspath);
             LOG.debug("Using auxClasspath as analysis classloader: {}", expandedAuxClasspath);
-            this.auxClasspathLoader = AuxClasspathLoader.create(expandedAuxClasspath, warnOrDebugLogger);
+
+            // Note: It is enough to check this once and not for every file: all Java files are parsed with
+            // the same version, as FileCollector rejects files with a different version than the default.
+            // PmdAnalysis makes sure, that the language properties use this version, too.
+            LanguageVersion defaultLanguageVersion = properties.getLanguageVersion();
+            int requestedMajorJavaVersion = JavaLanguageProperties.getInternalJdkVersion(defaultLanguageVersion);
+
+            this.auxClasspathLoader = AuxClasspathLoader.create(requestedMajorJavaVersion, expandedAuxClasspath, warnOrDebugLogger);
             this.typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
+
+            if (!auxClasspathLoader.verifyJavaVersion()
+                    // a reused instance logs the warning only once. Disabled warnings are always logged at debug level.
+                    && (disableWarnings || WARNED_UNSUPPORTED_JAVA_VERSION.add(auxClasspathLoader))) {
+                // The requested version might just be the default (latest) version, because no version has
+                // been configured. Then adding a jrt-fs.jar doesn't help, but setting the version does.
+                warnOrDebugLogger.log(LOG, "The provided auxClasspath doesn't support requested java version {}. "
+                                + "Either add the jrt-fs.jar of Java {} explicitly to the auxClasspath, "
+                                + "or set the java version of the analyzed code, e.g. with the CLI option --use-version. "
+                                + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath",
+                        requestedMajorJavaVersion, requestedMajorJavaVersion);
+            }
         }
     }
 

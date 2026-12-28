@@ -1,9 +1,9 @@
 repository: pmd/pmd
 
 pmd:
-    version: 7.31.0-SNAPSHOT
-    previous_version: 7.30.0
-    date: 2026-12-28
+    version: 7.32.0-SNAPSHOT
+    previous_version: 7.31.0
+    date: 2027-01-29
     # release types: major, minor, bugfix
     release_type: minor
     # minimal version to build PMD
