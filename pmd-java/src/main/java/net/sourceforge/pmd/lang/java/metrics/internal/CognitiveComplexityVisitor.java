@@ -162,9 +162,20 @@ public class CognitiveComplexityVisitor extends JavaVisitorBase<CognitiveComplex
         }
 
         if (node.hasElse()) {
-            state.hybridComplexity();
-            node.getElseBranch().acceptVisitor(this, state);
-            state.decreaseNestingLevel();
+            if (isNotElseIf) {
+                state.hybridComplexity();
+                node.getElseBranch().acceptVisitor(this, state);
+                state.decreaseNestingLevel();
+            } else {
+                // An else-if (or the final else) of a chain adds +1 without
+                // raising the nesting level: the bodies of all branches of
+                // the chain already sit one level deeper than the chain
+                // itself, which the outermost else established. Raising it
+                // again here would nest every later branch one level deeper
+                // than the previous one (#7557).
+                state.fundamentalComplexity();
+                node.getElseBranch().acceptVisitor(this, state);
+            }
         }
 
         return null;
