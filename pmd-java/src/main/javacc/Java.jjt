@@ -424,6 +424,14 @@ class JavaParserImpl {
       return token.kind == IDENTIFIER && token.getImageCs().contentEquals(image);
   }
 
+  /**
+   * Whether the next token is the modifier "transitive" of a requires directive.
+   * It's the name of a module if a separator follows it (JLS §3.9).
+   */
+  private boolean isTransitiveModifier() {
+    return isKeyword("transitive") && !isToken(2, SEMICOLON) && !isToken(2, DOT);
+  }
+
   private boolean isToken(int index, int kind) {
       return getToken(index).kind == kind;
   }
@@ -2939,9 +2947,13 @@ void ModuleDirective() #void:
 {String packageName;}
 {
     ( LOOKAHEAD({isKeyword("requires")}) <IDENTIFIER>
+      // both modifiers may be present, in any order, but each only once
       [
-        LOOKAHEAD({isKeyword("transitive")}) <IDENTIFIER> { jjtThis.setTransitive(); }
-      |                                      "static"     { jjtThis.setStatic(); }
+        LOOKAHEAD({isTransitiveModifier()}) <IDENTIFIER> { jjtThis.setTransitive(); }
+        [ "static" { jjtThis.setStatic(); } ]
+      |
+        "static" { jjtThis.setStatic(); }
+        [ LOOKAHEAD({isTransitiveModifier()}) <IDENTIFIER> { jjtThis.setTransitive(); } ]
       ]
       ModuleName() ";" ) #ModuleRequiresDirective
   | ( LOOKAHEAD({isKeyword("exports")})  <IDENTIFIER> packageName=VoidNameNoLookahead() {jjtThis.setPackageName(packageName);} [ LOOKAHEAD({isKeyword("to")}) <IDENTIFIER> ModuleName() ("," ModuleName())* ] ";" ) #ModuleExportsDirective
