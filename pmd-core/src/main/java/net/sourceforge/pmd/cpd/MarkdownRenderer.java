@@ -67,7 +67,7 @@ public class MarkdownRenderer implements CPDReportRenderer {
      * Escapes text, e.g. a file name, so that it renders literally as inline Markdown:
      * line breaks are replaced by spaces and Markdown/HTML special characters are backslash-escaped.
      */
-    static String escapeMarkdown(String text) {
+    private static String escapeMarkdown(String text) {
         String singleLine = LINE_BREAK.matcher(text).replaceAll(" ");
         return MARKDOWN_SPECIAL_CHARS.matcher(singleLine).replaceAll("\\\\$0");
     }
