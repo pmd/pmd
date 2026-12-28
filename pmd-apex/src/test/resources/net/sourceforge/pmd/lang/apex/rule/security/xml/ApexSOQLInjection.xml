@@ -828,4 +828,149 @@ public without sharing class ExampleClass {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: False negative when using placeholders via String.replace</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>7</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> test1(String fieldsString, String objectString, String whereString) {
+        String queryString = 'SELECT ##fields## FROM ##object## WHERE ##clause##';
+        queryString = queryString.replace('##fields##', fieldsString);
+        queryString = queryString.replace('##object##', objectString);
+        queryString = queryString.replace('##clause##', whereString);
+        return Database.query(queryString);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Safe placeholder replacement with literals and String.escapeSingleQuotes</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> test1(String whereString) {
+        String fieldsString = 'Id';
+        String queryString = 'SELECT ##fields## FROM ##object## WHERE Name = \'##clause##\'';
+        queryString = queryString.replace('##fields##', fieldsString);
+        queryString = queryString.replace('##object##', 'Account');
+        queryString = queryString.replace('##clause##', String.escapeSingleQuotes(whereString));
+        return Database.query(queryString);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Unsafe placeholder replace followed by safe literal replace still flagged</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> test1(String fieldsString) {
+        String queryString = 'SELECT ##fields## FROM ##object##';
+        queryString = queryString.replace('##fields##', fieldsString);
+        queryString = queryString.replace('##object##', 'Account');
+        return Database.query(queryString);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Chained replace, replaceAll, replaceFirst, and concatenated template</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>6,12,17,22</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> chained(String objectString) {
+        String q1 = 'SELECT ##fields## FROM ##object##'
+            .replace('##fields##', 'Id')
+            .replace('##object##', objectString);
+        return Database.query(q1);
+    }
+    public List<Account> concat(String whereString) {
+        String q2 = 'SELECT ##fields##'
+            + ' FROM Account WHERE ##clause##';
+        q2 = q2.replace('##fields##', 'Id').replace('##clause##', whereString);
+        return Database.query(q2);
+    }
+    public List<Account> withReplaceAll(String whereString) {
+        String q3 = 'SELECT Id FROM Account WHERE ##clause##';
+        q3 = q3.replaceAll('##clause##', whereString);
+        return Database.query(q3);
+    }
+    public List<Account> withReplaceFirst(String whereString) {
+        String q4 = 'SELECT Id FROM Account WHERE ##clause##';
+        q4 = q4.replaceFirst('##clause##', whereString);
+        return Database.query(q4);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Direct String.replace in Database.query and countQuery</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,4</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: whereString</message>
+            <message>Avoid untrusted/unescaped variables in DML query: whereString</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    public void unsafeCalls(String whereString) {
+        Database.query('SELECT Id FROM Account WHERE ##clause##'.replace('##clause##', whereString));
+        Database.countQuery('SELECT COUNT() FROM Account WHERE ##clause##'.replace('##clause##', whereString));
+    }
+    public void safeCalls(String whereString) {
+        Database.query('SELECT Id FROM Account WHERE Name = \'##clause##\''.replace('##clause##', String.escapeSingleQuotes(whereString)));
+        Database.countQuery('SELECT COUNT() FROM Account WHERE Name = \'##clause##\''.replace('##clause##', 'Foo'));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Report direct String.replace violations on full multiline call (#5734)</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3-5,7-7</expected-linenumbers>
+        <expected-messages>
+            <message>Avoid untrusted/unescaped variables in DML query: whereString</message>
+            <message>Avoid untrusted/unescaped variables in DML query: q</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Foo {
+    public void test1(String objectName, String whereString) {
+        Database.query(
+            'SELECT Id FROM Account WHERE ##clause##'
+                .replace('##clause##', whereString));
+        String q = 'SELECT Id FROM ' + objectName;
+        Database.query(q.replace('##x##', 'safe'));
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#6388 [apex] ApexSOQLInjection: Non-SELECT clause variable mutated via String.replace</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public List<Account> unsafeClause(String userInput) {
+        String clause = 'Name = \'##val##\'';
+        clause = clause.replace('##val##', userInput);
+        return Database.query('SELECT Id FROM Account WHERE ' + clause);
+    }
+    public List<Account> safeClause(String userInput) {
+        String safe = 'Name = \'##val##\'';
+        safe = safe.replace('##val##', String.escapeSingleQuotes(userInput));
+        return Database.query('SELECT Id FROM Account WHERE ' + safe);
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
