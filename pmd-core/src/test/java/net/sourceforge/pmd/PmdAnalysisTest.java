@@ -233,6 +233,33 @@ class PmdAnalysisTest {
     }
 
     @Test
+    void languagePropertiesShouldUseVersionOfDiscoverer() {
+        Language language = DummyLanguageModule.getInstance();
+        PMDConfiguration config = new PMDConfiguration();
+        // unlike config.setDefaultLanguageVersion, this doesn't change the language properties
+        config.getLanguageVersionDiscoverer().setDefaultLanguageVersion(language.getVersion("1.3"));
+
+        try (PmdAnalysis pmd = PmdAnalysis.create(config)) {
+            pmd.files().addSourceFile(FileId.fromPathLikeString("test.dummy"), "dummy source");
+            TextFile file = pmd.files().getCollectedFiles().get(0);
+            assertEquals("1.3", file.getLanguageVersion().getVersion());
+            assertEquals(file.getLanguageVersion(), pmd.getLanguageProperties(language).getLanguageVersion());
+        }
+    }
+
+    @Test
+    void forcedVersionShouldTakePrecedenceOverVersionOfDiscoverer() {
+        Language language = DummyLanguageModule.getInstance();
+        PMDConfiguration config = new PMDConfiguration();
+        config.setDefaultLanguageVersion(language.getVersion("1.3"));
+        config.setForceLanguageVersion(language.getVersion("1.4"));
+
+        try (PmdAnalysis pmd = PmdAnalysis.create(config)) {
+            assertEquals("1.4", pmd.getLanguageProperties(language).getLanguageVersion().getVersion());
+        }
+    }
+
+    @Test
     void testCreateConfigWithCustomClasspath() {
         LanguageRegistry registry = new LanguageRegistry(setOf(new FakeJvmLanguageModule()));
         PMDConfiguration config = new PMDConfiguration(registry);

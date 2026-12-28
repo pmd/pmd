@@ -7,6 +7,9 @@ package net.sourceforge.pmd.cpd;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.nio.charset.Charset;
+
+import net.sourceforge.pmd.annotation.Experimental;
 
 /**
  * Render a {@link CPDReport} to a file.
@@ -16,6 +19,7 @@ import java.io.Writer;
  * @see SimpleRenderer
  * @see VSRenderer
  * @see MarkdownRenderer
+ * @see SarifRenderer
  */
 public interface CPDReportRenderer {
 
@@ -29,6 +33,19 @@ public interface CPDReportRenderer {
      */
     void render(CPDReport report, Writer writer) throws IOException;
 
+    /**
+     * The charset in which the report must be written. Whoever creates the writer
+     * for {@link #render(CPDReport, Writer)} should use this charset. By default, this is
+     * the platform default charset. Renderers for formats that mandate a specific charset
+     * should override this method.
+     *
+     * @since 7.31.0
+     * @experimental See <a href="https://github.com/pmd/pmd/pull/7450">[core] Add SARIF renderer for CPD #7450</a>.
+     */
+    @Experimental
+    default Charset getOutputCharset() {
+        return Charset.defaultCharset();
+    }
 
     /**
      * Call the other render method on a StringWriter. IO exceptions

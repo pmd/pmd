@@ -162,6 +162,24 @@ class CpdCliTest extends BaseCliTest {
             )));
     }
 
+    @Test
+    void testNoRelativizeRendersAbsolutePaths() throws Exception {
+        runCli(VIOLATIONS_FOUND, "--minimum-tokens", "34", "--dir", SRC_DIR)
+            .verify(result -> result.checkStdOut(containsString(
+                " of " + SRC_PATH.resolve("dup1.java") + System.lineSeparator()
+            )));
+    }
+
+    @Test
+    void testRelativizeWith() throws Exception {
+        runCli(VIOLATIONS_FOUND, "--minimum-tokens", "34", "--dir", SRC_DIR, "--relativize-paths-with", BASE_RES_PATH)
+            .verify(result -> {
+                result.checkStdOut(containsString(" of " + Paths.get("files", "dup1.java") + System.lineSeparator()));
+                result.checkStdOut(containsString(" of " + Paths.get("files", "dup2.java") + System.lineSeparator()));
+                result.checkStdOut(not(containsString(SRC_PATH.toString())));
+            });
+    }
+
     /**
      * Test ignore identifiers argument.
      */

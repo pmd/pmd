@@ -193,11 +193,11 @@ public final class IOUtil {
         if (closeException != null) {
             if (pendingException != null) {
                 closeException.addSuppressed(pendingException);
-                throw closeException;
             }
-            // else no exception at all
+            throw closeException;
         } else if (pendingException != null) {
             throw pendingException;
         }
+        // else no exception at all
     }
 }
