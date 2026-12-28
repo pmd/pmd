@@ -100,7 +100,7 @@ the CPD Markdown report) can inject arbitrary HTML: stored XSS in non-sanitizing
 even in sanitizing ones.
 
 **Fixes:**
-* See [#PR TODO](https://github.com/pmd/pmd/pull/TODO) \[core] CPD MarkdownRenderer: Properly escape file names
+* See [#7601](https://github.com/pmd/pmd/pull/7601) \[core] CPD MarkdownRenderer: Properly escape file names
 * File names are now escaped for Markdown instead of being written verbatim: line breaks are replaced by spaces,
   so a file name can no longer start new block-level content, and the characters `` \ ` * _ [ ] ( ) < > ! & # | ~ ``
   are backslash-escaped, so raw HTML, entities, links, images, emphasis and code fences render as literal text.
