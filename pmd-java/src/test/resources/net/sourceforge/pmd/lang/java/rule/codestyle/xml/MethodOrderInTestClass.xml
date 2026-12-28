@@ -136,4 +136,34 @@ class UtilityClass {
 }
         ]]></code>
     </test-code>
+
+
+    <test-code>
+        <description>only one method per group reported</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>11,17</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @AfterEach
+    void teardown();
+
+    @Test
+    void test1() {} // reported
+
+    @Test
+    void test2() {}
+
+    @BeforeEach
+    void setup() {} // reported
+
+    @BeforeAll
+    static void setup() {}
+}
+        ]]></code>
+    </test-code>
 </test-data>

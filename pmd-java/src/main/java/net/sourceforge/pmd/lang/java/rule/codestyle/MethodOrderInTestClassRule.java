@@ -7,8 +7,10 @@ package net.sourceforge.pmd.lang.java.rule.codestyle;
 import static net.sourceforge.pmd.properties.PropertyFactory.conventionalEnumListProperty;
 
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
 import net.sourceforge.pmd.lang.java.ast.ASTClassDeclaration;
@@ -21,30 +23,10 @@ import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
+ * Checks that methods in test classes are grouped and ordered consistently.
  * @since 7.32.0
  */
 public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
-
-    private static final String JUNIT5_BEFORE_EACH = "org.junit.jupiter.api.BeforeEach";
-    private static final String JUNIT5_BEFORE_ALL = "org.junit.jupiter.api.BeforeAll";
-    private static final String JUNIT5_AFTER_EACH = "org.junit.jupiter.api.AfterEach";
-    private static final String JUNIT5_AFTER_ALL = "org.junit.jupiter.api.AfterAll";
-
-    private static final String JUNIT4_BEFORE = "org.junit.Before";
-    private static final String JUNIT4_BEFORE_CLASS = "org.junit.BeforeClass";
-    private static final String JUNIT4_AFTER = "org.junit.After";
-    private static final String JUNIT4_AFTER_CLASS = "org.junit.AfterClass";
-
-    private static final String TESTNG_BEFORE_CLASS = "org.testng.annotations.BeforeClass";
-    private static final String TESTNG_BEFORE_GROUPS = "org.testng.annotations.BeforeGroups";
-    private static final String TESTNG_BEFORE_METHOD = "org.testng.annotations.BeforeMethod";
-    private static final String TESTNG_BEFORE_SUITE = "org.testng.annotations.BeforeSuite";
-    private static final String TESTNG_BEFORE_TEST = "org.testng.annotations.BeforeTest";
-    private static final String TESTNG_AFTER_CLASS = "org.testng.annotations.AfterClass";
-    private static final String TESTNG_AFTER_GROUPS = "org.testng.annotations.AfterGroups";
-    private static final String TESTNG_AFTER_METHOD = "org.testng.annotations.AfterMethod";
-    private static final String TESTNG_AFTER_SUITE = "org.testng.annotations.AfterSuite";
-    private static final String TESTNG_AFTER_TEST = "org.testng.annotations.AfterTest";
 
     private static final String JUNIT5_ORDER = "org.junit.jupiter.api.Order";
 
@@ -71,15 +53,14 @@ public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
         return null;
     }
 
+    /* Accept test classes and classes that contain setup / teardown methods with no tests */
     private boolean isRelevantTestClass(ASTClassDeclaration node) {
         return node.getDeclarations(ASTMethodDeclaration.class).any(this::isRelevantMethod);
     }
 
     private boolean isRelevantMethod(ASTMethodDeclaration method) {
-        return isBeforeMethod(method)
-                || isAfterMethod(method)
-                || TestFrameworksUtil.isTestMethod(method)
-                || method.isAnnotationPresent(JUNIT5_ORDER);
+        return TestFrameworksUtil.isTestConfigurationMethod(method)
+                || TestFrameworksUtil.isTestMethod(method);
     }
 
     private void checkMethodGroupOrder(ASTClassDeclaration node, RuleContext ctx) {
@@ -87,18 +68,18 @@ public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
         int maxIndexSeen = Integer.MIN_VALUE;
         MethodGroup maxGroupSeen = null;
         ASTMethodDeclaration methodFromMaxGroupSeen = null;
-
+        Set<MethodGroup> reportedGroups = new HashSet<>();
         for (ASTMethodDeclaration method : node.getDeclarations(ASTMethodDeclaration.class)) {
             MethodGroup methodGroup = getMethodGroup(method);
             int currentIndex = groupIndices.get(methodGroup);
 
-            if (maxGroupSeen != null && currentIndex < maxIndexSeen) {
-                ctx.addViolationWithMessage(method,
-                        "Method ''{0}'' belongs to group ''{1}'' and should be declared before method ''{2}'' from group ''{3}''.",
+            if (maxGroupSeen != null && currentIndex < maxIndexSeen && !reportedGroups.contains(methodGroup)) {
+                ctx.addViolation(method,
                         method.getName(),
                         methodGroup.name(),
                         methodFromMaxGroupSeen.getName(),
                         maxGroupSeen.name());
+                reportedGroups.add(methodGroup);
             }
 
             if (currentIndex >= maxIndexSeen) {
@@ -153,7 +134,7 @@ public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
     }
 
     private Map<MethodGroup, Integer> computeGroupIndices() {
-        EnumMap<MethodGroup, Integer> groupIndices = new EnumMap<>(MethodGroup.class);
+        Map<MethodGroup, Integer> groupIndices = new EnumMap<>(MethodGroup.class);
         List<MethodGroup> configuredOrder = getProperty(GROUP_ORDER);
         for (int i = 0; i < configuredOrder.size(); i++) {
             MethodGroup group = configuredOrder.get(i);
@@ -172,8 +153,8 @@ public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
     }
 
     private MethodGroup getMethodGroup(ASTMethodDeclaration method) {
-        if (isBeforeMethod(method)) {
-            return MethodGroup.BEFORE;
+        if (TestFrameworksUtil.isTestConfigurationMethod(method)) {
+            return isAfterMethod(method) ? MethodGroup.AFTER : MethodGroup.BEFORE;
         } else if (isAfterMethod(method)) {
             return MethodGroup.AFTER;
         } else if (TestFrameworksUtil.isTestMethod(method)) {
@@ -183,28 +164,9 @@ public class MethodOrderInTestClassRule extends AbstractJavaRulechainRule {
         }
     }
 
-    private boolean isBeforeMethod(ASTMethodDeclaration method) {
-        return method.isAnnotationPresent(JUNIT5_BEFORE_EACH)
-                || method.isAnnotationPresent(JUNIT5_BEFORE_ALL)
-                || method.isAnnotationPresent(JUNIT4_BEFORE)
-                || method.isAnnotationPresent(JUNIT4_BEFORE_CLASS)
-                || method.isAnnotationPresent(TESTNG_BEFORE_CLASS)
-                || method.isAnnotationPresent(TESTNG_BEFORE_GROUPS)
-                || method.isAnnotationPresent(TESTNG_BEFORE_METHOD)
-                || method.isAnnotationPresent(TESTNG_BEFORE_SUITE)
-                || method.isAnnotationPresent(TESTNG_BEFORE_TEST);
-    }
-
     private boolean isAfterMethod(ASTMethodDeclaration method) {
-        return method.isAnnotationPresent(JUNIT5_AFTER_EACH)
-                || method.isAnnotationPresent(JUNIT5_AFTER_ALL)
-                || method.isAnnotationPresent(JUNIT4_AFTER)
-                || method.isAnnotationPresent(JUNIT4_AFTER_CLASS)
-                || method.isAnnotationPresent(TESTNG_AFTER_CLASS)
-                || method.isAnnotationPresent(TESTNG_AFTER_GROUPS)
-                || method.isAnnotationPresent(TESTNG_AFTER_METHOD)
-                || method.isAnnotationPresent(TESTNG_AFTER_SUITE)
-                || method.isAnnotationPresent(TESTNG_AFTER_TEST);
+        return method.getDeclaredAnnotations().any(a -> a.getSimpleName().startsWith("After"))
+                || "tearDown".equals(method.getName());
     }
 
     private enum MethodGroup {

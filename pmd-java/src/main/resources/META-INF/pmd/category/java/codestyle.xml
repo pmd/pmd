@@ -1288,7 +1288,7 @@ public class Foo {
     <rule name="MethodOrderInTestClass"
           language="java"
           since="7.32.0"
-          message="Method order in test classes should follow configured groups and @Order values"
+          message="Method ''{0}'' belongs to group ''{1}'' and should be declared before method ''{2}'' from group ''{3}''."
           class="net.sourceforge.pmd.lang.java.rule.codestyle.MethodOrderInTestClassRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_codestyle.html#methodorderintestclass">
         <description>
