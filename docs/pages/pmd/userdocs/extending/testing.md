@@ -300,7 +300,7 @@ The test data should be placed in an XML file located in "src/test/resources" un
 
 ## How the test framework is implemented
 
-The framework uses the [dynamic test feature](https://junit.org/junit5/docs/current/user-guide/#writing-tests-dynamic-tests)
+The framework uses the [dynamic test feature](https://docs.junit.org/current/writing-tests/dynamic-tests.html)
 of JUnit5 under the hood, among a couple of utility classes:
 
 * {% jdoc test::test.PmdRuleTst %}: This is the base class for tests in PMD's code base. It is a subclass of

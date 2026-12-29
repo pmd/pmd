@@ -253,8 +253,8 @@ public final class KotlinTypeAnalysisContext {
 
     /**
      * Returns true if {@code actualType} is the same as, or a (transitive) subtype of,
-     * {@code expectedType}. Delegates to {@code TypedAst.isSubtypeOfUpward} from
-     * kotlin-type-mapper (ktm 0.6.0+), which walks supertypes of {@code actualType} upward
+     * {@code expectedType}. Delegates to {@code TypedAst.isSupertypeOf} from
+     * kotlin-type-mapper (ktm 0.9.0+), which walks supertypes of {@code actualType} upward
      * through the type hierarchy -- O(ancestors) vs the downward BFS O(all subtypes).
      * Also short-circuits immediately for {@code java.lang.Object} / {@code kotlin.Any}.
      *
@@ -264,7 +264,7 @@ public final class KotlinTypeAnalysisContext {
         if (typedAst == null) {
             return TypeNameUtilsKt.typeNamesEquivalent(expectedType, actualType);
         }
-        return TypedAstHierarchyQueriesKt.isSubtypeOfUpward(typedAst, expectedType, actualType);
+        return TypedAstHierarchyQueriesKt.isSupertypeOf(typedAst, expectedType, actualType);
     }
 
     // Fail fast: if getCanonicalPath() fails the file is inaccessible and

@@ -20,4 +20,4 @@ However, in the spirit of the Computing Industry, we have come up with several "
 *   PMD Meaning Discovery (recursion, hooray!)
 *   Programs of Mass Destruction
 *   Programming Meticulous coDe
-*   [A 'Chaotic Metal' rock band name](http://www.myspace.com/prettymarydies)
+*   [A 'Chaotic Metal' rock band name](https://www.myspace.com/prettymarydies)

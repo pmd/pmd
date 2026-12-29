@@ -126,7 +126,7 @@ public final class DomainConversion {
 
         /*
         FUTURE When supported, we should consider refactor this implementation to use Pattern Matching
-        (see http://openjdk.java.net/jeps/305) so that it looks clearer.
+        (see https://openjdk.org/jeps/305) so that it looks clearer.
         */
         if (value == null) {
             return StringValue.ZERO_LENGTH_UNTYPED;

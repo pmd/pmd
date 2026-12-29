@@ -4270,7 +4270,7 @@ This is a minor release.
     *   [#2092](https://github.com/pmd/pmd/issues/2092): \[apex] ApexLexer logs visible when Apex is the selected language upon starting the designer
     *   [#2136](https://github.com/pmd/pmd/issues/2136): \[apex] Provide access to underlying query of SoqlExpression
 *   core
-    *   [#2002](https://github.com/pmd/pmd/issues/2002): \[doc] Issue with http://pmdapplied.com/ linking to a gambling Web site
+    *   [#2002](https://github.com/pmd/pmd/issues/2002): \[doc] Issue with pmdapplied.com/ linking to a gambling Web site
     *   [#2062](https://github.com/pmd/pmd/issues/2062): \[core] Shortnames parameter does not work with Ant
     *   [#2090](https://github.com/pmd/pmd/issues/2090): \[ci] Release notes and draft releases
     *   [#2096](https://github.com/pmd/pmd/issues/2096): \[core] Referencing category errorprone.xml produces deprecation warnings for InvalidSlf4jMessageFormat
@@ -4471,10 +4471,10 @@ This is a minor release.
 
 #### Java 13 Support
 
-This release of PMD brings support for Java 13. PMD can parse [Switch Expressions](http://openjdk.java.net/jeps/354)
+This release of PMD brings support for Java 13. PMD can parse [Switch Expressions](https://openjdk.org/jeps/354)
 with the new `yield` statement and resolve the type of such an expression.
 
-PMD also parses [Text Blocks](http://openjdk.java.net/jeps/355) as String literals.
+PMD also parses [Text Blocks](https://openjdk.org/jeps/355) as String literals.
 
 Note: The Switch Expressions and Text Blocks are a preview language feature of OpenJDK 13
 and are not enabled by default. In order to
@@ -5136,7 +5136,7 @@ Learn more about how to participate on [github issue 1663](https://github.com/pm
 
 #### Java 12 Support
 
-This release of PMD brings support for Java 12. PMD can parse the new [Switch Expressions](http://openjdk.java.net/jeps/325)
+This release of PMD brings support for Java 12. PMD can parse the new [Switch Expressions](https://openjdk.org/jeps/325)
 and resolve the type of such an expression.
 
 Note: The Switch Expressions are a preview language feature of OpenJDK 12 and are not enabled by default. In order to
@@ -6155,7 +6155,7 @@ This is a minor release.
 
 PMD is now able to parse the local-variable declaration syntax `var xxx`, that has been
 extended for lambda parameters with Java 11 via
-[JEP 323: Local-Variable Syntax for Lambda Parameters](http://openjdk.java.net/jeps/323).
+[JEP 323: Local-Variable Syntax for Lambda Parameters](https://openjdk.org/jeps/323).
 
 #### New Rules
 
@@ -6174,7 +6174,7 @@ extended for lambda parameters with Java 11 via
 *   The Java rules [`AccessorClassGeneration`](pmd_rules_java_bestpractices.html#accessorclassgeneration) and
     [`AccessorMethodGeneration`](pmd_rules_java_bestpractices.html#accessormethodgeneration) (both in category
     `java-bestpractices`) have been modified to be only valid up until Java 10. Java 11 adds support for
-    [JEP 181: Nest-Based Access Control](http://openjdk.java.net/jeps/181) which avoids the generation of
+    [JEP 181: Nest-Based Access Control](https://openjdk.org/jeps/181) which avoids the generation of
     accessor classes / methods altogether.
 
 ### Fixed Issues
