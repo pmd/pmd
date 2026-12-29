@@ -26,6 +26,9 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* java-errorprone
+    * [#7605](https://github.com/pmd/pmd/issues/7605): \[java] AvoidInstanceofChecksInCatchClause: False positive when checked exception is not thrown in signature
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests
