@@ -103,14 +103,59 @@ public class Foo {
     </test-code>
 
     <test-code>
-        <description>nested ifs without braces</description>
-        <expected-problems>2</expected-problems>
+        <description>#3711 nested ifs without braces and without else</description>
+        <expected-problems>0</expected-problems>
         <code><![CDATA[
 public class Foo {
     void foo() {
         if (true)
             if (false)
                 x=2;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3711 if without else and without braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) x++;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3711 only the inner if has an else</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,7</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true)
+            if (false)
+                x=2;
+            else
+                x=3;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3711 elseif without braces and without final else</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>4,6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true)
+            x=2;
+        else if (false)
+            x=3;
     }
 }
         ]]></code>

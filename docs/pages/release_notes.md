@@ -26,6 +26,9 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* apex-codestyle
+    * [#3711](https://github.com/pmd/pmd/issues/3711): \[apex] IfElseStmtsMustUseBraces: False positive with if statements without else
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests

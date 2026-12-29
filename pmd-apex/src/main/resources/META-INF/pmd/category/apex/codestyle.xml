@@ -201,9 +201,10 @@ public class Foo {
             <property name="xpath">
                 <value>
                     <![CDATA[
-//IfBlockStatement/BlockStatement[@CurlyBrace= false()][count(child::*) > 0]
-|
-//IfElseBlockStatement/BlockStatement[@CurlyBrace= false()][count(child::*) > 0]
+(: an if statement has an else branch, if there is a final else or at least one "else if" :)
+//IfElseBlockStatement[@ElseStatement = true() or count(IfBlockStatement) > 1]
+    /(IfBlockStatement/BlockStatement | BlockStatement)
+        [@CurlyBrace= false()][count(child::*) > 0]
 ]]>
                 </value>
             </property>
