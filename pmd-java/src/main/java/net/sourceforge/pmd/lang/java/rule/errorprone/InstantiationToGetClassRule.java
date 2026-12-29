@@ -4,6 +4,9 @@
 
 package net.sourceforge.pmd.lang.java.rule.errorprone;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
+
+import net.sourceforge.pmd.lang.java.ast.ASTArrayAllocation;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
@@ -22,11 +25,16 @@ public class InstantiationToGetClassRule extends AbstractJavaRulechainRule {
     @Override
     public Object visit(ASTMethodCall node, Object data) {
         if ("getClass".equals(node.getMethodName()) && node.getArguments().isEmpty()
-                && (node.getQualifier() instanceof ASTConstructorCall || isSingleUseLocal(node))) {
+                && (isInstantiation(node.getQualifier()) || isSingleUseLocal(node))) {
             RuleContext ctx = (RuleContext) data;
             ctx.addViolation(node);
         }
         return null;
+    }
+
+    private static boolean isInstantiation(@Nullable ASTExpression expression) {
+        return expression instanceof ASTArrayAllocation
+            || expression instanceof ASTConstructorCall && !((ASTConstructorCall) expression).isAnonymousClass();
     }
 
     private static boolean isSingleUseLocal(ASTMethodCall call) {
@@ -39,7 +47,6 @@ public class InstantiationToGetClassRule extends AbstractJavaRulechainRule {
             return false;
         }
 
-        ASTExpression initializer = varId.getInitializer();
-        return initializer instanceof ASTConstructorCall && !((ASTConstructorCall) initializer).isAnonymousClass();
+        return isInstantiation(varId.getInitializer());
     }
 }
