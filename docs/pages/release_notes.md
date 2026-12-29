@@ -26,6 +26,10 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* objectivec
+    * [#2406](https://github.com/pmd/pmd/issues/2406): \[objectivec] pmd TokenMgrError
+    * [#3232](https://github.com/pmd/pmd/issues/3232): \[objectivec] Lexical error, encountered "(" after "(void (^ \_Nonnull)"
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests

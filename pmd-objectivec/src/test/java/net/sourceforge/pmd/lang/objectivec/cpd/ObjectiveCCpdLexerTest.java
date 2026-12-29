@@ -34,4 +34,9 @@ class ObjectiveCCpdLexerTest extends CpdTextComparisonTest {
     void testTabWidth() {
         doTest("tabWidth");
     }
+
+    @Test
+    void testBlockTypes() {
+        doTest("blockTypes");
+    }
 }

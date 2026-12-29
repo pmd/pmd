@@ -95,18 +95,6 @@ SKIP : {
 | "CF_FORMAT_ARGUMENT" : FORMAT_FUNC
 | "__OSX_AVAILABLE_STARTING" : FORMAT_FUNC					 /* mjh - same sort of thing */
 | "WEBKIT_OBJC_METHOD_ANNOTATION" : FORMAT_FUNC              /* mjh - same sort of thing */
-| "(void (^)" : VOID_BLOCK
-}
-
-/* mjh - we try to just ignore the parameter list */
-<VOID_BLOCK> SKIP :
-{
-  "))" : DEFAULT
-}
-
-<VOID_BLOCK> MORE:
-{
-  < ~[")"] >
 }
 
 <PREPROCESSOR_OUTPUT> SKIP:
