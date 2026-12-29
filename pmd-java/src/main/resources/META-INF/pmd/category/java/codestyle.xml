@@ -1299,7 +1299,7 @@ public class Foo {
         </description>
         <priority>3</priority>
         <properties>
-            <property name="groupOrder" value="before,test,auxiliary,after"/>
+            <property name="groupOrder" value="before,after,test,auxiliary"/>
         </properties>
         <example>
 <![CDATA[

@@ -6,6 +6,7 @@
 
     <test-code>
         <description>before and after around tests, with auxiliary methods before after methods</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +51,7 @@ class TestClass {
 
     <test-code>
         <description>after method before auxiliary method</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>7</expected-linenumbers>
         <code><![CDATA[
@@ -140,6 +142,7 @@ class UtilityClass {
 
     <test-code>
         <description>only one method per group reported</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
         <expected-problems>2</expected-problems>
         <expected-linenumbers>11,17</expected-linenumbers>
         <code><![CDATA[
