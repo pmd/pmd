@@ -6,7 +6,7 @@ author: >
     David Dixon-Peugh <dpeugh@users.sourceforge.net>,
     Tom Copeland <tom@infoether.com>,
     Xavier Le Vourch <xlv@users.sourceforge.net>
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.32.0)
 ---
 
 ## PMD

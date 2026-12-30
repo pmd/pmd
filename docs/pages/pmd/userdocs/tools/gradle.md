@@ -2,7 +2,7 @@
 title: Gradle
 tags: [userdocs, tools]
 permalink: pmd_userdocs_tools_gradle.html
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.32.0)
 ---
 
 The [Gradle Build Tool](https://gradle.org/) provides a [PMD Plugin](https://docs.gradle.org/current/userguide/pmd_plugin.html)

@@ -2,7 +2,7 @@
 title: Java support
 permalink: pmd_languages_java.html
 author: Clément Fournier
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.32.0)
 tags: [languages, PmdCapableLanguage, CpdCapableLanguage]
 keywords: [auxclasspath, auxiliary, classpath, type resolution]
 summary: "Java-specific features and guidance"
