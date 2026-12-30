@@ -6,7 +6,6 @@ package net.sourceforge.pmd.lang.rule.xpath.internal;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import javax.xml.namespace.QName;
 
 import net.sourceforge.pmd.lang.ast.Node;
@@ -29,9 +28,7 @@ import net.sf.saxon.value.BigDecimalValue;
 import net.sf.saxon.value.BooleanValue;
 import net.sf.saxon.value.EmptySequence;
 import net.sf.saxon.value.Int64Value;
-import net.sf.saxon.value.SequenceExtent;
 import net.sf.saxon.value.SequenceType;
-import net.sf.saxon.value.StringValue;
 
 /**
  * Converts PMD's {@link XPathFunctionDefinition} into Saxon's {@link ExtensionFunctionDefinition}.
@@ -146,16 +143,16 @@ public class SaxonExtensionFunctionDefinitionAdapter extends ExtensionFunctionDe
                         convertedResult = Int64Value.makeIntegerValue((Integer) result);
                         break;
                     case SINGLE_STRING:
-                        convertedResult = new StringValue((String) result);
+                        convertedResult = DomainConversion.convert(result);
                         break;
                     case OPTIONAL_STRING:
                         convertedResult = result instanceof Optional && ((Optional<String>) result).isPresent()
-                                ? new StringValue(((Optional<String>) result).get())
+                                ? DomainConversion.convert(((Optional<String>) result).get())
                                 : EmptyAtomicSequence.getInstance();
                         break;
                     case STRING_SEQUENCE:
                         convertedResult = result instanceof List
-                                ? new SequenceExtent.Of<>(((List<String>) result).stream().map(StringValue::new).collect(Collectors.toList()))
+                                ? DomainConversion.convert(result)
                                 : EmptySequence.getInstance();
                         break;
                     case OPTIONAL_DECIMAL:

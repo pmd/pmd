@@ -14,7 +14,6 @@ import net.sf.saxon.om.NamespaceUri;
 import net.sf.saxon.om.NodeInfo;
 import net.sf.saxon.pattern.AnyNodeTest;
 import net.sf.saxon.pattern.NodeTest;
-import net.sf.saxon.str.StringView;
 import net.sf.saxon.str.UnicodeString;
 import net.sf.saxon.tree.iter.AxisIterator;
 import net.sf.saxon.tree.iter.NodeListIterator;
@@ -89,7 +88,7 @@ abstract class BaseNodeInfo extends AbstractNodeWrapper implements SiblingCounti
 
     @Override
     public UnicodeString getUnicodeStringValue() {
-        return StringView.of(getStringValue());
+        return DomainConversion.getAtomicRepresentation(getStringValue()).getUnicodeStringValue();
     }
 
     @Override

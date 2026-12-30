@@ -155,9 +155,7 @@ public final class DomainConversion {
     }
 
     /**
-     * XPath strings are sequences of Unicode characters. A Java string literal can hold
-     * a surrogate without its other half, on which Saxon fails with various exceptions,
-     * so such a surrogate is replaced by U+FFFD.
+     * Replaces surrogates without their other half by U+FFFD, because Saxon fails on them.
      */
     private static StringValue stringValue(String value) {
         if (value.chars().noneMatch(c -> Character.isSurrogate((char) c))) {
