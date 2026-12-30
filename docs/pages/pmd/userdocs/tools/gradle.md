@@ -72,7 +72,7 @@ java {
 }
 
 // Add jrt-fs.jar of the toolchain explicitly on pmdAux classpath, to avoid
-// warning "Adding current platform ... to auxClasspath, which could be the wrong java version."
+// warning "The provided auxClasspath doesn't support requested java version..."
 dependencies {
     pmdAux javaToolchains.launcherFor(java.toolchain)
             .map { it.metadata.installationPath }

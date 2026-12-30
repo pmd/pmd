@@ -44,7 +44,7 @@ because it'll require parsing of class files. Lots of work here.
 
 ## Data flow analysis (DFA)
 
-Raik Schroeder, a graduate student at [Fachhochschule Stralsund](http://www.fh-stralsund.de/) has written a DFA layer that should enable
+Raik Schroeder, a graduate student at [Fachhochschule Stralsund](https://www.hochschule-stralsund.de/) has written a DFA layer that should enable
 us to write some more complicated rules - stuff like common subexpression elimination, loop invariant code motion
 (and code hoisting suggestions), shrink wrapping, and partial redundancy elimination. The code is currently in the `net.sourceforge.pmd.dfa` packages, and we're going through it now figuring out what rules we can write
 that use it.  We should be able to use it to simplify some current rules, as well.
@@ -100,7 +100,7 @@ on the topic.</strong>
     mapping is not 1-1, but 1-many, we'd need to deal with this accordingly.
 
 *   Additional changes to Rule organization within RuleSets as discussed on
-    [this forum thread](http://sourceforge.net/p/pmd/discussion/188194/thread/b840897c).
+    [this forum thread](https://sourceforge.net/p/pmd/discussion/188194/thread/b840897c).
 
 *   Figure out a way to allow Rules to deal with parentheses and blocks, which
     introduce certain repetitive (and generally ignorable for most Rules)

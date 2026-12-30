@@ -50,7 +50,7 @@ public final class ASTEnumConstant extends AbstractJavaTypeNode
     }
 
     /**
-     * @deprecated Since 7.31.0. Use {@link #getName()} instead.
+     * @deprecated Since 7.32.0. Use {@link #getName()} instead.
      */
     @Override
     @Deprecated
