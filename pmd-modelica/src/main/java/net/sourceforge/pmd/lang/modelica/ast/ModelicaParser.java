@@ -4,7 +4,6 @@
 
 package net.sourceforge.pmd.lang.modelica.ast;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.lang.ast.ParseException;
 import net.sourceforge.pmd.lang.ast.impl.javacc.CharStream;
 import net.sourceforge.pmd.lang.ast.impl.javacc.JavaccTokenDocument.TokenDocumentBehavior;
@@ -24,7 +23,7 @@ public class ModelicaParser extends JjtreeParserAdapter<ASTStoredDefinition> {
     @Override
     protected ASTStoredDefinition parseImpl(CharStream cs, ParserTask task) throws ParseException {
         ASTStoredDefinition root = new ModelicaParserImpl(cs).StoredDefinition().makeTaskInfo(task);
-        TimeTracker.bench("Modelica symbols", () -> InternalApiBridge.ModelicaSymbolFacade.process(root));
+        task.getTimer().bench("Modelica symbols", () -> InternalApiBridge.ModelicaSymbolFacade.process(root));
         return root;
     }
 

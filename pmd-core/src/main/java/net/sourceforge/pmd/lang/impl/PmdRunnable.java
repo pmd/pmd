@@ -127,7 +127,8 @@ abstract class PmdRunnable implements Runnable {
         LanguageProcessor processor = task.getLpRegistry().getProcessor(textDocument.getLanguageVersion().getLanguage());
         ParserTask parserTask = new ParserTask(textDocument,
                                                reporter,
-                                               task.getLpRegistry());
+                                               task.getLpRegistry(),
+                                               task.getTimer());
 
         LanguageVersionHandler handler = processor.services();
 

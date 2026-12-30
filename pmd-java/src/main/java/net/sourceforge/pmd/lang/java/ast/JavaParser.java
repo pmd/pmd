@@ -67,7 +67,7 @@ public class JavaParser extends JjtreeParserAdapter<ASTCompilationUnit> {
         levelChecker.check(root);
 
         if (postProcess) {
-            JavaAstProcessor.process(javaProcessor, task.getReporter(), root);
+            JavaAstProcessor.process(javaProcessor, task.getReporter(), root, task.getTimer());
         }
 
         return root;

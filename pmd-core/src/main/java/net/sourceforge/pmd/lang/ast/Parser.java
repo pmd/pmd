@@ -6,6 +6,7 @@ package net.sourceforge.pmd.lang.ast;
 
 import java.util.Objects;
 
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.LanguageProcessor;
 import net.sourceforge.pmd.lang.LanguageProcessorRegistry;
 import net.sourceforge.pmd.lang.LanguageVersion;
@@ -42,11 +43,27 @@ public interface Parser {
         private final TextDocument textDoc;
         private final SemanticErrorReporter reporter;
         private final LanguageProcessorRegistry lpRegistry;
+        private final AnalysisTimer timer;
 
+        /**
+         * Creates a new task that doesn't measure time.
+         */
         public ParserTask(TextDocument textDoc, SemanticErrorReporter reporter, LanguageProcessorRegistry lpRegistry) {
+            this(textDoc, reporter, lpRegistry, AnalysisTimer.noop());
+        }
+
+        /**
+         * Creates a new task.
+         *
+         * @param timer Timer to measure the time spent in the processing stages of the parser
+         *
+         * @since 7.32.0
+         */
+        public ParserTask(TextDocument textDoc, SemanticErrorReporter reporter, LanguageProcessorRegistry lpRegistry, AnalysisTimer timer) {
             this.textDoc = AssertionUtil.requireParamNotNull("Text document", textDoc);
             this.reporter = AssertionUtil.requireParamNotNull("reporter", reporter);
             this.lpRegistry = AssertionUtil.requireParamNotNull("lpRegistry", lpRegistry);
+            this.timer = AssertionUtil.requireParamNotNull("timer", timer);
             Objects.requireNonNull(lpRegistry.getProcessor(textDoc.getLanguageVersion().getLanguage()));
         }
 
@@ -88,11 +105,23 @@ public interface Parser {
             return lpRegistry.getProcessor(getLanguageVersion().getLanguage());
         }
 
+        /**
+         * The timer of the analysis. Parsers can use it to measure the time of their processing
+         * stages, see {@link AnalysisTimer#bench(String, Runnable)}. This is a noop timer
+         * if time is not tracked.
+         *
+         * @since 7.32.0
+         */
+        public AnalysisTimer getTimer() {
+            return timer;
+        }
+
         public ParserTask withTextDocument(TextDocument textDocument) {
             return new ParserTask(
                 textDocument,
                 this.reporter,
-                this.lpRegistry
+                this.lpRegistry,
+                this.timer
             );
         }
     }

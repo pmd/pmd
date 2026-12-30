@@ -8,7 +8,6 @@ import java.util.Locale;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.lang.ast.ParseException;
 import net.sourceforge.pmd.lang.ast.impl.javacc.CharStream;
 import net.sourceforge.pmd.lang.ast.impl.javacc.JavaccToken;
@@ -84,7 +83,7 @@ public class PLSQLParser extends JjtreeParserAdapter<ASTInput> {
     @Override
     protected ASTInput parseImpl(CharStream cs, ParserTask task) throws ParseException {
         ASTInput root = new PLSQLParserImpl(cs).Input().addTaskInfo(task);
-        TimeTracker.bench("PLSQL symbols", () -> SymbolFacade.process(root));
+        task.getTimer().bench("PLSQL symbols", () -> SymbolFacade.process(root));
         return root;
     }
 
