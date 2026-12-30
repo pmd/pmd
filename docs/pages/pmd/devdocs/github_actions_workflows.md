@@ -5,7 +5,7 @@ summary: |
   PMD uses GitHub Actions as the CI/CD infrastructure to build and release new versions.
   This page gives an overview of how these workflows work and how to use them.
 author: Andreas Dangel <andreas.dangel@pmd-code.org>
-last_updated: November 2026 (7.30.0)
+last_updated: December 2026 (7.31.0)
 ---
 
 > [!NOTE]
@@ -164,13 +164,16 @@ We don't use the event `pull_request_target`, as it's easy to accidentally run u
 elevated permissions. Instead, the automation is split into two workflows:
 
 1. **PR Automation** (`pr-automation.yml`) is triggered by `pull_request` for the types
-   `opened`, `reopened`, `synchronize` and `closed` (a merged pull request is a closed pull request with
-   the flag "merged"). It runs without any secrets and only with read permissions. It has two jobs:
-   * "PR Info" stores the pull request number in the artifact "pr-automation".
+   `opened`, `reopened`, `synchronize`, `edited` and `closed` (a merged pull request is a closed pull request with
+   the flag "merged"; `edited` is triggered when the title, description or base branch is changed).
+   It runs without any secrets and only with read permissions. It has two jobs:
+   * "PR Info" stores the pull request number, the event type (e.g. `opened` or `edited`) and whether
+     the description has been changed in the artifact "pr-automation".
    * "Allow edits by maintainers" checks, whether the option "Allow edits by maintainers" is enabled
      for pull requests from forks. If not, this check fails. The check queries the current state of
      the pull request via GitHub API, so that the contributor can enable the option and simply re-run the
-     failed check. This job doesn't run for closed pull requests.
+     failed check. This job doesn't run for closed pull requests. It runs for `edited` events as well,
+     otherwise a skipped check run would hide a previously failed check for the same commit.
 2. **PR Automation Apply** (`pr-automation-apply.yml`) is triggered via `workflow_run`, when "PR Automation"
    is completed (with success or failure). It runs in the context of our own repository and uses the
    secrets `PMD_ACTIONS_HELPER_CLIENT_ID` and `PMD_ACTIONS_HELPER_PRIVATE_KEY` to create a temporary
@@ -178,9 +181,14 @@ elevated permissions. Instead, the automation is split into two workflows:
    add comments and update the pull request. It doesn't check out any code.
    The pull request number from the artifact is untrusted: It is validated to be a number and
    the head SHA of the pull request must match the head SHA of the triggering workflow run. All other
-   information about the pull request is queried freshly via GitHub API.
+   information about the pull request is queried freshly via GitHub API. The event type and
+   the "description changed" flag from the artifact are validated as well. They are only used to decide
+   which tasks to execute: A forged artifact could at most cause the title of the very same pull request
+   to be adjusted, which the author of the pull request could do anyway.
 
-Depending on the state of the pull request, the following tasks are executed:
+Depending on the state of the pull request and the event type, the following tasks are executed.
+The tasks for merged and closed pull requests are only executed for the event `closed`. Editing
+the description of an already merged or closed pull request doesn't trigger these tasks again.
 
 * **Open pull request: "Allow edits by maintainers"**: Maintainers might want to push to a pull request
   before merging it, e.g. to update the release notes, merge the latest changes from main or rerun
@@ -191,6 +199,14 @@ Depending on the state of the pull request, the following tasks are executed:
   There is only one such comment per pull request: once the option is enabled (and the check
   is re-run or a new commit is pushed), the comment is hidden as "resolved". If the option is disabled again
   later, the same comment is shown again.
+* **Opened pull request or changed description: Title**: If the description references issues as fixed,
+  the title must contain these issues in the form `Fix #123, #234: ` after the optional category
+  prefix, e.g. `[java] Fix #123, #234: Title of the PR`. If not, the title is adjusted. An existing
+  `Fix #...` part is replaced with the issues from the description. If the description doesn't reference
+  any fixed issue, the title is not changed.
+  This is only done when a pull request is opened or its description is changed, but not when only
+  the title is changed. That way, the title can still be corrected manually. This also prevents
+  a loop, since our own title change triggers an `edited` event as well.
 * **Merged pull request: Assignee**: The maintainer who merged the pull request is set as the (only) assignee.
   Any other assignees are replaced. That way, maintainers can easily find the pull requests
   they merged. It also indicates ownership: The merger finally accepted the change and is responsible for
@@ -204,9 +220,26 @@ Depending on the state of the pull request, the following tasks are executed:
   * Milestone already assigned and correct: Nothing is done.
   * Milestone already assigned, but not the expected one: The milestone is not changed. A comment
     asks the merger to double-check it.
+* **Merged pull request: Milestone of fixed issues**: All issues, that are fixed by the pull request,
+  get the same milestone as the pull request (the milestone, that was already assigned, or the one, that
+  has just been set). If an issue already has a different milestone, it is replaced. If the milestone
+  of the pull request could not be determined, nothing is done. If the pull request already has a milestone,
+  that doesn't match the expected one, the issues are not milestoned either, as the milestone is questionable.
+  In that case, the "double check" comment asks the merger to assign the corrected milestone to the issues as well.
+  The fixed issues are taken from the description and from the `Fix #...` part of the title (the title
+  is used as the commit message when squashing, so it closes the issues as well).
 * **Closed (not merged) pull request: Milestone**: A closed pull request must not have a milestone. If
   it has one, the milestone is removed and a comment is added. That way, maintainers can verify this,
   e.g. if the pull request has actually been merged outside the GitHub UI and therefore appears as closed.
+
+**Fixed issues**: An issue is considered as fixed, if it is referenced in the description with one of
+GitHub's [closing keywords](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue#linking-a-pull-request-to-an-issue-using-a-keyword):
+`close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, `resolved`, followed by
+`#123`, `pmd/pmd#123` or `https://github.com/pmd/pmd/issues/123` (e.g. `- Fixes #123`).
+Each issue needs its own keyword: `Fixes #123, #234` only references #123 as fixed. References inside HTML
+comments (e.g. from the pull request template) and code blocks are ignored, as well as pull requests and
+non-existing issues. Issues, that are obsolete and not fixed, should be referenced without a closing keyword,
+e.g. as `obsoletes #123`.
 
 All comments are "sticky": Each comment contains a hidden marker (an HTML comment like
 `<!-- pmd-pr-automation:milestone -->`). If a comment with this marker created by our GitHub App

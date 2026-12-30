@@ -127,4 +127,21 @@ class IOUtilTest {
         assertSame(error, thrown);
         assertArrayEquals(new Throwable[] {pending}, thrown.getSuppressed());
     }
+
+    @Test
+    void ensureClosedThrowsCloseExceptionWithoutPendingException() {
+        Exception exception = new Exception("close failed");
+        List<String> closed = new ArrayList<>();
+        List<AutoCloseable> closeables = Arrays.asList(
+            () -> {
+                closed.add("1");
+                throw exception;
+            },
+            () -> closed.add("2"));
+
+        Exception thrown = assertThrows(Exception.class, () -> IOUtil.ensureClosed(closeables, null));
+
+        assertSame(exception, thrown);
+        assertEquals(Arrays.asList("1", "2"), closed, "all should be closed");
+    }
 }
