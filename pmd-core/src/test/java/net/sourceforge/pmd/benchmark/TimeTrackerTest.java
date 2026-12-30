@@ -30,6 +30,7 @@ import net.sourceforge.pmd.lang.rule.MockRule;
 import net.sourceforge.pmd.lang.rule.RuleSet;
 import net.sourceforge.pmd.util.log.PmdReporter;
 
+@SuppressWarnings("deprecation") // tests the deprecated static methods, which must still work
 class TimeTrackerTest {
 
     @AfterEach

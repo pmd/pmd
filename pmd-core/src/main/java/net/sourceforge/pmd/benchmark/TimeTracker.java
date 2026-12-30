@@ -15,6 +15,9 @@ import java.util.function.Supplier;
  * A time tracker class to measure time spent on different sections of PMD analysis.
  * The class is thread-aware, allowing to differentiate CPU and wall clock time.
  *
+ * <p>The static methods of this class are deprecated. Time tracking belongs to a single analysis now, see
+ * {@link net.sourceforge.pmd.PMDConfiguration#setBenchmark(boolean)} and {@link AnalysisTimer}.
+ *
  * @author Juan Martín Sotuyo Dodero
  */
 public final class TimeTracker {
@@ -97,7 +100,10 @@ public final class TimeTracker {
      * with {@link #stopGlobalTracking()} on the same thread. This allows several analyses
      * to be tracked in parallel within the same JVM. A thread that is not bound to a session
      * uses the most recently started session.
+     *
+     * @deprecated Since 7.32.0. Use {@link net.sourceforge.pmd.PMDConfiguration#setBenchmark(boolean)} instead.
      */
+    @Deprecated
     public static void startGlobalTracking() {
         TimeTrackerSession session = new TimeTrackerSession();
         BOUND_SESSION.set(session);
@@ -111,7 +117,10 @@ public final class TimeTracker {
      * or if there is none, the most recently started session.
      *
      * @return The timed data obtained through the run, or {@code null} if tracking was not started.
+     *
+     * @deprecated Since 7.32.0. Use {@link net.sourceforge.pmd.PmdAnalysis#getTimingReport()} instead.
      */
+    @Deprecated
     public static TimingReport stopGlobalTracking() {
         TimeTrackerSession session = BOUND_SESSION.get();
         BOUND_SESSION.remove();
@@ -127,7 +136,10 @@ public final class TimeTracker {
 
     /**
      * Initialize a thread, starting to track its own time.
+     *
+     * @deprecated Since 7.32.0. There is no replacement, PMD takes care of the threads of an analysis.
      */
+    @Deprecated
     public static void initThread() {
         TimeTrackerSession session = currentSession();
         if (session != null) {
@@ -137,7 +149,10 @@ public final class TimeTracker {
 
     /**
      * Finishes tracking a thread.
+     *
+     * @deprecated Since 7.32.0. There is no replacement, PMD takes care of the threads of an analysis.
      */
+    @Deprecated
     public static void finishThread() {
         TimeTrackerSession session = currentSession();
         if (session != null) {
@@ -149,7 +164,12 @@ public final class TimeTracker {
      * Starts tracking an operation.
      * @param category The category under which to track the operation.
      * @return The current timed operation being tracked.
+     *
+     * @deprecated Since 7.32.0. Use {@link AnalysisTimer#startOperation(TimedOperationCategory)} instead. The timer
+     *     is available from {@link net.sourceforge.pmd.lang.ast.Parser.ParserTask#getTimer()} or
+     *     {@link net.sourceforge.pmd.PmdAnalysis#getTimer()}.
      */
+    @Deprecated
     public static TimedOperation startOperation(final TimedOperationCategory category) {
         return startOperation(category, null);
     }
@@ -159,7 +179,12 @@ public final class TimeTracker {
      * @param category The category under which to track the operation.
      * @param label A label to be added to the category. Allows to differentiate measures within a single category.
      * @return The current timed operation being tracked.
+     *
+     * @deprecated Since 7.32.0. Use {@link AnalysisTimer#startOperation(TimedOperationCategory, String)} instead. The timer
+     *     is available from {@link net.sourceforge.pmd.lang.ast.Parser.ParserTask#getTimer()} or
+     *     {@link net.sourceforge.pmd.PmdAnalysis#getTimer()}.
      */
+    @Deprecated
     public static TimedOperation startOperation(final TimedOperationCategory category, final String label) {
         TimeTrackerSession session = currentSession();
         if (session == null) {
@@ -168,12 +193,26 @@ public final class TimeTracker {
         return session.startOperation(category, label);
     }
 
+    /**
+     * Runs the given action and tracks it as {@link TimedOperationCategory#LANGUAGE_SPECIFIC_PROCESSING}.
+     *
+     * @deprecated Since 7.32.0. Use {@link AnalysisTimer#bench(String, Runnable)} instead. The timer
+     *     is available from {@link net.sourceforge.pmd.lang.ast.Parser.ParserTask#getTimer()}.
+     */
+    @Deprecated
     public static void bench(String label, Runnable runnable) {
         try (TimedOperation ignored = startOperation(TimedOperationCategory.LANGUAGE_SPECIFIC_PROCESSING, label)) {
             runnable.run();
         }
     }
 
+    /**
+     * Runs the given action and tracks it as {@link TimedOperationCategory#LANGUAGE_SPECIFIC_PROCESSING}.
+     *
+     * @deprecated Since 7.32.0. Use {@link AnalysisTimer#bench(String, Supplier)} instead. The timer
+     *     is available from {@link net.sourceforge.pmd.lang.ast.Parser.ParserTask#getTimer()}.
+     */
+    @Deprecated
     public static <T> T bench(String label, Supplier<T> runnable) {
         try (TimedOperation ignored = startOperation(TimedOperationCategory.LANGUAGE_SPECIFIC_PROCESSING, label)) {
             return runnable.get();
