@@ -19,7 +19,7 @@ GEM
       fiber-local (~> 1.1)
       json
     cssminify (1.0.2)
-    csv (3.3.7)
+    csv (3.4.0)
     em-websocket (0.5.3)
       eventmachine (>= 0.12.9)
       http_parser.rb (~> 0)
