@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* objectivec
+    * [#4394](https://github.com/pmd/pmd/issues/4394): \[objectivec] CPD: Lexical error with regex string literal
 
 ### 🚨️ API Changes
 
