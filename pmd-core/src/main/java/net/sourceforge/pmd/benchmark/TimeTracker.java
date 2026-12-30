@@ -7,6 +7,7 @@ package net.sourceforge.pmd.benchmark;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -30,41 +31,96 @@ public final class TimeTracker {
         }
     };
 
-    private static volatile TimeTrackerSession globalSession;
+    /**
+     * The session bound to the current thread. {@code null} means the thread
+     * is not bound, {@link #DISABLED} means that it is explicitly bound to no session.
+     */
+    private static final ThreadLocal<TimeTrackerSession> BOUND_SESSION = new ThreadLocal<>();
+
+    /**
+     * The most recently started session. This is used by threads that are not
+     * bound to a session, e.g. if tracking was started on another thread than
+     * the one the analysis runs on.
+     */
+    private static final AtomicReference<TimeTrackerSession> LAST_STARTED_SESSION = new AtomicReference<>();
+
+    /** Marker for a thread that is explicitly bound to no session. */
+    private static final TimeTrackerSession DISABLED = TimeTrackerSession.disabled();
 
     private TimeTracker() {
         throw new AssertionError("Can't instantiate utility class");
     }
 
     /**
-     * Returns the session operations should be tracked in, or null if
-     * time is not tracked.
+     * Returns the session operations of the current thread should be tracked in,
+     * or null if time is not tracked.
      */
-    private static TimeTrackerSession currentSession() {
-        TimeTrackerSession session = globalSession;
+    /* package */ static TimeTrackerSession currentSession() {
+        TimeTrackerSession session = BOUND_SESSION.get();
+        if (session == null) {
+            session = LAST_STARTED_SESSION.get();
+        }
         return session == null || session.isStopped() ? null : session;
+    }
+
+    /**
+     * Binds the given session to the current thread. A null session means,
+     * that the thread doesn't track time.
+     *
+     * @return The previous binding, to be restored with {@link #restoreSession(TimeTrackerSession)}
+     */
+    /* package */ static TimeTrackerSession bindSession(TimeTrackerSession session) {
+        TimeTrackerSession previous = BOUND_SESSION.get();
+        BOUND_SESSION.set(session == null ? DISABLED : session);
+        return previous;
+    }
+
+    /**
+     * Restores a binding returned by {@link #bindSession(TimeTrackerSession)}.
+     */
+    /* package */ static void restoreSession(TimeTrackerSession previous) {
+        if (previous == null) {
+            BOUND_SESSION.remove();
+        } else {
+            BOUND_SESSION.set(previous);
+        }
     }
 
     /**
      * Starts global tracking. Allows tracking operations to take place and starts the wall clock.
      * Must be called once PMD starts if tracking is desired, no tracking will be performed otherwise.
+     *
+     * <p>Each call starts a new, independent session, which is bound to the calling thread.
+     * Analyses ({@link net.sourceforge.pmd.PmdAnalysis}) that are run on that thread are tracked
+     * in this session, including the work they do on other threads. The session must be stopped
+     * with {@link #stopGlobalTracking()} on the same thread. This allows several analyses
+     * to be tracked in parallel within the same JVM. A thread that is not bound to a session
+     * uses the most recently started session.
      */
     public static void startGlobalTracking() {
         TimeTrackerSession session = new TimeTrackerSession();
-        globalSession = session;
+        BOUND_SESSION.set(session);
+        LAST_STARTED_SESSION.set(session);
         session.initThread(); // init main thread
     }
 
     /**
      * Stops global tracking. Stops the wall clock. All further operations will be treated as NOOP.
+     * This stops the session that was started on the current thread with {@link #startGlobalTracking()},
+     * or if there is none, the most recently started session.
+     *
      * @return The timed data obtained through the run, or {@code null} if tracking was not started.
      */
     public static TimingReport stopGlobalTracking() {
-        TimeTrackerSession session = globalSession;
+        TimeTrackerSession session = BOUND_SESSION.get();
+        BOUND_SESSION.remove();
+        if (session == null || session == DISABLED) {
+            session = LAST_STARTED_SESSION.get();
+        }
         if (session == null) {
             return null;
         }
-        globalSession = null;
+        LAST_STARTED_SESSION.compareAndSet(session, null);
         return session.stop();
     }
 

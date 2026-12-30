@@ -10,10 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.TimeTrackerSession;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
 import net.sourceforge.pmd.internal.SystemProps;
+import net.sourceforge.pmd.lang.InternalApiBridge;
 import net.sourceforge.pmd.lang.LanguageProcessor;
 import net.sourceforge.pmd.lang.LanguageProcessor.AnalysisTask;
 import net.sourceforge.pmd.lang.LanguageVersionHandler;
@@ -53,11 +55,19 @@ abstract class PmdRunnable implements Runnable {
 
     @Override
     public void run() throws FileAnalysisException {
-        TimeTracker.initThread();
+        // Track the time of this file in the session of the analysis,
+        // even if we are on a worker thread.
+        TimeTrackerSession previousSession = net.sourceforge.pmd.benchmark.InternalApiBridge.bindTimeTrackerSession(
+            InternalApiBridge.getTimeTrackerSession(task));
         try {
-            processFile();
+            TimeTracker.initThread();
+            try {
+                processFile();
+            } finally {
+                TimeTracker.finishThread();
+            }
         } finally {
-            TimeTracker.finishThread();
+            net.sourceforge.pmd.benchmark.InternalApiBridge.restoreTimeTrackerSession(previousSession);
         }
     }
 

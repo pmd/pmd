@@ -8,7 +8,9 @@ import java.util.Collections;
 import java.util.List;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
+import net.sourceforge.pmd.benchmark.TimeTrackerSession;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.internal.RuleSets;
@@ -66,6 +68,7 @@ public interface LanguageProcessor extends AutoCloseable {
         private final AnalysisCache analysisCache;
         private final PmdReporter messageReporter;
         private final LanguageProcessorRegistry lpRegistry;
+        private final @Nullable TimeTrackerSession timeTrackerSession;
 
 
         /**
@@ -80,7 +83,8 @@ public interface LanguageProcessor extends AutoCloseable {
                             int threadCount,
                             AnalysisCache analysisCache,
                             PmdReporter messageReporter,
-                            LanguageProcessorRegistry lpRegistry) {
+                            LanguageProcessorRegistry lpRegistry,
+                            @Nullable TimeTrackerSession timeTrackerSession) {
             this.rulesets = rulesets;
             this.files = files;
             this.listener = listener;
@@ -88,6 +92,7 @@ public interface LanguageProcessor extends AutoCloseable {
             this.analysisCache = analysisCache;
             this.messageReporter = messageReporter;
             this.lpRegistry = lpRegistry;
+            this.timeTrackerSession = timeTrackerSession;
         }
 
         public RuleSets getRulesets() {
@@ -119,6 +124,13 @@ public interface LanguageProcessor extends AutoCloseable {
         }
 
         /**
+         * The time tracking session of the analysis, null if time is not tracked.
+         */
+        @Nullable TimeTrackerSession getTimeTrackerSession() {
+            return timeTrackerSession;
+        }
+
+        /**
          * Produce a new analysis task with just different files.
          *
          * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
@@ -131,7 +143,8 @@ public interface LanguageProcessor extends AutoCloseable {
                 threadCount,
                 analysisCache,
                 messageReporter,
-                lpRegistry
+                lpRegistry,
+                timeTrackerSession
             );
         }
     }

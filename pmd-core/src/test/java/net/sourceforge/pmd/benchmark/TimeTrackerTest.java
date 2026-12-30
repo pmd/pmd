@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.benchmark;
 
+import static net.sourceforge.pmd.util.CollectionUtil.setOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -12,11 +13,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import net.sourceforge.pmd.PMDConfiguration;
+import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.benchmark.TimeTracker.TimedResult;
+import net.sourceforge.pmd.lang.document.FileId;
+import net.sourceforge.pmd.lang.rule.MockRule;
+import net.sourceforge.pmd.lang.rule.RuleSet;
+import net.sourceforge.pmd.util.log.PmdReporter;
 
 class TimeTrackerTest {
 
@@ -127,5 +139,126 @@ class TimeTrackerTest {
         TimeTracker.finishThread(); // finishes the main thread
         TimeTracker.finishThread(); // nothing left
         assertNotNull(TimeTracker.stopGlobalTracking());
+    }
+
+    @Test
+    void operationsOfUnboundThreadUseLastStartedSession() throws Exception {
+        TimeTracker.startGlobalTracking();
+        Thread worker = new Thread(() -> TimeTracker.bench("other thread", () -> { }));
+        worker.start();
+        worker.join();
+        TimingReport report = TimeTracker.stopGlobalTracking();
+        assertNotNull(report.getLabeledMeasurements(TimedOperationCategory.LANGUAGE_SPECIFIC_PROCESSING).get("other thread"));
+    }
+
+    @Test
+    void stopFromOtherThreadStopsLastStartedSession() throws Exception {
+        TimeTracker.startGlobalTracking();
+        TimingReport[] report = new TimingReport[1];
+        Thread other = new Thread(() -> report[0] = TimeTracker.stopGlobalTracking());
+        other.start();
+        other.join();
+        assertNotNull(report[0]);
+        // already stopped
+        assertNull(TimeTracker.stopGlobalTracking());
+    }
+
+    /**
+     * Two sessions on different threads, which overlap in time.
+     * See <a href="https://github.com/pmd/pmd/issues/6018">#6018</a>.
+     */
+    @Test
+    void parallelSessionsAreIndependent() throws Exception {
+        CyclicBarrier allStarted = new CyclicBarrier(2);
+        CountDownLatch firstStopped = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<TimingReport> first = executor.submit(() -> {
+                TimeTracker.startGlobalTracking();
+                allStarted.await();
+                TimeTracker.bench("first", () -> { });
+                TimingReport report = TimeTracker.stopGlobalTracking();
+                firstStopped.countDown();
+                return report;
+            });
+            Future<TimingReport> second = executor.submit(() -> {
+                TimeTracker.startGlobalTracking();
+                allStarted.await();
+                firstStopped.await();
+                // the other session is stopped, but this one must still track
+                TimeTracker.bench("second", () -> { });
+                return TimeTracker.stopGlobalTracking();
+            });
+
+            assertOnlyLabel("first", first.get(1, TimeUnit.MINUTES));
+            assertOnlyLabel("second", second.get(1, TimeUnit.MINUTES));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private static void assertOnlyLabel(String label, TimingReport report) {
+        assertNotNull(report);
+        Map<String, TimedResult> measurements = report.getLabeledMeasurements(TimedOperationCategory.LANGUAGE_SPECIFIC_PROCESSING);
+        assertEquals(setOf(label), measurements.keySet());
+        assertEquals(1, measurements.get(label).callCount.get());
+    }
+
+    /**
+     * Two analyses running in parallel in the same JVM, each tracked in its own
+     * session, like maven-pmd-plugin does in a parallel build.
+     * See <a href="https://github.com/pmd/pmd/issues/6018">#6018</a>.
+     */
+    @Test
+    void parallelAnalysesAreTrackedIndependently() throws Exception {
+        CyclicBarrier allAnalysed = new CyclicBarrier(2);
+        CountDownLatch firstStopped = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<TimingReport> first = executor.submit(() -> {
+                TimeTracker.startGlobalTracking();
+                runAnalysis("FirstRule", 3);
+                allAnalysed.await();
+                TimingReport report = TimeTracker.stopGlobalTracking();
+                firstStopped.countDown();
+                return report;
+            });
+            Future<TimingReport> second = executor.submit(() -> {
+                TimeTracker.startGlobalTracking();
+                runAnalysis("SecondRule", 5);
+                allAnalysed.await();
+                firstStopped.await();
+                return TimeTracker.stopGlobalTracking();
+            });
+
+            assertAnalysisReport("FirstRule", 3, first.get(1, TimeUnit.MINUTES));
+            assertAnalysisReport("SecondRule", 5, second.get(1, TimeUnit.MINUTES));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private static void runAnalysis(String ruleName, int numFiles) {
+        PMDConfiguration config = new PMDConfiguration();
+        config.setThreads(2);
+        config.setIgnoreIncrementalAnalysis(true);
+        config.setReporter(PmdReporter.quiet());
+        try (PmdAnalysis pmd = PmdAnalysis.create(config)) {
+            pmd.addRuleSet(RuleSet.forSingleRule(new MockRule(ruleName, "desc", "msg", "ruleset")));
+            for (int i = 0; i < numFiles; i++) {
+                pmd.files().addSourceFile(FileId.fromPathLikeString(ruleName + i + ".dummy"), "some source");
+            }
+            pmd.performAnalysis();
+        }
+    }
+
+    private static void assertAnalysisReport(String ruleName, int numFiles, TimingReport report) {
+        assertNotNull(report);
+        Map<String, TimedResult> rules = report.getLabeledMeasurements(TimedOperationCategory.RULE);
+        assertEquals(setOf(ruleName), rules.keySet());
+        assertEquals(numFiles, rules.get(ruleName).callCount.get());
+        assertEquals(numFiles, report.getUnlabeledMeasurements(TimedOperationCategory.PARSER).callCount.get());
+        // one per file, and one for the whole analysis on the main thread
+        assertEquals(numFiles + 1, report.getUnlabeledMeasurements(TimedOperationCategory.FILE_PROCESSING).callCount.get());
     }
 }

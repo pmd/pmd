@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* core
+    * [#6018](https://github.com/pmd/pmd/issues/6018): \[core] Design Problem: TimeTracker is static
 
 ### 🚨️ API Changes
 

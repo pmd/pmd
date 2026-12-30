@@ -40,6 +40,16 @@ public final class TimeTrackerSession {
         this.wallClockStartMillis = System.currentTimeMillis();
     }
 
+    /**
+     * Returns a session that is already stopped and doesn't track anything.
+     */
+    /* package */ static TimeTrackerSession disabled() {
+        TimeTrackerSession session = new TimeTrackerSession();
+        session.stopRequested.set(true);
+        session.stopped.set(true);
+        return session;
+    }
+
     /* package */ boolean isStopped() {
         return stopped.get();
     }
