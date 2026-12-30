@@ -8,9 +8,8 @@ import java.util.Collections;
 import java.util.List;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
-import org.checkerframework.checker.nullness.qual.Nullable;
 
-import net.sourceforge.pmd.benchmark.TimeTrackerSession;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.internal.RuleSets;
@@ -68,7 +67,7 @@ public interface LanguageProcessor extends AutoCloseable {
         private final AnalysisCache analysisCache;
         private final PmdReporter messageReporter;
         private final LanguageProcessorRegistry lpRegistry;
-        private final @Nullable TimeTrackerSession timeTrackerSession;
+        private final AnalysisTimer timer;
 
 
         /**
@@ -84,7 +83,7 @@ public interface LanguageProcessor extends AutoCloseable {
                             AnalysisCache analysisCache,
                             PmdReporter messageReporter,
                             LanguageProcessorRegistry lpRegistry,
-                            @Nullable TimeTrackerSession timeTrackerSession) {
+                            AnalysisTimer timer) {
             this.rulesets = rulesets;
             this.files = files;
             this.listener = listener;
@@ -92,7 +91,7 @@ public interface LanguageProcessor extends AutoCloseable {
             this.analysisCache = analysisCache;
             this.messageReporter = messageReporter;
             this.lpRegistry = lpRegistry;
-            this.timeTrackerSession = timeTrackerSession;
+            this.timer = timer;
         }
 
         public RuleSets getRulesets() {
@@ -124,10 +123,12 @@ public interface LanguageProcessor extends AutoCloseable {
         }
 
         /**
-         * The time tracking session of the analysis, null if time is not tracked.
+         * The timer of the analysis. This is a noop timer if time is not tracked.
+         *
+         * @since 7.32.0
          */
-        @Nullable TimeTrackerSession getTimeTrackerSession() {
-            return timeTrackerSession;
+        public AnalysisTimer getTimer() {
+            return timer;
         }
 
         /**
@@ -144,7 +145,7 @@ public interface LanguageProcessor extends AutoCloseable {
                 analysisCache,
                 messageReporter,
                 lpRegistry,
-                timeTrackerSession
+                timer
             );
         }
     }

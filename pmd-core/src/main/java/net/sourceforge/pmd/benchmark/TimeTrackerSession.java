@@ -7,6 +7,7 @@ package net.sourceforge.pmd.benchmark;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -16,7 +17,8 @@ import net.sourceforge.pmd.benchmark.TimeTracker.TimedOperationKey;
 import net.sourceforge.pmd.benchmark.TimeTracker.TimedResult;
 
 /**
- * The state of a single time tracking session. A session is started with
+ * The state of a single time tracking session. A session is either owned by a
+ * {@link net.sourceforge.pmd.PmdAnalysis}, or it is started with
  * {@link TimeTracker#startGlobalTracking()} and ends with {@link TimeTracker#stopGlobalTracking()}.
  * Each session has its own wall clock, its own accumulated results and its own
  * per-thread stack of open operations, so that several sessions don't interfere
@@ -28,7 +30,7 @@ import net.sourceforge.pmd.benchmark.TimeTracker.TimedResult;
  * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
  */
 @InternalApi
-public final class TimeTrackerSession {
+public final class TimeTrackerSession implements AnalysisTimer {
 
     private final long wallClockStartMillis;
     private final ThreadLocal<Deque<TimerEntry>> timerEntries = ThreadLocal.withInitial(ArrayDeque::new);
@@ -54,6 +56,11 @@ public final class TimeTrackerSession {
         return stopped.get();
     }
 
+    @Override
+    public boolean isEnabled() {
+        return !isStopped();
+    }
+
     /**
      * Initialize a thread, starting to track its own time.
      */
@@ -69,22 +76,10 @@ public final class TimeTrackerSession {
      */
     /* package */ void finishThread() {
         finishOperation(0);
-
-        // clean up thread-locals in multithread analysis
-        if (timerEntries.get().isEmpty()) {
-            timerEntries.remove();
-        }
     }
 
-    /**
-     * Starts tracking an operation.
-     *
-     * @param category The category under which to track the operation.
-     * @param label    A label to be added to the category. Allows to differentiate measures within a single category.
-     *
-     * @return The current timed operation being tracked.
-     */
-    /* package */ TimedOperation startOperation(final TimedOperationCategory category, final String label) {
+    @Override
+    public TimedOperation startOperation(final TimedOperationCategory category, final String label) {
         if (isStopped()) {
             return TimeTracker.NOOP_TIMED_OPERATION;
         }
@@ -101,6 +96,10 @@ public final class TimeTrackerSession {
     private void finishOperation(final long extraDataCounter) {
         final Deque<TimerEntry> stack = timerEntries.get();
         final TimerEntry timerEntry = stack.poll();
+        if (stack.isEmpty()) {
+            // clean up thread-locals in multithread analysis
+            timerEntries.remove();
+        }
         if (timerEntry == null) {
             // unbalanced call, e.g. the thread was not initialized
             return;
@@ -132,17 +131,26 @@ public final class TimeTrackerSession {
 
         finishThread(); // finish the thread that started the session
         stopped.set(true);
+        return snapshot();
+    }
+
+    /**
+     * Returns the results of all operations that are finished by now. The report is a copy,
+     * it isn't changed by operations that finish later.
+     */
+    /* package */ TimingReport snapshot() {
+        final Map<TimedOperationKey, TimedResult> results = new HashMap<>();
+        accumulatedResults.forEach((key, result) -> results.put(key, result.copy()));
 
         // Fix UNACCOUNTED metric (total time is meaningless as is call count)
-        final TimedResult unaccountedResult = accumulatedResults.get(
+        final TimedResult unaccountedResult = results.get(
                 new TimedOperationKey(TimedOperationCategory.UNACCOUNTED, null));
         if (unaccountedResult != null) {
             unaccountedResult.totalTimeNanos.set(unaccountedResult.selfTimeNanos.get());
             unaccountedResult.callCount.set(0);
         }
 
-        // take a copy, so that operations of other threads that are still running don't change the report
-        return new TimingReport(System.currentTimeMillis() - wallClockStartMillis, new HashMap<>(accumulatedResults));
+        return new TimingReport(System.currentTimeMillis() - wallClockStartMillis, results);
     }
 
     /**

@@ -6,10 +6,8 @@ package net.sourceforge.pmd.lang;
 
 import java.util.List;
 
-import org.checkerframework.checker.nullness.qual.Nullable;
-
 import net.sourceforge.pmd.annotation.InternalApi;
-import net.sourceforge.pmd.benchmark.TimeTrackerSession;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.internal.RuleSets;
@@ -38,7 +36,7 @@ public final class InternalApiBridge {
                                                                     AnalysisCache analysisCache,
                                                                     PmdReporter messageReporter,
                                                                     LanguageProcessorRegistry lpRegistry) {
-        return createAnalysisTask(rulesets, files, listener, threadCount, analysisCache, messageReporter, lpRegistry, null);
+        return createAnalysisTask(rulesets, files, listener, threadCount, analysisCache, messageReporter, lpRegistry, AnalysisTimer.noop());
     }
 
     public static LanguageProcessor.AnalysisTask createAnalysisTask(RuleSets rulesets,
@@ -48,15 +46,8 @@ public final class InternalApiBridge {
                                                                     AnalysisCache analysisCache,
                                                                     PmdReporter messageReporter,
                                                                     LanguageProcessorRegistry lpRegistry,
-                                                                    @Nullable TimeTrackerSession timeTrackerSession) {
-        return new LanguageProcessor.AnalysisTask(rulesets, files, listener, threadCount, analysisCache, messageReporter, lpRegistry, timeTrackerSession);
-    }
-
-    /**
-     * Returns the time tracking session of the analysis task, null if time is not tracked.
-     */
-    public static @Nullable TimeTrackerSession getTimeTrackerSession(LanguageProcessor.AnalysisTask task) {
-        return task.getTimeTrackerSession();
+                                                                    AnalysisTimer timer) {
+        return new LanguageProcessor.AnalysisTask(rulesets, files, listener, threadCount, analysisCache, messageReporter, lpRegistry, timer);
     }
 
     public static LanguageProcessor.AnalysisTask taskWithFiles(LanguageProcessor.AnalysisTask originalTask, List<TextFile> newFiles) {

@@ -143,6 +143,24 @@ class PmdCliTest extends BaseCliTest {
     }
 
     @Test
+    void benchmarkReportIsPrintedToStdErr() throws Exception {
+        runCliSuccessfully("--benchmark", "--dir", srcDir.toString(), "--rulesets", RULESET_NO_VIOLATIONS)
+                .verify(result -> {
+                    result.checkStdErr(containsString("Collect Files"));
+                    result.checkStdErr(containsString("Load Rules"));
+                    result.checkStdErr(containsString("File Processing"));
+                    result.checkStdErr(containsString("Wall Clock Time"));
+                    result.checkStdOut(emptyString());
+                });
+    }
+
+    @Test
+    void noBenchmarkReportByDefault() throws Exception {
+        runCliSuccessfully("--dir", srcDir.toString(), "--rulesets", RULESET_NO_VIOLATIONS)
+                .verify(result -> result.checkStdErr(not(containsString("Wall Clock Time"))));
+    }
+
+    @Test
     void reportsSummaryWithReportFileAndViolations() throws Exception {
         Path reportFile = tempRoot().resolve("out/reportFile.txt");
 

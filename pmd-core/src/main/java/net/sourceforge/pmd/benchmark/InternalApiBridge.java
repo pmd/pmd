@@ -4,8 +4,6 @@
 
 package net.sourceforge.pmd.benchmark;
 
-import org.checkerframework.checker.nullness.qual.Nullable;
-
 import net.sourceforge.pmd.annotation.InternalApi;
 
 /**
@@ -24,30 +22,54 @@ public final class InternalApiBridge {
     private InternalApiBridge() {}
 
     /**
-     * Returns the time tracking session of the current thread, or null
-     * if time is not tracked.
+     * Creates a new timer. The wall clock starts now.
      */
-    public static @Nullable TimeTrackerSession currentTimeTrackerSession() {
-        return TimeTracker.currentSession();
+    public static TimeTrackerSession newTimer() {
+        return new TimeTrackerSession();
     }
 
     /**
-     * Binds the given session to the current thread, so that the static
-     * methods of {@link TimeTracker} track the operations of this thread
-     * in that session. A null session disables time tracking for this thread.
+     * Returns the results the timer has measured so far.
+     */
+    public static TimingReport createReport(TimeTrackerSession timer) {
+        return timer.snapshot();
+    }
+
+    /**
+     * Returns the timer that has been started with {@link TimeTracker#startGlobalTracking()}
+     * for the current thread, or a noop timer if there is none.
+     */
+    public static AnalysisTimer currentTimer() {
+        TimeTrackerSession session = TimeTracker.currentSession();
+        return session == null ? AnalysisTimer.noop() : session;
+    }
+
+    /**
+     * Tracks the time of the current thread with the given timer, until the returned
+     * operation is closed. Time that is not covered by a more specific operation is
+     * tracked as {@link TimedOperationCategory#UNACCOUNTED}.
      *
-     * @return The previous binding. It must be restored with
-     *     {@link #restoreTimeTrackerSession(TimeTrackerSession)} on the same thread.
+     * <p>Meanwhile, the static methods of {@link TimeTracker} use the given timer as well when
+     * they are called on this thread. If the timer is not enabled, they don't track anything.
+     *
+     * @return An operation that must be closed on the same thread
      */
-    public static @Nullable TimeTrackerSession bindTimeTrackerSession(@Nullable TimeTrackerSession session) {
-        return TimeTracker.bindSession(session);
-    }
+    public static TimedOperation trackThread(AnalysisTimer timer) {
+        TimeTrackerSession session = timer instanceof TimeTrackerSession ? (TimeTrackerSession) timer : null;
+        TimeTrackerSession previous = TimeTracker.bindSession(session);
+        @SuppressWarnings("PMD.CloseResource") // closed by the returned operation
+        TimedOperation unaccounted = timer.startOperation(TimedOperationCategory.UNACCOUNTED);
+        return new TimedOperation() {
+            @Override
+            public void close() {
+                close(0);
+            }
 
-    /**
-     * Restores the binding of the current thread, that has been returned
-     * by {@link #bindTimeTrackerSession(TimeTrackerSession)}.
-     */
-    public static void restoreTimeTrackerSession(@Nullable TimeTrackerSession previous) {
-        TimeTracker.restoreSession(previous);
+            @Override
+            public void close(int extraDataCounter) {
+                unaccounted.close(extraDataCounter);
+                TimeTracker.restoreSession(previous);
+            }
+        };
     }
 }

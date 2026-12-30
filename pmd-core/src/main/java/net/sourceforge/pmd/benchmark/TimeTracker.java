@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.benchmark;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -180,13 +181,64 @@ public final class TimeTracker {
     }
 
     /**
-     * Aggregate results measured so far for a given category + label.
+     * Aggregate results for a given category + label.
      */
-    /* package */ static class TimedResult {
+    public static final class TimedResult {
         /* package */ AtomicLong totalTimeNanos = new AtomicLong();
         /* package */ AtomicLong selfTimeNanos = new AtomicLong();
         /* package */ AtomicInteger callCount = new AtomicInteger();
         /* package */ AtomicLong extraDataCounter = new AtomicLong();
+
+        /* package */ TimedResult() {
+            // only created by PMD
+        }
+
+        /**
+         * Returns the total time spent in the operations, including nested operations. The times
+         * of all threads are added up, so this can be longer than the wall clock time.
+         *
+         * @since 7.32.0
+         */
+        public Duration getTotalTime() {
+            return Duration.ofNanos(totalTimeNanos.get());
+        }
+
+        /**
+         * Returns the time spent in the operations, without the time spent in nested operations.
+         * The times of all threads are added up.
+         *
+         * @since 7.32.0
+         */
+        public Duration getSelfTime() {
+            return Duration.ofNanos(selfTimeNanos.get());
+        }
+
+        /**
+         * Returns how many operations have been measured.
+         *
+         * @since 7.32.0
+         */
+        public int getCallCount() {
+            return callCount.get();
+        }
+
+        /**
+         * Returns the sum of the extra data counters of the operations, see {@link TimedOperation#close(int)}.
+         * E.g. for rules, this is the number of nodes visited.
+         *
+         * @since 7.32.0
+         */
+        public long getCounter() {
+            return extraDataCounter.get();
+        }
+
+        /* package */ TimedResult copy() {
+            final TimedResult copy = new TimedResult();
+            copy.mergeTimes(this);
+            copy.callCount.set(callCount.get());
+            copy.extraDataCounter.set(extraDataCounter.get());
+            return copy;
+        }
 
         /**
          * Adds a finished operation to the results.

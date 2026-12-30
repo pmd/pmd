@@ -20,14 +20,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.benchmark.TimeTrackerSession;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
+import net.sourceforge.pmd.benchmark.TimingReport;
+import net.sourceforge.pmd.benchmark.TimingReportRenderer;
 import net.sourceforge.pmd.cache.internal.AnalysisCacheListener;
 import net.sourceforge.pmd.cache.internal.NoopAnalysisCache;
 import net.sourceforge.pmd.internal.LogMessages;
@@ -156,6 +160,9 @@ public final class PmdAnalysis implements AutoCloseable {
     private boolean closed;
     private final ConfigurableFileNameRenderer fileNameRenderer = new ConfigurableFileNameRenderer();
 
+    /** The timer owned by this analysis, null if {@link PMDConfiguration#isBenchmark()} is false. */
+    private final @Nullable TimeTrackerSession benchmarkTimer;
+
     /**
      * Constructs a new instance. The files paths (input files, filelist,
      * exclude list, etc) given in the configuration are collected into
@@ -163,6 +170,8 @@ public final class PmdAnalysis implements AutoCloseable {
      * programmatically using the file collector.
      */
     private PmdAnalysis(PMDConfiguration config) {
+        // first, so that the wall clock covers everything
+        this.benchmarkTimer = config.isBenchmark() ? net.sourceforge.pmd.benchmark.InternalApiBridge.newTimer() : null;
         this.configuration = config;
         this.reporter = config.getReporter();
         this.collector = newCollector(
@@ -187,12 +196,21 @@ public final class PmdAnalysis implements AutoCloseable {
      */
     public static PmdAnalysis create(PMDConfiguration config) {
         PmdAnalysis pmd = new PmdAnalysis(config);
+        AnalysisTimer timer = pmd.getTimer();
+        try (TimedOperation ignored = net.sourceforge.pmd.benchmark.InternalApiBridge.trackThread(timer)) {
+            initialize(pmd, config, timer);
+        }
+        return pmd;
+    }
 
+    private static void initialize(PmdAnalysis pmd, PMDConfiguration config, AnalysisTimer timer) {
         // note: do not filter files by language
         // they could be ignored later. The problem is if you call
         // addRuleSet later, then you could be enabling new languages
         // So the files should not be pruned in advance
-        FileCollectionUtil.collectFiles(config, pmd.files());
+        try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.COLLECT_FILES)) {
+            FileCollectionUtil.collectFiles(config, pmd.files());
+        }
 
         if (config.getReportFormat() != null) {
             Renderer renderer = config.createRenderer(true);
@@ -200,9 +218,11 @@ public final class PmdAnalysis implements AutoCloseable {
         }
 
         if (!config.getRuleSetPaths().isEmpty()) {
-            final RuleSetLoader ruleSetLoader = pmd.newRuleSetLoader();
-            final List<RuleSet> ruleSets = loadRuleSetsWithoutException(ruleSetLoader, config.getRuleSetPaths());
-            pmd.addRuleSets(ruleSets);
+            try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.LOAD_RULES)) {
+                final RuleSetLoader ruleSetLoader = pmd.newRuleSetLoader();
+                final List<RuleSet> ruleSets = loadRuleSetsWithoutException(ruleSetLoader, config.getRuleSetPaths());
+                pmd.addRuleSets(ruleSets);
+            }
         }
 
         for (Language language : config.getLanguageRegistry()) {
@@ -234,8 +254,6 @@ public final class PmdAnalysis implements AutoCloseable {
         for (Path path : config.getRelativizeRoots()) {
             pmd.fileNameRenderer.relativizeWith(path);
         }
-
-        return pmd;
     }
 
     // test only
@@ -359,6 +377,32 @@ public final class PmdAnalysis implements AutoCloseable {
     }
 
     /**
+     * Returns the timer that measures the time spent on the different sections of this analysis.
+     * It doesn't measure anything unless benchmarking is enabled
+     * with {@link PMDConfiguration#setBenchmark(boolean)}.
+     *
+     * @since 7.32.0
+     */
+    public AnalysisTimer getTimer() {
+        // Without the benchmark option, tracking may still have been started with TimeTracker#startGlobalTracking.
+        return benchmarkTimer != null ? benchmarkTimer : net.sourceforge.pmd.benchmark.InternalApiBridge.currentTimer();
+    }
+
+    /**
+     * Returns the time spent on the different sections of this analysis, or null if benchmarking
+     * is not enabled with {@link PMDConfiguration#setBenchmark(boolean)}. This should be called
+     * after the analysis has been performed. The report contains everything that has been measured
+     * so far, its wall clock time is the time since this instance was created.
+     *
+     * <p>Use a {@link TimingReportRenderer} to output the report.
+     *
+     * @since 7.32.0
+     */
+    public @Nullable TimingReport getTimingReport() {
+        return benchmarkTimer == null ? null : net.sourceforge.pmd.benchmark.InternalApiBridge.createReport(benchmarkTimer);
+    }
+
+    /**
      * Run PMD with the current state of this instance. This will start
      * and finish the registered renderers, and close all
      * {@linkplain #addListener(GlobalAnalysisListener) registered listeners}.
@@ -394,20 +438,16 @@ public final class PmdAnalysis implements AutoCloseable {
     }
 
     void performAnalysisImpl(List<? extends GlobalReportBuilderListener> extraListeners, List<TextFile> textFiles) {
-        // The analysis is tracked in the time tracking session of the calling thread (if any).
-        // The session is bound explicitly, so that it is passed on to the threads of the analysis,
-        // and so that analyses running in parallel on other threads don't interfere (#6018).
-        TimeTrackerSession timeTrackerSession = net.sourceforge.pmd.benchmark.InternalApiBridge.currentTimeTrackerSession();
-        TimeTrackerSession previousSession = net.sourceforge.pmd.benchmark.InternalApiBridge.bindTimeTrackerSession(timeTrackerSession);
-        try {
-            performAnalysisImpl(extraListeners, textFiles, timeTrackerSession);
-        } finally {
-            net.sourceforge.pmd.benchmark.InternalApiBridge.restoreTimeTrackerSession(previousSession);
+        // The timer is passed on to the threads of the analysis explicitly, so that
+        // analyses running in parallel on other threads don't interfere (#6018).
+        AnalysisTimer timer = getTimer();
+        try (TimedOperation ignored = net.sourceforge.pmd.benchmark.InternalApiBridge.trackThread(timer)) {
+            performAnalysisImpl(extraListeners, textFiles, timer);
         }
     }
 
     private void performAnalysisImpl(List<? extends GlobalReportBuilderListener> extraListeners, List<TextFile> textFiles,
-                                     TimeTrackerSession timeTrackerSession) {
+                                     AnalysisTimer timer) {
         if (textFiles.isEmpty()) {
             reporter.info("No files to analyze. Check input paths and exclude parameters, use --debug to see file collection traces.");
         }
@@ -464,7 +504,7 @@ public final class PmdAnalysis implements AutoCloseable {
                     configuration.getAnalysisCache(),
                     reporter,
                     lpRegistry,
-                    timeTrackerSession
+                    timer
                 );
 
                 List<AutoCloseable> analyses = new ArrayList<>();
