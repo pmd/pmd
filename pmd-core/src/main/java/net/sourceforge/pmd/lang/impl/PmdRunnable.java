@@ -54,7 +54,14 @@ abstract class PmdRunnable implements Runnable {
     @Override
     public void run() throws FileAnalysisException {
         TimeTracker.initThread();
+        try {
+            processFile();
+        } finally {
+            TimeTracker.finishThread();
+        }
+    }
 
+    private void processFile() throws FileAnalysisException {
         try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.FILE_PROCESSING);
              FileAnalysisListener listener = task.getListener().startFileAnalysis(textFile)) {
 
@@ -97,8 +104,6 @@ abstract class PmdRunnable implements Runnable {
         } catch (Exception e) {
             throw FileAnalysisException.wrap(textFile.getFileId(), "An unknown exception occurred", e);
         }
-
-        TimeTracker.finishThread();
     }
 
     private void reportCachedRuleViolations(final FileAnalysisListener ctx, TextDocument file) {

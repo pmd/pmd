@@ -4,12 +4,7 @@
 
 package net.sourceforge.pmd.benchmark;
 
-import java.util.Collections;
-import java.util.LinkedList;
 import java.util.Objects;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -22,11 +17,7 @@ import java.util.function.Supplier;
  */
 public final class TimeTracker {
 
-    private static boolean trackTime = false;
-    private static long wallClockStartMillis = -1;
-    private static final ThreadLocal<Queue<TimerEntry>> TIMER_ENTRIES;
-    private static final ConcurrentMap<TimedOperationKey, TimedResult> ACCUMULATED_RESULTS = new ConcurrentHashMap<>();
-    private static final TimedOperation NOOP_TIMED_OPERATION = new TimedOperation() {
+    /* package */ static final TimedOperation NOOP_TIMED_OPERATION = new TimedOperation() {
 
         @Override
         public void close() {
@@ -39,12 +30,19 @@ public final class TimeTracker {
         }
     };
 
-    static {
-        TIMER_ENTRIES = ThreadLocal.withInitial(() -> Collections.asLifoQueue(new LinkedList<>()));
-    }
+    private static volatile TimeTrackerSession globalSession;
 
     private TimeTracker() {
         throw new AssertionError("Can't instantiate utility class");
+    }
+
+    /**
+     * Returns the session operations should be tracked in, or null if
+     * time is not tracked.
+     */
+    private static TimeTrackerSession currentSession() {
+        TimeTrackerSession session = globalSession;
+        return session == null || session.isStopped() ? null : session;
     }
 
     /**
@@ -52,57 +50,41 @@ public final class TimeTracker {
      * Must be called once PMD starts if tracking is desired, no tracking will be performed otherwise.
      */
     public static void startGlobalTracking() {
-        wallClockStartMillis = System.currentTimeMillis();
-        trackTime = true;
-        ACCUMULATED_RESULTS.clear(); // just in case
-        initThread(); // init main thread
+        TimeTrackerSession session = new TimeTrackerSession();
+        globalSession = session;
+        session.initThread(); // init main thread
     }
 
     /**
      * Stops global tracking. Stops the wall clock. All further operations will be treated as NOOP.
-     * @return The timed data obtained through the run.
+     * @return The timed data obtained through the run, or {@code null} if tracking was not started.
      */
     public static TimingReport stopGlobalTracking() {
-        if (!trackTime) {
+        TimeTrackerSession session = globalSession;
+        if (session == null) {
             return null;
         }
-
-        finishThread(); // finish the main thread
-        trackTime = false;
-
-        // Fix UNACCOUNTED metric (total time is meaningless as is call count)
-        final TimedResult unaccountedResult = ACCUMULATED_RESULTS.get(
-                new TimedOperationKey(TimedOperationCategory.UNACCOUNTED, null));
-        unaccountedResult.totalTimeNanos.set(unaccountedResult.selfTimeNanos.get());
-        unaccountedResult.callCount.set(0);
-
-        return new TimingReport(System.currentTimeMillis() - wallClockStartMillis, ACCUMULATED_RESULTS);
+        globalSession = null;
+        return session.stop();
     }
 
     /**
      * Initialize a thread, starting to track its own time.
      */
     public static void initThread() {
-        if (!trackTime) {
-            return;
+        TimeTrackerSession session = currentSession();
+        if (session != null) {
+            session.initThread();
         }
-
-        startOperation(TimedOperationCategory.UNACCOUNTED);
     }
 
     /**
      * Finishes tracking a thread.
      */
     public static void finishThread() {
-        if (!trackTime) {
-            return;
-        }
-
-        finishOperation(0);
-
-        // clean up thread-locals in multithread analysis
-        if (TIMER_ENTRIES.get().isEmpty()) {
-            TIMER_ENTRIES.remove();
+        TimeTrackerSession session = currentSession();
+        if (session != null) {
+            session.finishThread();
         }
     }
 
@@ -122,40 +104,11 @@ public final class TimeTracker {
      * @return The current timed operation being tracked.
      */
     public static TimedOperation startOperation(final TimedOperationCategory category, final String label) {
-        if (!trackTime) {
+        TimeTrackerSession session = currentSession();
+        if (session == null) {
             return NOOP_TIMED_OPERATION;
         }
-
-        TIMER_ENTRIES.get().add(new TimerEntry(category, label));
-        return new TimedOperationImpl();
-    }
-
-    /**
-     * Finishes tracking an operation.
-     * @param extraDataCounter An optional additional data counter to track along the measurements.
-     *                         Users are free to track any extra value they want (ie: number of analyzed nodes,
-     *                         iterations in a loop, etc.)
-     */
-    /* default */ static void finishOperation(final long extraDataCounter) {
-        if (!trackTime) {
-            return;
-        }
-
-        final Queue<TimerEntry> queue = TIMER_ENTRIES.get();
-        final TimerEntry timerEntry = queue.remove();
-
-        // Compute if absent
-        TimedResult result = ACCUMULATED_RESULTS.get(timerEntry.operation);
-        if (result == null) {
-            ACCUMULATED_RESULTS.putIfAbsent(timerEntry.operation, new TimedResult());
-            result = ACCUMULATED_RESULTS.get(timerEntry.operation);
-        }
-
-        // Update counters and let next element on the stack ignore the time we spent
-        final long delta = result.accumulate(timerEntry, extraDataCounter);
-        if (!queue.isEmpty()) {
-            queue.peek().inNestedOperationsNanos += delta;
-        }
+        return session.startOperation(category, label);
     }
 
     public static void bench(String label, Runnable runnable) {
@@ -171,25 +124,6 @@ public final class TimeTracker {
     }
 
     /**
-     * An entry in the open timers queue. Defines an operation that has started and hasn't finished yet.
-     */
-    private static class TimerEntry {
-        /* package */ final TimedOperationKey operation;
-        /* package */ final long start;
-        /* package */ long inNestedOperationsNanos = 0;
-
-        /* package */ TimerEntry(final TimedOperationCategory category, final String label) {
-            this.operation = new TimedOperationKey(category, label);
-            this.start = System.nanoTime();
-        }
-
-        @Override
-        public String toString() {
-            return "TimerEntry for " + operation;
-        }
-    }
-
-    /**
      * Aggregate results measured so far for a given category + label.
      */
     /* package */ static class TimedResult {
@@ -199,16 +133,17 @@ public final class TimeTracker {
         /* package */ AtomicLong extraDataCounter = new AtomicLong();
 
         /**
-         * Adds a new {@link TimerEntry} to the results.
-         * @param timerEntry The entry to be added
+         * Adds a finished operation to the results.
+         * @param startNanos The {@link System#nanoTime()} at which the operation started
+         * @param inNestedOperationsNanos The time spent in nested operations, which doesn't count as self time
          * @param extraData Any extra data counter to be added
-         * @return The delta time transcurred since the {@link TimerEntry} began in nanos.
+         * @return The delta time transcurred since the operation began in nanos.
          */
-        /* package */ long accumulate(final TimerEntry timerEntry, final long extraData) {
-            final long delta = System.nanoTime() - timerEntry.start;
+        /* package */ long accumulate(final long startNanos, final long inNestedOperationsNanos, final long extraData) {
+            final long delta = System.nanoTime() - startNanos;
 
             totalTimeNanos.getAndAdd(delta);
-            selfTimeNanos.getAndAdd(delta - timerEntry.inNestedOperationsNanos);
+            selfTimeNanos.getAndAdd(delta - inNestedOperationsNanos);
             callCount.getAndIncrement();
             extraDataCounter.getAndAdd(extraData);
 
@@ -264,28 +199,6 @@ public final class TimeTracker {
         @Override
         public String toString() {
             return "TimedOperationKey [category=" + category + ", label=" + label + "]";
-        }
-    }
-
-    /**
-     * A standard timed operation implementation.
-     */
-    private static final class TimedOperationImpl implements TimedOperation {
-        private boolean closed = false;
-
-        @Override
-        public void close() {
-            close(0);
-        }
-
-        @Override
-        public void close(int extraDataCounter) {
-            if (closed) {
-                return;
-            }
-
-            closed = true;
-            TimeTracker.finishOperation(extraDataCounter);
         }
     }
 }
