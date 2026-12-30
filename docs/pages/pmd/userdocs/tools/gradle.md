@@ -59,10 +59,18 @@ pmd {
 
 ### Aux Classpath
 
-Gradle by default adds all project dependencies to the aux classpath. Since PMD 7.27.0, you'll get a warning
-if the platform classes will be resolved by the running JVM. To avoid this, explicitly add the platform
-classpath of the correct Java version to PMD's aux classpath. The example is using the [toolchains feature](https://docs.gradle.org/current/userguide/toolchains.html)
-of Gradle:
+Gradle by default adds all project dependencies to the aux classpath. If the aux classpath doesn't contain
+the Java runtime classes (`lib/jrt-fs.jar`), PMD uses the Java runtime of the JVM, that executes PMD.
+
+Note, that Gradle's PMD plugin doesn't pass the Java version of your project to PMD. PMD therefore always analyzes
+the code with its default Java version, which is the latest Java version supported by PMD. Unless PMD
+is executed with exactly this Java version, PMD logs the warning "The provided auxClasspath doesn't support
+requested java version ...". See [Java version of the Java runtime classes](pmd_languages_java.html#java-version-of-the-java-runtime-classes)
+for the details.
+
+To make sure, that PMD resolves the types of the Java API of the correct Java version, explicitly add the
+Java runtime classes of your project's Java version to PMD's aux classpath. The example is using the
+[toolchains feature](https://docs.gradle.org/current/userguide/toolchains.html) of Gradle:
 
 ```
 java {
@@ -71,14 +79,18 @@ java {
     }
 }
 
-// Add jrt-fs.jar of the toolchain explicitly on pmdAux classpath, to avoid
-// warning "The provided auxClasspath doesn't support requested java version..."
+// Add jrt-fs.jar of the toolchain explicitly on pmdAux classpath, so that
+// PMD uses the Java API of the correct Java version
 dependencies {
     pmdAux javaToolchains.launcherFor(java.toolchain)
             .map { it.metadata.installationPath }
             .map { it.files("lib/jrt-fs.jar")}
 }
 ```
+
+As the Java version can't be passed to PMD, the warning is still logged in this case. Once you've made sure,
+that the correct Java runtime classes are used, you can disable the warning with the environment variable
+`PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true`, see [Environment Variables](#environment-variables) below.
 
 See [Providing the auxiliary classpath](pmd_languages_java.html#providing-the-auxiliary-classpath).
 

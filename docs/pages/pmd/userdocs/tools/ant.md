@@ -288,7 +288,13 @@ need to be configured when defining the task:
 #### Full example with auxclasspath
 
 Full build file example using the correct auxclasspath configuration. For the platform classes, the
-Java installation from `JAVA17_HOME` (defined via an environment variable) is used.
+Java installation from `JAVA17_HOME` (defined via an environment variable) is used. The Java version of the
+analyzed code is set with the nested element `sourceLanguage`. PMD uses this version to verify, that the
+platform classes have the correct version.
+
+If Ant runs with the same or a newer Java version, you can also omit the `jrt-fs.jar` entry: then PMD uses the Java
+runtime, that runs Ant, and loads the platform classes of the older Java version from its `ct.sym`.
+See [Java version of the Java runtime classes](pmd_languages_java.html#java-version-of-the-java-runtime-classes).
 
 Your project also needs to be compiled first which happens in the target "compile":
 

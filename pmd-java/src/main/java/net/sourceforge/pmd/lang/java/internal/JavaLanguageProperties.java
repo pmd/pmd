@@ -53,10 +53,10 @@ public class JavaLanguageProperties extends JvmLanguagePropertyBundle {
      */
     public static final PropertyDescriptor<Boolean> DISABLE_AUX_CLASSPATH_WARNINGS =
             PropertyFactory.booleanProperty("disableAuxClasspathWarnings")
-                    .desc("Starting with 7.27.0, the Java language module will log warnings about the provided aux classpath,"
-                            + "when there could be any problems. Warnings are e.g. when no platform classpath (\"lib/jrt-fs.jar\") "
-                            + "has been provided and PMD falls back to the current runtime or when corrupt archive files are detected. "
-                            + "These warnings can be disabled with this property. "
+                    .desc("Starting with 7.27.0, the Java language module will log warnings about the provided aux classpath, "
+                            + "when there could be any problems. Warnings are e.g. when the Java runtime classes don't match "
+                            + "the Java version of the analyzed code or when corrupt archive files are detected. "
+                            + "These warnings can be disabled with this property. They are then only logged at debug level. "
                             + "Note: Using an invalid aux classpath can lead to false positive or false negative violations. "
                             + "See https://docs.pmd-code.org/latest/pmd_languages_java.html#providing-the-auxiliary-classpath")
                     .defaultValue(false)

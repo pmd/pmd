@@ -44,6 +44,10 @@ The tool comes with a rather extensive help text, simply running with `--help`!
                (\":\" on Linux, \";\" on Windows) is used to separate the entries.
                Alternatively, a single `file:` URL
                to a text file containing path elements on consecutive lines can be specified.
+               <p>If the classpath doesn't contain the Java runtime classes (`lib/jrt-fs.jar` or `lib/rt.jar`),
+               the Java runtime, that executes PMD, is used. PMD verifies, that the Java runtime classes match
+               the Java version set with `--use-version` (or PMD's default Java version, if not set).
+               See [Java version of the Java runtime classes](pmd_languages_java.html#java-version-of-the-java-runtime-classes).</p>
                <p>See also [Providing the auxiliary classpath](pmd_languages_java.html#providing-the-auxiliary-classpath).</p>"
                languages="Java"
     %}
