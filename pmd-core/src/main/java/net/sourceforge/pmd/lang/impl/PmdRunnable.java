@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.benchmark.InternalApiBridge;
-import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
@@ -62,7 +61,7 @@ abstract class PmdRunnable implements Runnable {
     }
 
     private void processFile() throws FileAnalysisException {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.FILE_PROCESSING);
+        try (TimedOperation ignored = task.getTimer().startOperation(TimedOperationCategory.FILE_PROCESSING);
              FileAnalysisListener listener = task.getListener().startFileAnalysis(textFile)) {
 
             RuleSets ruleSets = getRulesets();
@@ -112,9 +111,9 @@ abstract class PmdRunnable implements Runnable {
         }
     }
 
-    private RootNode parse(Parser parser, ParserTask task) {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.PARSER)) {
-            return parser.parse(task);
+    private RootNode parse(Parser parser, ParserTask parserTask) {
+        try (TimedOperation ignored = task.getTimer().startOperation(TimedOperationCategory.PARSER)) {
+            return parser.parse(parserTask);
         }
     }
 
@@ -142,7 +141,7 @@ abstract class PmdRunnable implements Runnable {
             throw semanticError;
         }
 
-        ruleSets.apply(rootNode, listener);
+        ruleSets.apply(rootNode, listener, task.getTimer());
     }
 
 }

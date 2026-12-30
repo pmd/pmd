@@ -26,7 +26,6 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 import net.sourceforge.pmd.benchmark.AnalysisTimer;
-import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.benchmark.TimeTrackerSession;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
@@ -456,10 +455,11 @@ public final class PmdAnalysis implements AutoCloseable {
 
         GlobalAnalysisListener listener;
         try {
+            configuration.getAnalysisCache().setTimer(timer);
             @SuppressWarnings("PMD.CloseResource")
             AnalysisCacheListener cacheListener = new AnalysisCacheListener(configuration.getAnalysisCache(), rulesets,
                     AuxClasspathUtil.getAuxClasspath(configuration), textFiles);
-            listener = GlobalAnalysisListener.tee(listOf(createComposedRendererListener(renderers),
+            listener = GlobalAnalysisListener.tee(listOf(createComposedRendererListener(renderers, timer),
                                                          GlobalAnalysisListener.tee(listeners),
                                                          GlobalAnalysisListener.tee(extraListeners),
                                                          cacheListener));
@@ -476,7 +476,7 @@ public final class PmdAnalysis implements AutoCloseable {
         }
 
         Throwable analysisFailure = null;
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.FILE_PROCESSING)) {
+        try {
             for (final Rule rule : removeBrokenRules(rulesets)) {
                 // todo Just like we throw for invalid properties, "broken rules"
                 // shouldn't be a "config error". This is the only instance of
@@ -572,7 +572,7 @@ public final class PmdAnalysis implements AutoCloseable {
     }
 
 
-    private GlobalAnalysisListener createComposedRendererListener(List<Renderer> renderers) throws Exception {
+    private GlobalAnalysisListener createComposedRendererListener(List<Renderer> renderers, AnalysisTimer timer) throws Exception {
         if (renderers.isEmpty()) {
             return GlobalAnalysisListener.noop();
         }
@@ -583,11 +583,11 @@ public final class PmdAnalysis implements AutoCloseable {
         for (Renderer renderer : renderers) {
             isAnyIncremental |= !(renderer instanceof AbstractAccumulatingRenderer);
 
-            try {
+            try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.REPORTING)) {
                 @SuppressWarnings("PMD.CloseResource")
                 GlobalAnalysisListener listener =
                     Objects.requireNonNull(renderer.newListener(), "Renderer should provide non-null listener");
-                rendererListeners.add(listener);
+                rendererListeners.add(timer.isEnabled() ? new TimedRendererListener(listener, timer) : listener);
             } catch (Exception ioe) {
                 // close listeners so far, throw their close exception or the ioe
                 IOUtil.ensureClosed(rendererListeners, ioe);

@@ -42,6 +42,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import net.sourceforge.pmd.DummyParsingHelper;
 import net.sourceforge.pmd.FooRule;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.ast.DummyNode.DummyRootNode;
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.ast.RootNode;
@@ -437,7 +438,7 @@ class RuleSetTest {
         RuleSets ruleSets = new RuleSets(listOf(ruleSet1, ruleSet2));
 
         // Two violations
-        Report report = Report.buildReport(ctx1 -> ruleSets.apply(makeCompilationUnits(), ctx1));
+        Report report = Report.buildReport(ctx1 -> ruleSets.apply(makeCompilationUnits(), ctx1, AnalysisTimer.noop()));
         assertEquals(2, report.getViolations().size(), "Violations");
 
         // One violation
@@ -448,7 +449,7 @@ class RuleSetTest {
 
         RuleSets ruleSets2 = new RuleSets(listOf(ruleSet1, ruleSet2));
 
-        report = Report.buildReport(ctx -> ruleSets2.apply(makeCompilationUnits("C:\\package\\RandomClass.java"), ctx));
+        report = Report.buildReport(ctx -> ruleSets2.apply(makeCompilationUnits("C:\\package\\RandomClass.java"), ctx, AnalysisTimer.noop()));
         assertEquals(1, report.getViolations().size(), "Violations");
     }
 

@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -19,6 +20,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -65,7 +67,9 @@ class PmdAnalysisBenchmarkTest {
             assertNotNull(report);
             assertEquals(1, report.getUnlabeledMeasurements(TimedOperationCategory.COLLECT_FILES).getCallCount());
             assertEquals(1, report.getUnlabeledMeasurements(TimedOperationCategory.LOAD_RULES).getCallCount());
+            assertEquals(3, report.getUnlabeledMeasurements(TimedOperationCategory.FILE_PROCESSING).getCallCount());
             assertEquals(3, report.getUnlabeledMeasurements(TimedOperationCategory.PARSER).getCallCount());
+            assertEquals(3, report.getUnlabeledMeasurements(TimedOperationCategory.RULE_AST_INDEXATION).getCallCount());
 
             TimedResult rule = report.getLabeledMeasurements(TimedOperationCategory.RULE).get("SomeRule");
             assertEquals(3, rule.getCallCount());
@@ -76,6 +80,27 @@ class PmdAnalysisBenchmarkTest {
             TimedResult unaccounted = report.getUnlabeledMeasurements(TimedOperationCategory.UNACCOUNTED);
             assertEquals(0, unaccounted.getCallCount());
             assertEquals(unaccounted.getSelfTime(), unaccounted.getTotalTime());
+        }
+    }
+
+    @Test
+    void measuresRenderersAndCache(@TempDir Path tempDir) {
+        PMDConfiguration config = newConfig(2);
+        config.setBenchmark(true);
+        config.setIgnoreIncrementalAnalysis(false);
+        config.setAnalysisCacheLocation(tempDir.resolve("pmd.cache").toString());
+        config.setReportFormat("text");
+        config.setReportFile(tempDir.resolve("report.txt"));
+        try (PmdAnalysis pmd = PmdAnalysis.create(config)) {
+            analyse(pmd, "SomeRule", 2);
+
+            TimingReport report = pmd.getTimingReport();
+            // start the renderer, start and close each file, end the renderer
+            assertEquals(6, report.getUnlabeledMeasurements(TimedOperationCategory.REPORTING).getCallCount());
+
+            Map<String, TimedResult> cache = report.getLabeledMeasurements(TimedOperationCategory.ANALYSIS_CACHE);
+            assertEquals(setOf("load", "validity check", "up-to-date check", "persist"), cache.keySet());
+            assertEquals(2, cache.get("up-to-date check").getCallCount());
         }
     }
 

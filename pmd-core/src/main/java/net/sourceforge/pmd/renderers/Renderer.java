@@ -9,9 +9,6 @@ import java.io.Writer;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
-import net.sourceforge.pmd.benchmark.TimedOperation;
-import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertySource;
@@ -206,9 +203,7 @@ public interface Renderer extends PropertySource {
     //  when the file is done. Many renderers could directly handle
     //  violations as they come though.
     default GlobalAnalysisListener newListener() throws IOException {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.REPORTING)) {
-            this.start();
-        }
+        this.start();
 
         return new GlobalAnalysisListener() {
 
@@ -244,9 +239,7 @@ public interface Renderer extends PropertySource {
                         reportBuilder.close();
                         synchronized (reportMergeLock) {
                             // TODO renderFileReport should be thread-safe instead
-                            try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.REPORTING)) {
-                                renderer.renderFileReport(reportBuilder.getResult());
-                            }
+                            renderer.renderFileReport(reportBuilder.getResult());
                         }
                     }
 
@@ -261,10 +254,8 @@ public interface Renderer extends PropertySource {
             public void close() throws Exception {
                 configErrorReport.close();
                 Renderer.this.renderFileReport(configErrorReport.getResult());
-                try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.REPORTING)) {
-                    end();
-                    Renderer.this.close();
-                }
+                end();
+                Renderer.this.close();
             }
         };
     }

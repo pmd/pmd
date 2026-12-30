@@ -258,7 +258,6 @@ class TimeTrackerTest {
         assertEquals(setOf(ruleName), rules.keySet());
         assertEquals(numFiles, rules.get(ruleName).callCount.get());
         assertEquals(numFiles, report.getUnlabeledMeasurements(TimedOperationCategory.PARSER).callCount.get());
-        // one per file, and one for the whole analysis on the main thread
-        assertEquals(numFiles + 1, report.getUnlabeledMeasurements(TimedOperationCategory.FILE_PROCESSING).callCount.get());
+        assertEquals(numFiles, report.getUnlabeledMeasurements(TimedOperationCategory.FILE_PROCESSING).callCount.get());
     }
 }

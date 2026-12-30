@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.document.TextDocument;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.internal.RuleSets;
@@ -22,6 +23,14 @@ import net.sourceforge.pmd.reporting.RuleViolation;
  * and the new, most up-to-date violation cache.
  */
 public interface AnalysisCache {
+
+    /**
+     * Sets the timer of the analysis that uses this cache. This is called
+     * before the analysis starts, i.e. before {@link #checkValidity(RuleSets, List, Collection)}.
+     */
+    default void setTimer(AnalysisTimer timer) {
+        // by default, the operations of the cache are not measured
+    }
 
     /**
      * Persists the updated analysis results on whatever medium is used by the cache.

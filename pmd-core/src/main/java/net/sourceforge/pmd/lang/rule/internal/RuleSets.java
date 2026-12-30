@@ -12,7 +12,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.lang.LanguageProcessorRegistry;
@@ -165,8 +165,9 @@ public class RuleSets {
      * @param root     the List of compilation units; the type these must have,
      *                 depends on the source language
      * @param listener Listener that will handle events while analysing.
+     * @param timer    Timer that measures the time spent in the rules
      */
-    public void apply(RootNode root, FileAnalysisListener listener) {
+    public void apply(RootNode root, FileAnalysisListener listener, AnalysisTimer timer) {
         if (ruleApplicator == null) {
             // initialize here instead of ctor, because some rules properties
             // are set after creating the ruleset, and jaxen xpath queries
@@ -174,13 +175,13 @@ public class RuleSets {
             this.ruleApplicator = prepareApplicator();
         }
 
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.RULE_AST_INDEXATION)) {
+        try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.RULE_AST_INDEXATION)) {
             ruleApplicator.index(root);
         }
 
         for (RuleSet ruleSet : ruleSets) {
             if (InternalApiBridge.ruleSetApplies(ruleSet, root.getTextDocument().getFileId())) {
-                ruleApplicator.apply(ruleSet.getRules(), listener);
+                ruleApplicator.apply(ruleSet.getRules(), listener, timer);
             }
         }
     }
