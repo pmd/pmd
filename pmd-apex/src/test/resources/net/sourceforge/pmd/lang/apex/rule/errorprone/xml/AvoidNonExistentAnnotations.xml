@@ -2,7 +2,7 @@
 <test-data
     xmlns="http://pmd.sourceforge.net/rule-tests"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests https://pmd.github.io/schema/rule-tests_1_1_0.xsd">
 
     <test-code>
         <description>Class with nonexistent annotation</description>
@@ -89,5 +89,54 @@ public class MyClass {
     public enum MyEnum { A, B }
 }
 ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5613: Report each unknown annotation on its own line</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,3</expected-linenumbers>
+        <code><![CDATA[
+@UnknownOne
+@IsTest
+@UnknownTwo
+public class Foo {}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5613: Report an unknown method annotation on the annotation line</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    @Unknown
+    public void bar() {} // NOPMD
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5613: NOPMD on the annotation line suppresses the violation</description>
+        <expected-problems>0</expected-problems>
+        <expected-suppressions>
+            <suppressor line="1">//NOPMD</suppressor>
+        </expected-suppressions>
+        <code><![CDATA[
+@Unknown // NOPMD
+public class Foo {}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5613: SuppressWarnings on the declaration still suppresses the violation</description>
+        <expected-problems>0</expected-problems>
+        <expected-suppressions>
+            <suppressor line="2">@SuppressWarnings</suppressor>
+        </expected-suppressions>
+        <code><![CDATA[
+@SuppressWarnings('PMD.AvoidNonExistentAnnotations')
+@Unknown
+public class Foo {}
+        ]]></code>
     </test-code>
 </test-data>

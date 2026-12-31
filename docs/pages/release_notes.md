@@ -24,6 +24,12 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### Changed Rules
+*   The Apex rule {% rule apex/errorprone/AvoidNonExistentAnnotations %} now reports each
+    unknown annotation at its own location. If the declaration is on a different line,
+    move any `// NOPMD` comment for this rule to the annotation line.
+
 ### 🐛️ Fixed Issues
 
 ### 🚨️ API Changes
