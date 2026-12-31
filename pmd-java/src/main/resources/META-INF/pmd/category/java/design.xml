@@ -776,7 +776,7 @@ public class Foo {
     <rule name="GodClass"
           language="java"
           since="5.0"
-          message="Possible God Class (WMC={0}, ATFD={2}, TCC={1})"
+          message="Possible God Class (WMC={0} &gt;= {3}, ATFD={2} &gt;= {4}, TCC={1} &lt; {5})"
           class="net.sourceforge.pmd.lang.java.rule.design.GodClassRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#godclass">
         <description>
@@ -788,13 +788,13 @@ The violations are reported against the entire class.
 The rule uses metrics to implement its detection strategy. The violation message
 gives information about the values of these metrics:
 * WMC: a class complexity measure, see {% jdoc java::lang.java.metrics.JavaMetrics#WEIGHED_METHOD_COUNT %}
-* ATFD: a measure of how much data external data the class uses, see {% jdoc java::lang.java.metrics.JavaMetrics#ACCESS_TO_FOREIGN_DATA %}
+* ATFD: a measure of how much external data the class uses, see {% jdoc java::lang.java.metrics.JavaMetrics#ACCESS_TO_FOREIGN_DATA %}
 * TCC: a measure of how tightly related the methods are, see {% jdoc java::lang.java.metrics.JavaMetrics#TIGHT_CLASS_COHESION %}
 
 The rule identifies a god class by looking for classes which have all of the following properties:
-* High WMC
-* High ATFD
-* Low TCC
+* WMC at least `wmcReportLevel` (default 47)
+* ATFD at least `atfdReportLevel` (default 6)
+* TCC strictly below `tccReportLevel` percent (default one third, about 33.333%)
 
 See also the reference:
 

@@ -128,6 +128,47 @@ class Foreigner {
 ]]></code-fragment>
 
     <test-code>
+        <description>Inclusive complexity and foreign access limits with a custom cohesion percentage</description>
+        <rule-property name="wmcReportLevel">2</rule-property>
+        <rule-property name="atfdReportLevel">1</rule-property>
+        <rule-property name="tccReportLevel">25</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>Possible God Class (WMC=2 &gt;= 2, ATFD=1 &gt;= 1, TCC=0.000% &lt; 25.000%)</message>
+        </expected-messages>
+        <code><![CDATA[
+class Foo {
+    int first(Other other) { return other.value; }
+    int second() { return 0; }
+}
+class Other {
+    public int value;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>All three conditions must hold even when overriding wmcReportLevel</description>
+        <rule-property name="wmcReportLevel">1000</rule-property>
+        <expected-problems>0</expected-problems>
+        <code-ref id="simple-god-class"/>
+    </test-code>
+
+    <test-code>
+        <description>All three conditions must hold even when overriding atfdReportLevel</description>
+        <rule-property name="atfdReportLevel">1000</rule-property>
+        <expected-problems>0</expected-problems>
+        <code-ref id="simple-god-class"/>
+    </test-code>
+
+    <test-code>
+        <description>All three conditions must hold even when overriding tccReportLevel</description>
+        <rule-property name="tccReportLevel">0</rule-property>
+        <expected-problems>0</expected-problems>
+        <code-ref id="simple-god-class"/>
+    </test-code>
+
+    <test-code>
         <description>Simple god class</description>
         <expected-problems>1</expected-problems>
         <code-ref id="simple-god-class"/>
