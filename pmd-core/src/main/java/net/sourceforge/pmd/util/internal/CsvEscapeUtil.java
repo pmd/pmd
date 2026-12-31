@@ -23,12 +23,8 @@ public final class CsvEscapeUtil {
             s = "";
         }
 
-        if (!s.isEmpty()) {
-            char firstCharacter = s.charAt(0);
-            // escape formula-sensitive metacharacters
-            if (firstCharacter == '=' || firstCharacter == '+' || firstCharacter == '-' || firstCharacter == '@') {
-                s = "'" + s;
-            }
+        if (startsWithFormula(s)) {
+            s = "'" + s;
         }
 
         String escapeCsv = StringEscapeUtils.escapeCsv(s);
@@ -36,5 +32,23 @@ public final class CsvEscapeUtil {
             return escapeCsv;
         }
         return "\"" + escapeCsv + "\"";
+    }
+
+    /**
+     * Whether a spreadsheet might interpret the value as a formula: it starts with one of the
+     * formula-sensitive characters {@code = + - @}. Leading whitespace is skipped, as some
+     * spreadsheets trim it on import. Tab and CR are formula triggers themselves (see OWASP CSV injection).
+     */
+    private static boolean startsWithFormula(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\t' || c == '\r') {
+                return true;
+            }
+            if (!Character.isWhitespace(c) && !Character.isSpaceChar(c)) {
+                return c == '=' || c == '+' || c == '-' || c == '@';
+            }
+        }
+        return false;
     }
 }

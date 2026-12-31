@@ -42,6 +42,76 @@ Template:
 * [CVE-TODO](https://www.cve.org/CVERecord?id=CVE-TODO)
 {% endcomment %}
 
+### GHSA-g9qq-q6c7-6pfr
+**Published:** 2026-12-28
+
+**CVE:** Requested
+
+**Severity:** Low
+
+**Summary:**
+
+The CPD `markdown` report format writes the display name of each file containing a duplication into the report
+without any Markdown/HTML escaping. A crafted source file name therefore injects arbitrary raw HTML into the
+generated Markdown report. When rendered by a Markdown pipeline that passes raw HTML through
+(e.g. Python-Markdown default settings, many static-site generators, internal report portals), this is
+stored XSS for whoever views the rendered report.
+In sanitizing renderers (GitHub/GitLab) event handlers are stripped, but attacker-controlled
+links/images/content can still be injected.
+MarkdownRenderer carefully computes a safe code-fence length for the snippet but does not escape the file name at all.
+
+**Versions Affected:**
+
+* net.sourceforge.pmd:pmd-core >= 7.17.0, <= 7.30.0
+
+**Details:**
+
+* `MarkdownRenderer.java`:
+  * `private static final String STARTING_AT_LINE_TEMPLATE = "* Starting at line %d of %s\n";`
+  * ... `writer.append(String.format(STARTING_AT_LINE_TEMPLATE, loc.getStartLine(), report.getDisplayName(loc.getFileId())));`
+  * The display name is attacker-controlled when PMD/CPD analyzes an untrusted source tree
+    (PR in CI, delivered source package), because it contains the file name verbatim.
+
+**PoC:**
+
+```
+mkdir -p src
+CODE='class Dup { int a=1; int b=2; int c=3; int d=4; int e=5; int f=6; }'
+printf '%s\n' "$CODE" > 'src/<img src=x onerror=alert(1)>.java'
+printf '%s\n' "$CODE" > src/x.java
+printf '%s\n' "$CODE" > src/y.java
+
+pmd cpd -d src -l java --minimum-tokens 10 -f markdown -r cpd.md
+```
+
+Generated cpd.md contains unescaped:
+
+```
+* Starting at line 1 of /path/to/src/<img src=x onerror=alert(1)>.java
+```
+
+Rendering with Python-Markdown (default) preserves onerror=alert(1) verbatim, so script executes when rendered
+report is viewed. A file name containing newlines also allows block-level raw HTML injection.
+
+**Impact:**
+
+Attacker who can get a crafted file name into a source tree analyzed by CPD (e.g. PR whose CI publishes/renders
+the CPD Markdown report) can inject arbitrary HTML: stored XSS in non-sanitizing pipelines, content spoofing
+even in sanitizing ones.
+
+**Fixes:**
+* See [#7601](https://github.com/pmd/pmd/pull/7601) \[core] CPD MarkdownRenderer: Properly escape file names
+* File names are now escaped for Markdown instead of being written verbatim: line breaks are replaced by spaces,
+  so a file name can no longer start new block-level content, and the characters `` \ ` * _ [ ] ( ) < > ! & # | ~ ``
+  are backslash-escaped, so raw HTML, entities, links, images, emphasis and code fences render as literal text.
+
+**Credits:**
+* Reported by [Aditay Kumar](https://github.com/adityasunny06help-coder) (@adityasunny06help-coder)
+
+**References:**
+* [GHSA-g9qq-q6c7-6pfr](https://github.com/pmd/pmd/security/advisories/GHSA-g9qq-q6c7-6pfr) - XSS via unescaped file name in CPD's Markdown format
+
+
 ### GHSA-p8c4-pmh9-36vf
 **Published:** 2026-11-27
 
