@@ -4,7 +4,7 @@ short_title: Configuring rules
 keywords: [property, properties, message, priority]
 tags: [userdocs, getting_started]
 summary: "Learn how to configure your rules directly from the ruleset XML."
-last_updated: September 2025 (7.18.0)
+last_updated: January 2027 (7.32.0)
 permalink: pmd_userdocs_configuring_rules.html
 author: Hooper Bloob <hooperbloob@users.sourceforge.net>, Romain Pelisse <rpelisse@users.sourceforge.net>, Clément Fournier <clement.fournier76@gmail.com>
 ---
@@ -80,3 +80,48 @@ a comma (','), e.g.
 ```
 
 These properties are referred to as **multivalued properties** in this documentation.
+
+### Customizing Java naming conventions
+
+This example sets a minimum length of three characters and uses different patterns for classes
+(`OrderItem`), fields and local variables (`itemCount`), and constants (`MAX_ITEMS`).
+Save the ruleset as `naming.xml` and run `pmd check -d src/main/java -R naming.xml`.
+
+```xml
+<?xml version="1.0"?>
+<ruleset name="Java naming conventions"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+    <description>Check the length and case of Java names.</description>
+
+    <rule ref="category/java/codestyle.xml/ClassNamingConventions">
+        <properties>
+            <property name="classPattern" value="[A-Z][a-zA-Z0-9]{2,}"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/codestyle.xml/FieldNamingConventions">
+        <properties>
+            <property name="defaultFieldPattern" value="[a-z][a-zA-Z0-9]{2,}"/>
+            <property name="finalFieldPattern" value="[a-z][a-zA-Z0-9]{2,}"/>
+            <property name="staticFieldPattern" value="[a-z][a-zA-Z0-9]{2,}"/>
+            <property name="constantPattern" value="[A-Z][A-Z0-9_]{2,}"/>
+            <property name="publicConstantPattern" value="[A-Z][A-Z0-9_]{2,}"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/codestyle.xml/LocalVariableNamingConventions">
+        <properties>
+            <property name="localVarPattern" value="[a-z][a-zA-Z0-9]{2,}"/>
+            <property name="finalVarPattern" value="[a-z][a-zA-Z0-9]{2,}"/>
+        </properties>
+    </rule>
+</ruleset>
+```
+
+PMD matches the entire name. The first character must be a letter, and `{2,}` requires at least two more
+characters. To allow a two-letter local variable like `id`, change `{2,}` to `{1,}` in both local variable patterns.
+
+* {% rule java/codestyle/ClassNamingConventions %} uses `classPattern` for ordinary concrete classes and records.
+  Their names must start with an uppercase letter. Utility classes, test classes and interfaces keep their defaults.
+* {% rule java/codestyle/FieldNamingConventions %} uses `publicConstantPattern` for public `static final` fields
+  and `constantPattern` for other `static final` fields. Both allow only uppercase letters, digits and underscores.
+* {% rule java/codestyle/LocalVariableNamingConventions %} checks `final` and non-final local variables separately.
+  Both use the same pattern as non-constant fields, a lowercase letter followed by letters or digits.
