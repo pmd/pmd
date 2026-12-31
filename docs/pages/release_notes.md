@@ -26,6 +26,9 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* java-codestyle
+    * [#5585](https://github.com/pmd/pmd/issues/5585): \[java] Display replacement string in message of UnnecessaryFullyQualifiedName
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests

@@ -695,12 +695,12 @@ package net.sourceforge.pmd.lang.java.rule.codestyle.unnecessaryfullyqualifiedna
         <expected-linenumbers>3,4,6,7,8,9,12</expected-linenumbers>
         <expected-messages>
             <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package</message>
-            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package</message>
+            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package. Use 'ClassTwo.Builder' instead of 'com.example.ClassTwo.Builder'.</message>
             <message>Unnecessary qualifier 'com.example.ClassOne': 'MyException' is already in scope because it is declared in an enclosing type</message>
             <message>Unnecessary qualifier 'com.example.ClassOne': 'Builder' is already in scope because it is declared in an enclosing type</message>
-            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package</message>
+            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package. Use 'ClassTwo.Builder' instead of 'com.example.ClassTwo.Builder'.</message>
             <message>Unnecessary qualifier 'com.example.ClassOne': 'MyException' is already in scope because it is declared in an enclosing type</message>
-            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package</message>
+            <message>Unnecessary qualifier 'com.example': 'ClassTwo' is already in scope because it is declared in the same package. Use 'ClassTwo.Builder' instead of 'com.example.ClassTwo.Builder'.</message>
         </expected-messages>
         <code><![CDATA[
 package com.example;
@@ -850,7 +850,7 @@ class Assert {
         <expected-problems>1</expected-problems>
         <expected-linenumbers>7</expected-linenumbers>
         <expected-messages>
-            <message>Unnecessary qualifier 'java.util': 'Map' is already in scope because it is imported in this file</message>
+            <message>Unnecessary qualifier 'java.util': 'Map' is already in scope because it is imported in this file. Use 'Map.Entry&lt;K, V&gt;' instead of 'java.util.Map.Entry&lt;K, V&gt;'.</message>
         </expected-messages>
         <code><![CDATA[
             package a;
@@ -1431,6 +1431,42 @@ public @interface Builder {
 class A {
     @lombok.Builder.Default
     String value = "";
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5585 Keep the enclosing type in the suggested permits clause</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <expected-messages>
+            <message>Unnecessary qualifier 'app.licensed.common.util': 'Configuration' is already in scope because it is declared in an enclosing type. Use 'Configuration.MergedConfiguration' instead of 'app.licensed.common.util.Configuration.MergedConfiguration'.</message>
+        </expected-messages>
+        <code><![CDATA[
+package app.licensed.common.util;
+
+public sealed class Configuration permits app.licensed.common.util.Configuration.MergedConfiguration {
+    public static final class MergedConfiguration extends Configuration {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#5585 Preserve type arguments and annotations in the suggested nested type</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <expected-messages>
+            <message>Unnecessary qualifier 'sample': 'Holder' is already in scope because it is declared in the same package. Use '@Mark Holder&lt;Long&gt;.@Mark Inner&lt;Integer&gt;' instead of 'sample.@Mark Holder&lt;Long&gt;.@Mark Inner&lt;Integer&gt;'.</message>
+        </expected-messages>
+        <code><![CDATA[
+package sample;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Target;
+@Target(ElementType.TYPE_USE) @interface Mark {}
+class Holder<T> { class Inner<U> {} }
+class Example {
+    sample.@Mark Holder<Long>.@Mark Inner<Integer> field;
 }
         ]]></code>
     </test-code>
