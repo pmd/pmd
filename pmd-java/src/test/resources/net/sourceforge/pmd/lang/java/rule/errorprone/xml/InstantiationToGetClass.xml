@@ -15,7 +15,7 @@ public class Foo {
     </test-code>
 
     <test-code>
-        <description>ok</description>
+        <description>getClass() without instantiation</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 public class Foo {
@@ -30,6 +30,130 @@ public class Foo {
         <code><![CDATA[
 public class Foo {
     Class clazz = new Integer(10).getClass();
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Anonymous classes have no class literal</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Class<?> type() {
+        return (new Object() { }).getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A local variable is used only to call getClass() #2539</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    Class<?> type() {
+        Foo foo = new Foo();
+        return foo.getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>The object is also used elsewhere</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Class<?> type() {
+        Foo foo = new Foo();
+        System.out.println(foo);
+        return foo.getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>The local variable is reassigned before getClass()</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Class<?> type(Object replacement) {
+        Object value = new Foo();
+        value = replacement;
+        return value.getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Fields and aliases are not temporary instances</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Object field = new Object();
+
+    boolean sameType() {
+        Object copy = this;
+        return field.getClass() == copy.getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Anonymous class in a local variable</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Class<?> type() {
+        Object value = new Object() { };
+        return value.getClass();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>An overload with arguments is not Object.getClass()</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Foo {
+    Class<?> getClass(int index) {
+        return String.class;
+    }
+
+    boolean sameType() {
+        Foo foo = new Foo();
+        return foo.getClass(1) == new Foo().getClass(1);
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>getClass() on an array allocation</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>2</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    Class<?> type = (new String[1]).getClass();
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Array allocation in a single-use local variable</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+class Foo {
+    Class<?> type() {
+        Object values = new int[2];
+        return values.getClass();
+    }
 }
         ]]></code>
     </test-code>

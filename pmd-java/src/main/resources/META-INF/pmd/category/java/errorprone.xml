@@ -2079,30 +2079,26 @@ void process(int status) {
           language="java"
           since="2.0"
           message="Avoid instantiating an object just to call getClass() on it; use the .class public member instead"
-          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          class="net.sourceforge.pmd.lang.java.rule.errorprone.InstantiationToGetClassRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_errorprone.html#instantiationtogetclass">
         <description>
-Avoid instantiating an object just to call getClass() on it; use the .class public member instead.
+Use a class literal instead of creating an object or array just to call `getClass()`.
+The rule also checks local variables initialized by a constructor call or an array
+allocation when their only use is the call to `getClass()`. It ignores anonymous
+classes because they have no class literal.
         </description>
         <priority>4</priority>
-        <properties>
-            <property name="xpath">
-                <value>
-<![CDATA[
-//MethodCall
- [@MethodName='getClass']
- [ConstructorCall]
-]]>
-                </value>
-            </property>
-        </properties>
         <example>
 <![CDATA[
-// replace this
-Class c = new String().getClass();
+Class<?> direct = new String().getClass(); // violation
 
-// with this:
-Class c = String.class;
+String value = new String();
+Class<?> indirect = value.getClass(); // violation
+
+Class<?> array = (new String[1]).getClass(); // violation
+
+Class<?> type = String.class;
+Class<?> arrayType = String[].class;
 ]]>
         </example>
     </rule>

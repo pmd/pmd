@@ -26,6 +26,9 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* java-errorprone
+    * [#2539](https://github.com/pmd/pmd/issues/2539): \[java] InstantiationToGetClass: False negative when a local variable is used only for `getClass()`
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests
