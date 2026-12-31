@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.sourceforge.pmd.lang.ast.Node;
+import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
@@ -80,10 +81,10 @@ public class UseStringBufferForStringAppendsRule extends AbstractJavaRulechainRu
                 }
 
                 int usageOnRightHandSide =
-                    JavaAstUtils.flattenOperands(assignment.getRightOperand())
-                                .filterIs(ASTNamedReferenceExpr.class)
-                                .filterMatching(ASTNamedReferenceExpr::getReferencedSym, node.getSymbol())
-                                .count();
+                    NodeStream.fromIterable(JavaAstUtils.flattenStringConcats(assignment.getRightOperand()))
+                              .filterIs(ASTNamedReferenceExpr.class)
+                              .filterMatching(ASTNamedReferenceExpr::getReferencedSym, node.getSymbol())
+                              .count();
 
                 // or maybe a append in some way (a = a + x)
                 // or a combination (a += a + x)
