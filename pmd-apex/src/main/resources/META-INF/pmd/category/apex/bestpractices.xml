@@ -452,6 +452,34 @@ public class UserUpdater implements Queueable, Finalizer {
         </example>
     </rule>
 
+    <rule name="UnusedFormalParameter"
+          since="7.31.0"
+          language="apex"
+          message="Avoid unused {0} parameters such as ''{1}''."
+          class="net.sourceforge.pmd.lang.apex.rule.bestpractices.UnusedFormalParameterRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_bestpractices.html#unusedformalparameter">
+        <description>
+Reports unreferenced parameters of methods and constructors. By default, only private methods and
+constructors are checked. Set `checkAll` to `true` to include other visibility levels, but consider
+that changing their signatures may affect callers or interface implementations. Abstract and override
+methods are ignored. Names beginning with `ignored` or `unused`, and `_`, are ignored.
+
+Apex names are case-insensitive. References in static queries and common dynamic query strings are
+considered, but dynamically constructed queries cannot always be resolved. Assignments and standalone
+increments are not considered reads. The rule does not resolve symbols across classes.
+        </description>
+        <priority>3</priority>
+        <example>
+<![CDATA[
+public class Example {
+    private void process(String name, String value) { // value is unused
+        System.debug(name);
+    }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="UnusedLocalVariable"
           since="6.23.0"
           language="apex"

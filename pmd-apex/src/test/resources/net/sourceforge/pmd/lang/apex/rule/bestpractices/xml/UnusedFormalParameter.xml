@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+    <test-code>
+        <description>Only private methods and constructors by default</description>
+        <expected-problems>3</expected-problems>
+        <expected-messages>
+            <message>Avoid unused constructor parameters such as 'missing'.</message>
+            <message>Avoid unused method parameters such as 'other'.</message>
+            <message>Avoid unused method parameters such as 'missing'.</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Example {
+    private Example(String missing) {}
+    private void method(String used, String other) { System.debug(used); }
+    void implicitPrivate(String missing) {}
+    protected void protectedMethod(String missing) {}
+    public void publicMethod(String missing) {}
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Check non-private methods, but not abstract or override methods</description>
+        <rule-property name="checkAll">true</rule-property>
+        <expected-problems>2</expected-problems>
+        <code><![CDATA[
+public abstract class Example {
+    public Example(String missing) {}
+    protected void method(String name, String valueFlow) { System.debug(name); }
+    public abstract void abstractMethod(String missing);
+    public override String toString(String missing) { return ''; }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Case insensitive usage and ignored names</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    private void method(String name, Account member, String IgnoredValue, String UNUSEDValue) {
+        System.debug(NAME);
+        System.debug(member.Id);
+        member.toString();
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Qualified field references do not use the parameter</description>
+        <expected-problems>2</expected-problems>
+        <code><![CDATA[
+class Example {
+    String name;
+    private void method(String name, String id) {
+        System.debug(this.name);
+        System.debug(nameHolder.id);
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Write-only parameters are not used; reads after writes are used</description>
+        <expected-problems>3</expected-problems>
+        <code><![CDATA[
+class Example {
+    private void method(Integer assigned, Integer incremented, Integer added, Integer read) {
+        assigned = 2;
+        incremented++;
+        added += 1;
+        read = 1;
+        System.debug(read);
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>SOQL, SOSL and dynamic query bindings</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Example {
+    private void method(String name, String term, String accountName) {
+        List<Account> a = [SELECT Id FROM Account WHERE Name = :name];
+        List<List<SObject>> b = [FIND :term IN ALL FIELDS RETURNING Account(Id)];
+        String query = 'SELECT Id FROM Account WHERE Name = :accountName';
+        Database.query(query);
+    }
+}
+        ]]></code>
+    </test-code>
+</test-data>
