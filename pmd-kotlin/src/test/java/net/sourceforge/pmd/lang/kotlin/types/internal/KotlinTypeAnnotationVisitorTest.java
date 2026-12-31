@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,9 +20,11 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtClassParameter;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtDelegationSpecifier;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameter;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameters;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtMultiVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSecondaryConstructor;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSingleAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
@@ -253,6 +257,32 @@ class KotlinTypeAnnotationVisitorTest {
         assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getReturnType(fn)));
     }
 
+    @Test
+    void secondaryConstructorIsNotMatchedWithAnotherOnSameLine() {
+        // The second constructor starts on the line of the first one and ends on a later line.
+        KtKotlinFile root = PARSER.parse("class Box { constructor(a: Int) {}; constructor(a: String, b: Int) {\n}}");
+        List<KtSecondaryConstructor> constructors = root.descendants(KtSecondaryConstructor.class).toList();
+        assertEquals(2, constructors.size());
+        assertEquals(Arrays.asList("kotlin.String", "kotlin.Int"), parameterTypes(constructors.get(1)));
+    }
+
+    private static List<String> parameterTypes(KtSecondaryConstructor constructor) {
+        return constructor.children(KtFunctionValueParameters.class).take(1)
+                .children(KtFunctionValueParameter.class)
+                .toStream()
+                .map(parameter -> KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(parameter)))
+                .collect(Collectors.toList());
+    }
+
+    @Test
+    void annotatedSecondaryConstructorIsNotMatchedWithAnotherOnSameLine() {
+        // The node of the second constructor starts before its annotation.
+        KtKotlinFile root = PARSER.parse("class Box { constructor(a: Int) {}; @Deprecated(\"\") constructor(a: String, b: Int) {\n}}");
+        List<KtSecondaryConstructor> constructors = root.descendants(KtSecondaryConstructor.class).toList();
+        assertEquals(2, constructors.size());
+        assertEquals(Arrays.asList("kotlin.String", "kotlin.Int"), parameterTypes(constructors.get(1)));
+    }
+
     // --- CatchBlock ---
 
     @Test
@@ -271,6 +301,45 @@ class KotlinTypeAnnotationVisitorTest {
         KtFunctionValueParameter param = root.descendants(KtFunctionValueParameter.class).first();
         assertNotNull(param);
         assertEquals("kotlin.collections.List<kotlin.String>", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(param)));
+    }
+
+    // --- Primary constructor parameters without val/var and secondary constructors ---
+
+    // kotlin-type-mapper reports no declaration for a primary constructor parameter without val/var,
+    // so there is no type for it. It must not borrow the type of a neighbouring parameter.
+    @Test
+    void primaryConstructorParameterWithoutValDoesNotLeakNeighbourType() {
+        KtKotlinFile root = PARSER.parse("class Foo(name: String, val id: Int)");
+        List<KtClassParameter> params = root.descendants(KtClassParameter.class).toList();
+        assertEquals(2, params.size());
+        assertNull(KotlinNodeTypeData.getType(params.get(0)));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void secondaryConstructorParametersHaveTypes() {
+        KtKotlinFile root = PARSER.parse(
+                "class Foo {\n  constructor(name: String, count: Int)\n}");
+        List<KtFunctionValueParameter> params = root.descendants(KtFunctionValueParameter.class).toList();
+        assertEquals(2, params.size());
+        assertEquals("kotlin.String", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(0))));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void severalSecondaryConstructorsGetTheirOwnParameterTypes() {
+        KtKotlinFile root = PARSER.parse(
+                "class Foo {\n  constructor(a: String)\n  constructor(b: Int)\n}");
+        List<KtFunctionValueParameter> params = root.descendants(KtFunctionValueParameter.class).toList();
+        assertEquals(2, params.size());
+        assertEquals("kotlin.String", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(0))));
+        assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(params.get(1))));
+    }
+
+    @Test
+    void parametersOfAClassWithoutExplicitConstructorAreNotTouched() {
+        KtKotlinFile root = PARSER.parse("class Foo");
+        assertEquals(0, root.descendants(KtClassParameter.class).count());
     }
 
     // --- ClassParameter (primary constructor val/var) ---

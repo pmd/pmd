@@ -18,6 +18,7 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtMultiVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSecondaryConstructor;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUserType;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinVisitorBase;
@@ -107,7 +108,8 @@ public final class KotlinTypeAnnotationVisitor {
         }
 
         /**
-         * Picks the declaration matching {@code candidateFilter} whose source-column range
+         * Picks the declaration matching {@code candidateFilter} that starts first inside
+         * {@code node}, else the one whose source-column range
          * overlaps {@code node}'s, to disambiguate multiple declarations recorded on the same
          * line (e.g. {@code val a: String = ""; val b: String? = null}). Falls back to the
          * first matching candidate if no column overlap is found (e.g. an annotation placed on
@@ -122,14 +124,29 @@ public final class KotlinTypeAnnotationVisitor {
                 if (!candidateFilter.test(decl)) {
                     continue;
                 }
+                if (startsInside(node, decl)) {
+                    return decl;
+                }
                 if (firstMatch == null) {
                     firstMatch = decl;
                 }
-                if (columnsOverlap(node, decl)) {
+            }
+            for (DeclarationAst decl : decls) {
+                if (candidateFilter.test(decl) && columnsOverlap(node, decl)) {
                     return decl;
                 }
             }
             return firstMatch;
+        }
+
+        // Columns of a node that ends on a later line do not form a range, so positions are compared.
+        // The node can start before the declaration, on the white space before an annotation.
+        private static boolean startsInside(Node node, DeclarationAst decl) {
+            boolean notBefore = decl.getLine() > node.getBeginLine()
+                    || decl.getLine() == node.getBeginLine() && decl.getColumn() >= node.getBeginColumn();
+            boolean before = decl.getLine() < node.getEndLine()
+                    || decl.getLine() == node.getEndLine() && decl.getColumn() < node.getEndColumn();
+            return notBefore && before;
         }
 
         private static boolean columnsOverlap(Node node, DeclarationAst decl) {
@@ -199,7 +216,21 @@ public final class KotlinTypeAnnotationVisitor {
         // kotlin-type-mapper emits them as kind="property" with a type field.
         @Override
         public Void visitClassParameter(KtClassParameter node, Void data) {
-            annotatePropertyType(node);
+            // Only a val/var parameter is a property. For a plain constructor parameter there is no
+            // declaration, so it must not borrow the type of a neighbouring property.
+            if (node.VAL() != null || node.VAR() != null) {
+                annotatePropertyType(node);
+            }
+            return visitChildren(node, data);
+        }
+
+        @Override
+        public Void visitSecondaryConstructor(KtSecondaryConstructor node, Void data) {
+            List<DeclarationAst> decls = ctx.declarationsAt(absPath, node.getBeginLine());
+            DeclarationAst decl = selectDeclaration(decls, node, d -> d.getKind() == DeclarationKind.CONSTRUCTOR);
+            if (decl != null) {
+                FunctionParameterAnnotator.setFunctionParameterTypes(node, decl.getParameters());
+            }
             return visitChildren(node, data);
         }
 
