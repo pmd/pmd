@@ -115,4 +115,21 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7623 if without else</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) x++;
+
+        if (true) {
+            x++;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

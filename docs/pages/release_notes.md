@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* apex-codestyle
+    * [#7623](https://github.com/pmd/pmd/issues/7623): \[apex] IfElseStmtsMustUseBraces: Wrong example in documentation
 
 ### 🚨️ API Changes
 
