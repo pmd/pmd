@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>all default types are reported</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>5,7,9,11,13</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    }
+    catch (e: NullPointerException) {
+    }
+    catch (e: Exception) {
+    }
+    catch (e: RuntimeException) {
+    }
+    catch (e: Throwable) {
+    }
+    catch (e: Error) {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>catching another type is ok</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.IOException
+
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: IOException) {
+        log(e)
+    } catch (e: IllegalStateException) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>a configured type is reported</description>
+        <rule-property name="typesThatShouldNotBeCaught">java.lang.IllegalStateException</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: IllegalStateException) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>the default types are no longer reported when another type is configured</description>
+        <rule-property name="typesThatShouldNotBeCaught">java.lang.IllegalStateException</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: Exception) {
+        log(e)
+    } catch (e: Throwable) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>catching a subclass of NullPointerException is ok</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class MyNpe : NullPointerException()
+
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: MyNpe) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>throwing a generic exception is ok</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+fun f() {
+    throw Exception("failed")
+}
+
+fun g() {
+    throw RuntimeException("failed")
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>catching with a fully qualified name is reported</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>4,6</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: java.lang.Exception) {
+        log(e)
+    } catch (e: kotlin.Throwable) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>catching through a type alias is reported</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+typealias Failure = Exception
+
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: Failure) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>an unused exception name is reported as well</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    } catch (_: Exception) {
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>a catch block with a finally block is reported</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: Exception) {
+        log(e)
+    } finally {
+        cleanup()
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>a catch block in a lambda and in a nested try is reported</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,8</expected-linenumbers>
+        <code><![CDATA[
+fun f() {
+    run {
+        try {
+            riskyOp()
+        } catch (e: Exception) {
+            try {
+                riskyOp()
+            } catch (e: RuntimeException) {
+                log(e)
+            }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>a user defined class named Exception is not java.lang.Exception</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package foo
+
+class Exception : kotlin.Exception()
+
+fun f() {
+    try {
+        riskyOp()
+    } catch (e: Exception) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>runCatching is not reported</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+fun f() {
+    runCatching { riskyOp() }.onFailure { log(it) }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>a catch block in a suspend function is reported</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+suspend fun f() {
+    try {
+        riskyOp()
+    } catch (e: Exception) {
+        log(e)
+    }
+}
+        ]]></code>
+    </test-code>
+
+</test-data>
