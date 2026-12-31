@@ -195,6 +195,9 @@ public class UnnecessaryModifierRule extends AbstractJavaRulechainRule {
     @Override
     public Object visit(ASTRecordDeclaration node, Object data) {
         RuleContext ctx = (RuleContext) data;
+        if (node.hasExplicitModifiers(PUBLIC)) {
+            checkDeclarationInInterfaceType(ctx, node, EnumSet.of(PUBLIC));
+        }
         if (node.hasExplicitModifiers(STATIC)) {
             reportUnnecessaryModifiers(ctx, node, STATIC, "records are implicitly static");
         }
