@@ -4,6 +4,7 @@
 
 package net.sourceforge.pmd.lang.kotlin;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 import net.sourceforge.pmd.lang.AbstractPmdLanguageVersionHandler;
@@ -11,6 +12,7 @@ import net.sourceforge.pmd.lang.LanguagePropertyBundle;
 import net.sourceforge.pmd.lang.ast.Parser;
 import net.sourceforge.pmd.lang.kotlin.ast.InternalApiBridge;
 import net.sourceforge.pmd.lang.kotlin.ast.PmdKotlinParser;
+import net.sourceforge.pmd.lang.kotlin.internal.KotlinAnnotationSuppressor;
 import net.sourceforge.pmd.lang.kotlin.internal.KotlinDesignerBindings;
 import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinHasAnnotationFunction;
 import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinHasUnresolvedReferenceFunction;
@@ -20,6 +22,7 @@ import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinModifiersFuncti
 import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinTypeIsExactlyFunction;
 import net.sourceforge.pmd.lang.kotlin.rule.xpath.internal.KotlinTypeIsFunction;
 import net.sourceforge.pmd.lang.rule.xpath.impl.XPathHandler;
+import net.sourceforge.pmd.reporting.ViolationSuppressor;
 import net.sourceforge.pmd.util.designerbindings.DesignerBindings;
 
 public class KotlinHandler extends AbstractPmdLanguageVersionHandler {
@@ -62,6 +65,11 @@ public class KotlinHandler extends AbstractPmdLanguageVersionHandler {
     @Override
     public Parser getParser() {
         return parser;
+    }
+
+    @Override
+    public List<ViolationSuppressor> getExtraViolationSuppressors() {
+        return KotlinAnnotationSuppressor.ALL_KOTLIN_SUPPRESSORS;
     }
 
     @Override

@@ -82,6 +82,21 @@ For Apex, the syntax for this is slightly different:
 @SuppressWarnings('PMD.UnusedLocalVariable, PMD.UnusedPrivateMethod')
 ```
 
+For Kotlin, use `@Suppress` with the same values (`"PMD"`, `"PMD.RuleName"` and `"all"`).
+`@file:Suppress("PMD.RuleName")` suppresses a rule for the whole file.
+Only string literals are evaluated, constants and string templates are not:
+
+```kotlin
+@Suppress("PMD.UnusedPrivateProperty", "PMD.UnusedPrivateFunction")
+class Bar {
+    private val foo = 1
+    private fun foobar() {}
+}
+```
+
+The suppression applies to the annotated element and everything inside it.
+A use-site target such as `@get:Suppress` is ignored, the whole annotated declaration is covered.
+
 PMD Java also obeys the JDK annotation @SuppressWarnings("unused"), which will apply to all rules in the unused ruleset.
 
 ```java
@@ -96,6 +111,8 @@ public class Bar {
 ```
 
 ## NOPMD comment
+
+Note: the `// NOPMD` comment is not supported for Kotlin, use `@Suppress` there.
 
 Alternatively, you can tell PMD to ignore a specific line by using the "NOPMD" marker in a comment, like this:
 
