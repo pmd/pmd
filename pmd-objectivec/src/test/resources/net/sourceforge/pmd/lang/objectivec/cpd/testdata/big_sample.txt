@@ -430,10 +430,37 @@ L110
     [)]                                     8         9
     [setCompletionBlockWithSuccess]         9         38
     [:]                                     38        39
+    [(]                                     39        40
+    [void]                                  40        44
+    [(^]                                    45        47
+    [)]                                     47        48
+    [(]                                     48        49
+    [AFHTTPRequestOperation]                49        71
+    [*]                                     72        73
+    [operation]                             73        82
+    [,]                                     82        83
+    [id]                                    84        86
+    [responseObject]                        87        101
+    [)]                                     101       102
+    [)]                                     102       103
     [success]                               103       110
 L111
     [failure]                               31        38
     [:]                                     38        39
+    [(]                                     39        40
+    [void]                                  40        44
+    [(^]                                    45        47
+    [)]                                     47        48
+    [(]                                     48        49
+    [AFHTTPRequestOperation]                49        71
+    [*]                                     72        73
+    [operation]                             73        82
+    [,]                                     82        83
+    [NSError]                               84        91
+    [*]                                     92        93
+    [error]                                 93        98
+    [)]                                     98        99
+    [)]                                     99        100
     [failure]                               100       107
 L112
     [{]                                     1         2
