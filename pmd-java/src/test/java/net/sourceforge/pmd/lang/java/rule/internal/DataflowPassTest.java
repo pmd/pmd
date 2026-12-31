@@ -10,9 +10,14 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import net.sourceforge.pmd.lang.java.BaseParserTest;
 import net.sourceforge.pmd.lang.java.ast.ASTCompilationUnit;
@@ -81,5 +86,17 @@ class DataflowPassTest extends BaseParserTest {
         assignment = nonFinalUse.getReaching().iterator().next();
         assertTrue(assignment.isBlankDeclaration());
         assertTrue(assignment.isFieldDefaultValue());
+    }
+
+    @Test
+    @Timeout(value = 10, unit = TimeUnit.SECONDS)
+    void testManyFieldsAndMethodCalls() {
+        String fields = IntStream.range(0, 200).mapToObj(i -> "int f" + i + ";").collect(Collectors.joining());
+        String calls = String.join("", Collections.nCopies(1500, "r.run();"));
+        ASTCompilationUnit ast = java.parse("class A { " + fields + " void foo(Runnable r) { " + calls + " } }");
+
+        DataflowResult df = DataflowPass.getDataflowResult(ast);
+
+        assertThat(df.getUnusedAssignments(), hasSize(0));
     }
 }
