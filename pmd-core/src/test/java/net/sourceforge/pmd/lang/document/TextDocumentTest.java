@@ -204,6 +204,32 @@ class TextDocumentTest {
         assertThrows(AssertionError.class, () -> TextRegion.isValidRegion(0, 40, doc));
     }
 
+
+    @Test
+    void testOffsetFromCodePointOffset() {
+        // the emoji is one code point but two chars
+        TextDocument doc = TextDocument.readOnlyString("a\uD83D\uDE00b\n\uD83D\uDE00c", dummyVersion());
+
+        assertEquals(0, doc.offsetFromCodePointOffset(0));
+        assertEquals(1, doc.offsetFromCodePointOffset(1));
+        assertEquals(3, doc.offsetFromCodePointOffset(2));
+        assertEquals(4, doc.offsetFromCodePointOffset(3));
+        assertEquals(5, doc.offsetFromCodePointOffset(4));
+        assertEquals(7, doc.offsetFromCodePointOffset(5));
+        assertEquals(8, doc.offsetFromCodePointOffset(6));
+        assertThrows(IndexOutOfBoundsException.class, () -> doc.offsetFromCodePointOffset(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> doc.offsetFromCodePointOffset(7));
+    }
+
+    @Test
+    void testOffsetFromCodePointOffsetWithoutSupplementaryCharacters() {
+        TextDocument doc = TextDocument.readOnlyString("bonjour", dummyVersion());
+
+        assertEquals(0, doc.offsetFromCodePointOffset(0));
+        assertEquals(7, doc.offsetFromCodePointOffset(7));
+        assertThrows(IndexOutOfBoundsException.class, () -> doc.offsetFromCodePointOffset(8));
+    }
+
     @SuppressWarnings("resource")
     static Object[] documentProvider() {
         LanguageVersion dummyVersion = DummyLanguageModule.getInstance().getDefaultVersion();

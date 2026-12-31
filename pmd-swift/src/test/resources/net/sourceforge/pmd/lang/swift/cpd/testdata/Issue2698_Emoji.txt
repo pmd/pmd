@@ -9,13 +9,13 @@ L3
 L4
     [print]                                 6         11
     [(]                                     11        12
-    ["👤 | User > Token: \\(userToken)"]    12        44
-    [)]                                     44        45
-    [}]                                     46        47
-L6
-    [var]                                   1         3
+    ["👤 | User > Token: \\(userToken)"]    12        45
+    [)]                                     45        46
+L5
+    [}]                                     1         2
 L7
-    [baseCommand]                           4         15
-    [=]                                     16        17
-    [#"curl "\\#(url.absoluteURL)""#]       18        48
+    [var]                                   1         4
+    [baseCommand]                           5         16
+    [=]                                     17        18
+    [#"curl "\\#(url.absoluteURL)""#]       19        49
 EOF

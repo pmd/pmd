@@ -13,7 +13,10 @@ import net.sourceforge.pmd.lang.ast.FileAnalysisException;
 import net.sourceforge.pmd.lang.ast.LexException;
 import net.sourceforge.pmd.lang.ast.ParseException;
 import net.sourceforge.pmd.lang.ast.Parser;
+import net.sourceforge.pmd.lang.document.Chars;
 import net.sourceforge.pmd.lang.document.FileLocation;
+import net.sourceforge.pmd.lang.document.TextDocument;
+import net.sourceforge.pmd.lang.document.TextRegion;
 
 /**
  * Error listener to be used during lexing and parsing with ANTLR.
@@ -59,7 +62,7 @@ public class AntlrErrorListener {
             public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol,
                                     int line, int charPositionInLine,
                                     String msg, RecognitionException e) {
-                addException(new LexException(line, charPositionInLine + 1, task.getFileId(), msg, e));
+                addException(new LexException(line, charColumn(task.getTextDocument(), line, charPositionInLine), task.getFileId(), msg, e));
             }
         };
     }
@@ -74,12 +77,35 @@ public class AntlrErrorListener {
                                     int line, int charPositionInLine,
                                     String msg, RecognitionException e) {
                 ParseException parseException = new ParseException(msg)
-                        .withLocation(FileLocation.caret(task.getFileId(), line, charPositionInLine + 1));
+                        .withLocation(FileLocation.caret(task.getFileId(), line, charColumn(task.getTextDocument(), line, charPositionInLine)));
                 if (e != null) {
                     parseException.initCause(e);
                 }
                 addException(parseException);
             }
         };
+    }
+
+    /**
+     * Converts an ANTLR column, which counts code points, into a PMD column,
+     * which counts chars. The two differ only after a supplementary character
+     * (eg most emoji) earlier on the same line.
+     *
+     * @param textDoc            The document being parsed
+     * @param line               1-based line number reported by ANTLR
+     * @param charPositionInLine 0-based code point column reported by ANTLR
+     *
+     * @return 1-based char column
+     */
+    static int charColumn(TextDocument textDoc, int line, int charPositionInLine) {
+        try {
+            TextRegion lineRegion = textDoc.createLineRange(line, line);
+            Chars lineText = textDoc.sliceTranslatedText(lineRegion);
+            int codePointsInLine = Character.codePointCount(lineText, 0, lineText.length());
+            int clamped = Math.max(0, Math.min(charPositionInLine, codePointsInLine));
+            return Character.offsetByCodePoints(lineText, 0, clamped) + 1;
+        } catch (RuntimeException e) {
+            return charPositionInLine + 1;
+        }
     }
 }

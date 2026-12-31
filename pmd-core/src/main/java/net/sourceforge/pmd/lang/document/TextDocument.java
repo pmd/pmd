@@ -232,6 +232,26 @@ public interface TextDocument extends Closeable {
     int offsetAtLineColumn(TextPos2d position);
 
     /**
+     * Converts an offset counted in Unicode code points into an offset
+     * counted in chars, which is the coordinate system of this document.
+     * The two differ only after a supplementary character (eg most emoji),
+     * which is one code point but two chars. Parsers that report code point
+     * indexes (eg ANTLR and Rhino) must convert their positions with this
+     * method before building a {@link TextRegion}.
+     *
+     * @param codePointOffset Offset in code points, in {@code [0, codePointCount]}
+     *
+     * @return The corresponding char offset in this document
+     *
+     * @throws IndexOutOfBoundsException if the offset is out of bounds
+     *
+     * @since 7.31.0
+     */
+    default int offsetFromCodePointOffset(int codePointOffset) {
+        return CodePointOffsets.charOffset(this, codePointOffset);
+    }
+
+    /**
      * Closing a document closes the underlying {@link TextFile}.
      * New editors cannot be produced after that, and the document otherwise
      * remains in its current state.

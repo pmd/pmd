@@ -41,8 +41,9 @@ public class AntlrToken implements GenericToken<AntlrToken> {
         this.previousComment = previousComment;
         this.textDoc = textDoc;
         this.image = token.getText();
-        this.startOffset = token.getStartIndex();
-        this.endOffset = token.getStopIndex() + 1; // exclusive
+        // ANTLR indexes are code point offsets, TextDocument offsets are char offsets
+        this.startOffset = textDoc.offsetFromCodePointOffset(token.getStartIndex());
+        this.endOffset = textDoc.offsetFromCodePointOffset(token.getStopIndex() + 1); // exclusive
         this.channel = token.getChannel();
         this.kind = token.getType();
     }
