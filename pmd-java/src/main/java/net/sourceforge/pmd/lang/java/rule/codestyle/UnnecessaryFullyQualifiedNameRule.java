@@ -10,9 +10,12 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 
+import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import net.sourceforge.pmd.lang.ast.impl.javacc.JavaccToken;
+import net.sourceforge.pmd.lang.document.Chars;
 import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTClassType;
 import net.sourceforge.pmd.lang.java.ast.ASTEnumConstant;
@@ -98,7 +101,7 @@ public class UnnecessaryFullyQualifiedNameRule extends AbstractJavaRulechainRule
                     // we don't actually know where the method came from
                     String simpleName = formatMemberName(next, methodCall.getMethodType().getSymbol());
                     String unnecessary = produceQualifier(deepest, next, true);
-                    ctx.addViolation(next, unnecessary, simpleName, "");
+                    ctx.addViolation(next, unnecessary, simpleName, "", "");
                     return null;
                 }
             } else if (getProperty(REPORT_FIELDS) && opa instanceof ASTFieldAccess) {
@@ -108,7 +111,7 @@ public class UnnecessaryFullyQualifiedNameRule extends AbstractJavaRulechainRule
                     String simpleName = formatMemberName(next, fieldAccess.getReferencedSym());
                     String reasonToString = unnecessaryReasonWrapper(reasonForFieldInScope);
                     String unnecessary = produceQualifier(deepest, next, true);
-                    ctx.addViolation(next, unnecessary, simpleName, reasonToString);
+                    ctx.addViolation(next, unnecessary, simpleName, reasonToString, "");
                     return null;
                 }
             }
@@ -118,11 +121,39 @@ public class UnnecessaryFullyQualifiedNameRule extends AbstractJavaRulechainRule
             String simpleName = next.getSimpleName();
             String reasonToString = unnecessaryReasonWrapper(bestReason);
             String unnecessary = produceQualifier(deepest, next, false);
-            ctx.addViolation(next, unnecessary, simpleName, reasonToString);
+            String hint = next.getParent() instanceof ASTClassType ? replacementHint(next, unnecessary) : "";
+            ctx.addViolation(next, unnecessary, simpleName, reasonToString, hint);
         }
         return null;
     }
 
+
+    private static String replacementHint(ASTClassType firstRetained, String qualifier) {
+        ASTClassType fullType = firstRetained;
+        while (fullType.getParent() instanceof ASTClassType) {
+            fullType = (ASTClassType) fullType.getParent();
+        }
+
+        // A closing '>' token may span adjacent '>' characters belonging to enclosing types.
+        JavaccToken last = fullType.getLastToken();
+        int start = fullType.getTextRegion().getStartOffset();
+        int length = last.getRegion().getStartOffset() - start + last.getImageCs().length();
+        Chars original = fullType.getText().subSequence(0, length);
+
+        // Only plain names can be removed. Keep the remaining annotations and type arguments verbatim.
+        int dotsToSkip = StringUtils.countMatches(qualifier, '.') + 1;
+        for (JavaccToken token : firstRetained.tokens()) {
+            if (token.imageEquals(".")) {
+                dotsToSkip--;
+            }
+            if (dotsToSkip == 0) {
+                int offset = token.getRegion().getEndOffset() - start;
+                Chars replacement = original.subSequence(offset, length).trimStart();
+                return ". Use '" + replacement + "' instead of '" + original + "'.";
+            }
+        }
+        return "";
+    }
 
     private String produceQualifier(ASTClassType startIncluded, ASTClassType stopExcluded, boolean includeLast) {
         StringBuilder sb = new StringBuilder();
