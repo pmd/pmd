@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* apex-documentation
+    * [#7384](https://github.com/pmd/pmd/issues/7384): \[apex\] ApexDoc: helper methods, properties, and inner classes of a test class are reported
 
 ### 🚨️ API Changes
 
