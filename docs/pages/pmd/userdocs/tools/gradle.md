@@ -2,7 +2,7 @@
 title: Gradle
 tags: [userdocs, tools]
 permalink: pmd_userdocs_tools_gradle.html
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.32.0)
 ---
 
 The [Gradle Build Tool](https://gradle.org/) provides a [PMD Plugin](https://docs.gradle.org/current/userguide/pmd_plugin.html)
@@ -59,26 +59,62 @@ pmd {
 
 ### Aux Classpath
 
-Gradle by default adds all project dependencies to the aux classpath. Since PMD 7.27.0, you'll get a warning
-if the platform classes will be resolved by the running JVM. To avoid this, explicitly add the platform
-classpath of the correct Java version to PMD's aux classpath. The example is using the [toolchains feature](https://docs.gradle.org/current/userguide/toolchains.html)
-of Gradle:
+Gradle by default adds all project dependencies to the aux classpath, but not the Java runtime classes
+(`lib/jrt-fs.jar`). PMD then uses the Java runtime of the JVM, that executes PMD. Gradle executes PMD with the
+JVM of the project's [Java toolchain](https://docs.gradle.org/current/userguide/toolchains.html), or, if no
+toolchain is configured, with the JVM that runs Gradle. The JVM can be changed with the property `javaLauncher`
+of the Pmd task.
+
+So, if you use a toolchain and compile for the same Java version, PMD uses the Java runtime classes of
+the correct Java version without any further configuration.
+
+If you compile for an older Java version than the toolchain (e.g. with `options.release = 17` and a toolchain
+for Java 21), then PMD would use the Java runtime classes of the toolchain. In that case, execute PMD
+with a JVM of the correct Java version:
 
 ```
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
-// Add jrt-fs.jar of the toolchain explicitly on pmdAux classpath, to avoid
-// warning "The provided auxClasspath doesn't support requested java version..."
-dependencies {
-    pmdAux javaToolchains.launcherFor(java.toolchain)
-            .map { it.metadata.installationPath }
-            .map { it.files("lib/jrt-fs.jar")}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
+// Execute PMD with Java 17, so that PMD uses the Java API of Java 17
+tasks.withType(Pmd).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
 }
 ```
+
+Alternatively, you can add the Java runtime classes of the correct Java version explicitly to PMD's aux classpath:
+
+```
+// Add jrt-fs.jar of Java 17 explicitly on pmdAux classpath, so that
+// PMD uses the Java API of Java 17
+dependencies {
+    pmdAux javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+            .map { it.metadata.installationPath }
+            .map { it.files("lib/jrt-fs.jar") }
+}
+```
+
+Note, that Gradle's PMD plugin currently doesn't pass the Java version of your project to PMD,
+see [gradle/gradle#37158](https://github.com/gradle/gradle/issues/37158). PMD therefore always analyzes
+the code with its default Java version, which is the latest Java version supported by PMD. This has two consequences:
+
+* Even with the correct Java runtime classes, PMD logs the warning "The provided auxClasspath doesn't support
+  requested java version ...", unless PMD is executed with exactly its default Java version.
+  See [Java version of the Java runtime classes](pmd_languages_java.html#java-version-of-the-java-runtime-classes)
+  for the details. Once you've made sure, that the correct Java runtime classes are used, you can disable
+  the warning with the environment variable `PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true`,
+  see [Environment Variables](#environment-variables) below.
+* PMD can't use the cross-version symbols (`ct.sym`) of a newer JVM to resolve the Java API of an older
+  Java version. That's why you need to configure the correct Java runtime as described above.
 
 See [Providing the auxiliary classpath](pmd_languages_java.html#providing-the-auxiliary-classpath).
 

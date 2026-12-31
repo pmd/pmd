@@ -2,7 +2,7 @@
 title: Java support
 permalink: pmd_languages_java.html
 author: Clément Fournier
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.32.0)
 tags: [languages, PmdCapableLanguage, CpdCapableLanguage]
 keywords: [auxclasspath, auxiliary, classpath, type resolution]
 summary: "Java-specific features and guidance"
@@ -109,19 +109,14 @@ If neither `${JAVA_HOME}/jre/lib/rt.jar` nor `${JAVA_HOME}/lib/jrt-fs.jar` is ad
 back to load the Java runtime classes **from the current runtime**, that is the runtime that was used to
 execute PMD. This might not be the correct version, e.g. you might run PMD with Java 8, but analyze code
 written for Java 21. In that case, you have to provide "jrt-fs.jar" on the auxClasspath.
-If this happens, a warning "The provided auxClasspath doesn't support requested java version ...
-Either add the jrt-fs.jar of Java ... explicitly to the auxClasspath, or set the java version of the analyzed code"
-is logged.
-
-Note that this warning is also logged, if the jrt-fs.jar is on the auxClasspath, but the Java version to analyze
-has not been set. Then PMD uses its default Java version, which is the latest supported version and likely newer
-than the provided Java runtime. In that case, set the Java version, e.g. with the CLI option `--use-version java-21`. To disable this warning, set the environment variable `PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true`
-when you are sure, that you are using the correct version anyway.
 
 Since PMD 7.31.0 the other combination, e.g. running PMD with Java 21 but analyzing older code written
 for Java 8 is supported without extra configuration: PMD reuses the cross-version symbols in `ct.sym`
-in the Java installation to resolve the types of the correct Java version. Only if this is not possible
-(e.g. because the used Java runtime doesn't support the older version anymore) a warning is logged.
+in the Java installation to resolve the types of the correct Java version.
+
+PMD checks whether the Java runtime classes match the Java version of the analyzed code and logs a warning
+if they don't. The details are described below in
+[Java version of the Java runtime classes](#java-version-of-the-java-runtime-classes).
 
 For examples, refer to [Gradle Integration](pmd_userdocs_tools_gradle.html) and [Ant Integration](pmd_userdocs_tools_ant.html).
 
@@ -141,6 +136,88 @@ pmd check -d src/main/java \
   --aux-classpath=path/to/java17/lib/jrt-fs.jar:target/classes/ \
   -f xml -r pmd-report.xml -R rulesets/java/quickstart.xml
 ```
+
+### Cross-version symbols (ct.sym)
+
+Since PMD 7.31.0, PMD can use a newer Java runtime to resolve the Java API of an older Java version.
+This is based on [JEP 247: Compile for Older Platform Versions](https://openjdk.org/jeps/247), the feature
+behind the `--release` option of `javac`. Every JDK since Java 9 ships the file `${JAVA_HOME}/lib/ct.sym`.
+It contains the signatures of the public Java API of each older Java version, that this JDK can compile for.
+When `javac --release 8` is used with JDK 21, javac doesn't use the classes of JDK 21, but the Java 8 API
+from `ct.sym`. PMD does the same.
+
+Please note, that `ct.sym` is an internal data structure of the JDK. Its format is not specified and has
+already changed between Java versions (e.g. since JDK 12, the entries contain the module name). PMD does its
+best to read this file. If it is missing or can't be read, PMD falls back to the classes of the Java runtime
+itself and logs a warning (see below).
+
+Some more things to be aware of:
+
+* Each JDK supports only a limited range of older Java versions. Very old versions are dropped from time
+  to time. You can see the supported versions of your JDK with `javac --help` (option `--release`).
+* `ct.sym` only contains the exported public API. Other packages, e.g. `sun.misc` or JDK internal packages,
+  are still loaded from the Java runtime itself. For packages starting with `java.`, PMD trusts `ct.sym`:
+  a class, which is not in `ct.sym` doesn't exist in the requested Java version and is not found.
+* Classes in the other entries of the auxClasspath always take precedence over the Java runtime classes,
+  also over the classes in `ct.sym`.
+
+### Java version of the Java runtime classes
+
+The Java runtime classes, that PMD uses, are determined as follows:
+
+1. **The requested Java version** is the Java version of the analyzed code. It is set with the CLI option
+   [`--use-version`](pmd_userdocs_cli_reference.html#-use-version), e.g. `--use-version java-17`, or the
+   corresponding option of the build tool integration. If no version is set, PMD uses the **default
+   Java version**, which is the latest Java version supported by PMD. For preview versions (e.g. `java-25-preview`),
+   the requested Java version is the version without preview (e.g. `25`).
+2. **The Java runtime on the auxClasspath:** If the auxClasspath contains a `lib/jrt-fs.jar` or `lib/rt.jar`,
+   then this is used. Otherwise, PMD adds the Java runtime, that is used to execute PMD, at the end of the
+   auxClasspath (`${java.home}/lib/jrt-fs.jar` for Java 9+ or `${java.home}/lib/rt.jar` for Java 8).
+   An explicitly provided Java runtime is never replaced. Only one `jrt-fs.jar` is allowed on the auxClasspath.
+3. **The Java version of this Java runtime** is determined from the file `release` in the Java installation
+   (property `JAVA_VERSION`) or, if that doesn't exist, from the manifest of `jrt-fs.jar` or `rt.jar`.
+4. Then:
+   * If the Java runtime has **exactly the requested Java version**, its classes are used directly.
+   * If the Java runtime is **newer than the requested Java version**, it's at least Java 9 and its `ct.sym`
+     supports the requested version, then the classes are loaded from `ct.sym`
+     (see [Cross-version symbols](#cross-version-symbols-ctsym)).
+   * In **any other case**, the classes of the Java runtime are used, although they have the wrong version.
+     Then PMD logs the warning "The provided auxClasspath doesn't support requested java version ...
+     Either add the jrt-fs.jar of Java ... explicitly to the auxClasspath, or set the java version of the
+     analyzed code, e.g. with the CLI option --use-version". This happens, if
+     * the Java runtime is older than the requested Java version. Often, the Java version has simply not been
+       set: then the requested version is PMD's default version, which is usually newer than the Java runtime.
+     * the Java runtime is Java 8 (`rt.jar`), but a different Java version is requested. Java 8 doesn't provide `ct.sym`.
+     * the Java runtime is newer, but `ct.sym` doesn't exist, can't be read or doesn't support the requested
+       Java version (anymore).
+   * If either the requested Java version or the version of the Java runtime can't be determined, PMD can't
+     verify the Java version. The classes of the Java runtime are used and no warning is logged.
+
+To fix the warning, either set the correct Java version with `--use-version` or add the `jrt-fs.jar`
+(or `rt.jar`) of the matching Java version to the auxClasspath. If you are sure, that you are using the
+correct version anyway, you can disable the warning by setting the environment variable
+`PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true`. Then the message is only logged at debug level.
+
+Some examples:
+
+| Java runtime executing PMD | auxClasspath | `--use-version` | Java runtime classes | Warning |
+|----------------------------|--------------|-----------------|----------------------|---------|
+| Java 21 | without Java runtime | `java-21` | Java 21 (current runtime) | no |
+| Java 21 | without Java runtime | `java-8` | Java 8 from `ct.sym` of Java 21 | no |
+| Java 21 | without Java runtime | not set (default version, newer than 21) | Java 21 (current runtime) | yes |
+| Java 8 | without Java runtime | `java-17` | Java 8 (current runtime) | yes |
+| Java 8 | `path/to/java21/lib/jrt-fs.jar` | `java-17` | Java 17 from `ct.sym` of Java 21 | no |
+| any | `path/to/java8/jre/lib/rt.jar` | `java-11` | Java 8 | yes |
+
+With the CLI option [`--debug`](pmd_userdocs_cli_reference.html#-debug), PMD logs which Java runtime and whether
+`ct.sym` is used, e.g. "Adding current platform ... to auxClasspath", "Exact match for Java Version ..."
+or "Using .../lib/ct.sym from Java 21 which supports Java 8".
+
+> [!NOTE]
+> If a classloader is set explicitly via the API (`PMDConfiguration#setClassLoader`) instead of an auxClasspath,
+> then nothing of the above applies: PMD neither adds the current Java runtime nor uses `ct.sym`, and the Java version
+> is not verified. Setting a classloader is deprecated since PMD 7.27.0 and only supported for backwards compatibility.
+> Use `PMDConfiguration#setAuxClasspath` or `PMDConfiguration#prependAuxClasspath` instead.
 
 ## Symbol table APIs
 

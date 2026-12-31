@@ -5,7 +5,7 @@ tags: [userdocs]
 keywords: [command, line, options, help, formats, renderers]
 permalink: pmd_userdocs_cli_reference.html
 author: Tom Copeland <tom@infoether.com>, Xavier Le Vourch <xlv@users.sourceforge.net>, Juan Martín Sotuyo Dodero <juansotuyo@gmail.com>
-last_updated: May 2025 (7.14.0)
+last_updated: December 2026 (7.32.0)
 ---
 
 
@@ -44,6 +44,10 @@ The tool comes with a rather extensive help text, simply running with `--help`!
                (\":\" on Linux, \";\" on Windows) is used to separate the entries.
                Alternatively, a single `file:` URL
                to a text file containing path elements on consecutive lines can be specified.
+               <p>If the classpath doesn't contain the Java runtime classes (`lib/jrt-fs.jar` or `lib/rt.jar`),
+               the Java runtime, that executes PMD, is used. PMD verifies, that the Java runtime classes match
+               the Java version set with `--use-version` (or PMD's default Java version, if not set).
+               See [Java version of the Java runtime classes](pmd_languages_java.html#java-version-of-the-java-runtime-classes).</p>
                <p>See also [Providing the auxiliary classpath](pmd_languages_java.html#providing-the-auxiliary-classpath).</p>"
                languages="Java"
     %}
