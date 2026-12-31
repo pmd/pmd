@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* javascript
+    * [#1756](https://github.com/pmd/pmd/issues/1756): \[javascript] Support files containing a shebang with CPD
 
 ### 🚨️ API Changes
 
