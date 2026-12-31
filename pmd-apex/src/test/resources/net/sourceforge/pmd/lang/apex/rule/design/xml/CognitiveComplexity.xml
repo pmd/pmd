@@ -275,4 +275,223 @@ public class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Calls to another object are not recursion (#7294)</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,3</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'OtherReceiver' has a total cognitive complexity of 1 (highest 1), current threshold is 1</message>
+            <message>The method 'add(String)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class OtherReceiver {
+    private List<String> values = new List<String>();
+    public void add(String value) {
+        if (value != null) { values.add(value); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Unqualified recursive calls retain their complexity</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,2</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'UnqualifiedRecursion' has a total cognitive complexity of 3 (highest 3), current threshold is 1</message>
+            <message>The method 'step(Integer)' has a cognitive complexity of 3, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class UnqualifiedRecursion {
+    public void step(Integer n) {
+        if (n > 0) { step(n - 1); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls on this retain recursive complexity</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,2</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'ThisRecursion' has a total cognitive complexity of 3 (highest 3), current threshold is 1</message>
+            <message>The method 'step(Integer)' has a cognitive complexity of 3, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class ThisRecursion {
+    public void step(Integer n) {
+        if (n > 0) { this.step(n - 1); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls on the current class retain recursive complexity</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,2</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'StaticRecursion' has a total cognitive complexity of 3 (highest 3), current threshold is 1</message>
+            <message>The method 'step(Integer)' has a cognitive complexity of 3, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class StaticRecursion {
+    public static void step(Integer n) {
+        if (n > 0) { StaticRecursion.step(n - 1); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls to a field of this are not recursion (#7294)</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,3</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'ThisFieldReceiver' has a total cognitive complexity of 1 (highest 1), current threshold is 1</message>
+            <message>The method 'add(String)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class ThisFieldReceiver {
+    private List<String> values = new List<String>();
+    public void add(String value) {
+        if (value != null) { this.values.add(value); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls to a computed receiver are not recursion (#7294)</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,4</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'ComputedReceiver' has a total cognitive complexity of 1 (highest 1), current threshold is 1</message>
+            <message>The method 'add(String)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class ComputedReceiver {
+    private List<String> values = new List<String>();
+    private List<String> getValues() { return values; }
+    public void add(String value) {
+        if (value != null) { getValues().add(value); }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls from an inner class to its outer class are not recursion (#7294)</description>
+        <rule-property name="classReportLevel">100</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <expected-messages>
+            <message>The method 'step(Integer)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Outer {
+    public static void step(Integer n) { }
+    public class Inner {
+        public void step(Integer n) {
+            if (n > 0) { Outer.step(n - 1); }
+        }
+    }
+}
+]]></code>
+    </test-code>
+    <test-code>
+        <description>Calls to super are not recursion (#7294)</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Child extends Parent {
+    public override void step() {
+        super.step();
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Namespace-qualified receivers are not resolved to the current class</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>1,2</expected-linenumbers>
+        <expected-messages>
+            <message>The class 'StaticRecursion' has a total cognitive complexity of 1 (highest 1), current threshold is 1</message>
+            <message>The method 'step(Integer)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class StaticRecursion {
+    public static void step(Integer n) {
+        if (n > 0) {
+            ns.StaticRecursion.step(n - 1);
+        }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>A field named like the enclosing class is not a class-qualified recursive call (#7294)</description>
+        <rule-property name="classReportLevel">1</rule-property>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Node {
+    Visitor node;
+    public void visit() {
+        node.visit();
+    }
+}
+]]></code>
+    </test-code>
+    <test-code>
+        <description>Calls to an overload with another arity are not recursion (#7294)</description>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>The method 'add(String)' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+public class Overload {
+    public void add(String a) {
+        if (a != null) { add(a, a); }
+    }
+    public void add(String a, String b) { }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Calls to another object in a trigger are not recursion (#7294)</description>
+        <rule-property name="methodReportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-messages>
+            <message>The trigger 'AccountTrigger' has a cognitive complexity of 1, current threshold is 1</message>
+        </expected-messages>
+        <code><![CDATA[
+trigger AccountTrigger on Account (before insert) {
+    TriggerHandler handler = new TriggerHandler();
+    if (Trigger.isBefore) { handler.invoke(); }
+}
+]]></code>
+    </test-code>
 </test-data>

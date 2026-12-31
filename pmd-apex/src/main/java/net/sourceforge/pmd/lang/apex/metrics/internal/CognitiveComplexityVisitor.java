@@ -8,14 +8,18 @@ import net.sourceforge.pmd.lang.apex.ast.ASTBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTBooleanExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTCatchBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTDoLoopStatement;
+import net.sourceforge.pmd.lang.apex.ast.ASTEmptyReferenceExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTForEachStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTForLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTIfElseBlockStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethod;
 import net.sourceforge.pmd.lang.apex.ast.ASTMethodCallExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTPrefixExpression;
+import net.sourceforge.pmd.lang.apex.ast.ASTReferenceExpression;
 import net.sourceforge.pmd.lang.apex.ast.ASTSwitchStatement;
 import net.sourceforge.pmd.lang.apex.ast.ASTTernaryExpression;
+import net.sourceforge.pmd.lang.apex.ast.ASTThisVariableExpression;
+import net.sourceforge.pmd.lang.apex.ast.ASTUserClass;
 import net.sourceforge.pmd.lang.apex.ast.ASTWhileLoopStatement;
 import net.sourceforge.pmd.lang.apex.ast.ApexNode;
 import net.sourceforge.pmd.lang.apex.ast.ApexVisitorBase;
@@ -37,6 +41,7 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
 
         private BooleanOperator currentBooleanOperation = null;
         private String methodName = null;
+        private int methodArity = 0;
 
         public int getComplexity() {
             return complexity;
@@ -75,14 +80,16 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
             nestingLevel--;
         }
 
-        void methodCall(String methodCalledName) {
-            if (methodCalledName.equals(methodName)) {
+        void methodCall(String methodCalledName, int argumentCount) {
+            // Overloads share a name, so a recursive call also has to pass as many arguments
+            if (methodCalledName.equals(methodName) && argumentCount == methodArity) {
                 structureComplexity();
             }
         }
 
-        void setMethodName(String name) {
+        void setMethod(String name, int arity) {
             methodName = name;
+            methodArity = arity;
         }
     }
 
@@ -204,14 +211,41 @@ public class CognitiveComplexityVisitor extends ApexVisitorBase<State, Void> {
 
     @Override
     public Void visit(ASTMethod node, State state) {
-        state.setMethodName(node.getCanonicalName());
+        state.setMethod(node.getCanonicalName(), node.getArity());
         return super.visit(node, state);
     }
 
     @Override
     public Void visit(ASTMethodCallExpression node, State state) {
-        state.methodCall(node.getMethodName());
+        if (isSelfReceiver(node)) {
+            state.methodCall(node.getMethodName(), node.getInputParametersSize());
+        }
         return super.visit(node, state);
+    }
+
+    private static boolean isSelfReceiver(ASTMethodCallExpression node) {
+        if (node.getNumChildren() == 0) {
+            return false;
+        }
+        ApexNode<?> receiver = node.getChild(0);
+        if (receiver instanceof ASTEmptyReferenceExpression) {
+            return true;
+        }
+        if (!(receiver instanceof ASTReferenceExpression)) {
+            return false;
+        }
+
+        ASTReferenceExpression reference = (ASTReferenceExpression) receiver;
+        if (reference.getName().isEmpty()) {
+            return reference.getNumChildren() == 1
+                && reference.getChild(0) instanceof ASTThisVariableExpression;
+        }
+
+        ASTUserClass enclosingClass = node.ancestors(ASTUserClass.class).first();
+        // Keep this case-sensitive to avoid mistaking a field named "node" for its type "Node".
+        return enclosingClass != null
+            && reference.getNumChildren() == 0
+            && reference.getName().equals(enclosingClass.getSimpleName());
     }
 
     @Override
