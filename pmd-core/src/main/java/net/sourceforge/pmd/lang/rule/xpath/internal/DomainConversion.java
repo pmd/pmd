@@ -14,7 +14,6 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import net.sf.saxon.om.AtomicArray;
 import net.sf.saxon.om.AtomicSequence;
 import net.sf.saxon.om.EmptyAtomicSequence;
-import net.sf.saxon.str.StringTool;
 import net.sf.saxon.type.BuiltInAtomicType;
 import net.sf.saxon.type.SchemaType;
 import net.sf.saxon.value.AtomicValue;
@@ -132,7 +131,7 @@ public final class DomainConversion {
             return StringValue.ZERO_LENGTH_UNTYPED;
 
         } else if (value instanceof String) {
-            return new StringValue((String) value);
+            return stringValue((String) value);
         } else if (value instanceof Boolean) {
             return BooleanValue.get((Boolean) value);
         } else if (value instanceof Integer) {
@@ -142,16 +141,29 @@ public final class DomainConversion {
         } else if (value instanceof Double) {
             return new DoubleValue((Double) value);
         } else if (value instanceof Character) {
-            return new StringValue(value.toString());
+            return stringValue(value.toString());
         } else if (value instanceof Float) {
             return new FloatValue((Float) value);
         } else if (value instanceof Pattern || value instanceof Enum) {
-            return new StringValue(String.valueOf(value));
+            return stringValue(String.valueOf(value));
         } else if (value instanceof CharSequence) {
-            return new StringValue(StringTool.fromCharSequence((CharSequence) value));
+            return stringValue(value.toString());
         } else {
             // We could maybe use UntypedAtomicValue
             throw new RuntimeException("Unable to create ValueRepresentation for value of type: " + value.getClass());
         }
+    }
+
+    /**
+     * Replaces surrogates without their other half by U+FFFD, because Saxon fails on them.
+     */
+    private static StringValue stringValue(String value) {
+        if (value.chars().noneMatch(c -> Character.isSurrogate((char) c))) {
+            return new StringValue(value);
+        }
+        int[] codePoints = value.codePoints()
+                                .map(c -> Character.getType(c) == Character.SURROGATE ? 0xFFFD : c)
+                                .toArray();
+        return new StringValue(new String(codePoints, 0, codePoints.length));
     }
 }

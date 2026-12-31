@@ -142,6 +142,53 @@ class XPathRuleTest {
         assertEquals("Baz", ((JavaNode) nodes.get(1)).getText().toString());
     }
 
+    @Test
+    void testLoneSurrogatesAreSelectedAsReplacementCharacter() {
+        String code = "class Foo { String s = \"\\uD834\\uD834\"; }";
+
+        assertFinds(1, "//StringLiteral[@ConstValue = '\uFFFD\uFFFD']", code);
+        assertFinds(1, "//StringLiteral[@ConstValue = codepoints-to-string((65533, 65533))]", code);
+        assertFinds(1, "//StringLiteral[@Image = '\"\uFFFD\uFFFD\"']", code);
+        assertFinds(0, "//StringLiteral[@ConstValue = '\\uD834\\uD834']", code);
+        assertFinds(0, "//StringLiteral[@Image = '\"\\uD834\\uD834\"']", code);
+    }
+
+    @Test
+    void testLoneSurrogatesInStringValueOfAttribute() {
+        String code = "class Foo { String s = \"\\uD834\\uD834\"; }";
+
+        assertFinds(1, "//StringLiteral[string(@ConstValue) = '\uFFFD\uFFFD']", code);
+    }
+
+    @Test
+    void testFunctionsOnStringValueWithLoneSurrogates() {
+        String code = "class Foo { String s = \"\\uD834\\uD834\"; }";
+
+        assertFinds(0, "//StringLiteral[matches(string(@ConstValue), 'x')]", code);
+        assertFinds(1, "//StringLiteral[@ConstValue[string-length() = 2]]", code);
+    }
+
+    @Test
+    void testLoneSurrogatesInFunctionResult() {
+        String code = "class Foo { String s; // \\uD834\\uD834\n }";
+
+        assertFinds(1, "//FieldDeclaration[matches(pmd-java:getCommentOn(), '\uFFFD\uFFFD')]", code);
+    }
+
+    @Test
+    void testSurrogatePairIsSelectedAsOneCharacter() {
+        String code = "class Foo { String s = \"\\uD834\\uDD1E\"; }";
+
+        assertFinds(1, "//StringLiteral[@ConstValue = '\uD834\uDD1E']", code);
+        assertFinds(1, "//StringLiteral[string-length(@ConstValue) = 1]", code);
+        assertFinds(0, "//StringLiteral[contains(@ConstValue, '\uFFFD')]", code);
+    }
+
+    private void assertFinds(int numViolations, String xpath, String code) {
+        Report report = getReportForTestString(makeXPath(xpath), code);
+        assertEquals(numViolations, report.getViolations().size(), xpath);
+    }
+
     private static Report getReportForTestString(Rule r, String test) {
         return JavaParsingHelper.DEFAULT.executeRule(r, test);
     }
