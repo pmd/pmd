@@ -98,6 +98,10 @@ public final class KotlinMatchesSigFunction extends BaseKotlinXPathFunction {
     private static final class MatchesSigFunctionCall implements FunctionCall {
         @Override
         public void staticInit(Object[] arguments) throws XPathFunctionException {
+            if (arguments[0] == null) {
+                // dynamic argument, not known yet: it is validated when the function is evaluated
+                return;
+            }
             try {
                 SignatureMatcherKt.parseSig((String) arguments[0]);
             } catch (IllegalArgumentException e) {

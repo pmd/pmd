@@ -212,4 +212,30 @@ class KotlinMatchesSigFunctionTest extends BaseKotlinXPathFunctionTest {
         assertViolationAt(report, 4, 17, "Expected match at list1.size (col 17)");
         assertNoViolationAt(report, 4, 30, "str.length (col 30) must not match List#size()");
     }
+
+    @Test
+    void matchesSigAcceptsComputedSignature() {
+        Report report = runXPath(
+                "//PostfixUnaryExpression[pmd-kotlin:matchesSig(concat('java.util.regex.Pattern#matches', '(_,_)'))]",
+                getResource(RESOURCE_DIR + "/PatternUsage.kt"));
+        assertNoErrors(report);
+        assertViolationAtLine(report, 5, "Expected violation at line 5 (Pattern.matches with a computed signature)");
+    }
+
+    @Test
+    void matchesSigComputedSignatureDoesNotMatchOtherCall() {
+        Report report = runXPath(
+                "//PostfixUnaryExpression[pmd-kotlin:matchesSig(concat('java.util.regex.Pattern#matches', '(_,_)'))]",
+                getResource(RESOURCE_DIR + "/PatternUsage.kt"));
+        assertNoErrors(report);
+        assertNoViolationAtLine(report, 8, "Did not expect violation at line 8 (trim() call)");
+    }
+
+    @Test
+    void matchesSigInvalidComputedSignatureDoesNotCrashInitialization() {
+        Report report = runXPath(
+                "//PostfixUnaryExpression[pmd-kotlin:matchesSig(concat('java.util.regex.Pattern#matches', '('))]",
+                getResource(RESOURCE_DIR + "/PatternUsage.kt"));
+        assertNoViolationAtLine(report, 5, "An invalid signature must not match");
+    }
 }
