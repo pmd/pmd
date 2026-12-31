@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* plsql
+    * [#6248](https://github.com/pmd/pmd/issues/6248): \[plsql] Assignments to records declared in other packages as globals triggers a parsing error.
 
 ### 🚨️ API Changes
 

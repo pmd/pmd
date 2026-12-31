@@ -239,6 +239,43 @@ public class PLSQLParserImpl {
         && getToken(1).getText().charAt(0) != '"';
   }
 
+  /**
+   * Semantic lookahead for the rest of an assignment target, starting at token {@code i}:
+   * any number of "." selectors (the token after the dot is not checked) and parenthesized
+   * selectors, followed by ":=". Parentheses are skipped by counting them, without parsing
+   * what is inside, so one call reads each token at most once.
+   */
+  private boolean isAssignmentAfterName(int i) {
+    Token t = getToken(i);
+    while (true) {
+      if (t.kind == DOT) {
+        t = followingToken(followingToken(t));
+      } else if (t.kind == LPAREN) {
+        int depth = 0;
+        do {
+          if (t.kind == LPAREN) {
+            depth++;
+          } else if (t.kind == RPAREN) {
+            depth--;
+          } else if (t.kind == EOF || t.kind == SEMICOLON) {
+            return false;
+          }
+          t = followingToken(t);
+        } while (depth > 0);
+      } else {
+        return t.kind == COLON && followingToken(t).kind == ASSIGN;
+      }
+    }
+  }
+
+  // returns the token after t, reading it from the token manager if needed, as getToken() does
+  private Token followingToken(Token t) {
+    if (t.next == null) {
+      t.next = token_source.getNextToken();
+    }
+    return t.next;
+  }
+
   private boolean hasIntoClause() {
     int arity = jjtree.nodeArity();
     while (--arity >= 0) {
@@ -3201,7 +3238,7 @@ ASTExpression Expression() :
 {
 	// Need syntactic lookahead to discriminate between Assignment and a procedure call
 	(
-  	LOOKAHEAD( AssignmentStatementTarget() ":" "=" ) (simpleNode = Assignment())
+	  LOOKAHEAD( AssignmentStatementTarget() ) (simpleNode = Assignment())
 	| (simpleNode = CompilationExpression() )
 	| (simpleNode = ConditionalOrExpression() )
 	) {sb.append(simpleNode.getImage()); }
@@ -3263,15 +3300,20 @@ ASTCompilationExpression CompilationExpression() :
  }
 }
 
+/**
+ * Only used as lookahead in Expression(): matches the start of an assignment statement.
+ * The semantic lookahead must stay in here. At the start of Expression() it would turn every
+ * choice that can begin with an expression into a lookahead call.
+ */
 void AssignmentStatementTarget() #void :
 {}
 {
-      ID() // collection_variable, cursor_variable, object, out_parameter, record_variable, scalar_variable
-      [ "(" Expression() ")" // index of collection_variable
-        | "." ID() // attribute of object, field of record_variable
-      ]
+      // collection_variable, cursor_variable, object, out_parameter, record_variable, scalar_variable,
+      // with any number of "." name and index selectors
+      LOOKAHEAD({ isAssignmentAfterName(2) }) ID()
     | ":" ID() // host_cursor_variable, host_cursor
       [ LOOKAHEAD(2) ":" ID() ] // indicator_variable of host_cursor
+      ":" "="
 }
 
 /**

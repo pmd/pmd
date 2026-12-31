@@ -90,4 +90,24 @@ class PLSQLParserTest extends AbstractPLSQLParserTst {
     void testExecuteImmediateIssue3106() {
         plsql.parseResource("ExecuteImmediateIssue3106.pls");
     }
+
+    @Test
+    void testNestedCallsIssue6248() {
+        String nested = "1";
+        for (int i = 0; i < 20; i++) {
+            nested = "pkg.f(" + nested + ")";
+        }
+        String code = "CREATE OR REPLACE PROCEDURE bar IS BEGIN x := " + nested + "; " + nested + "; t(" + nested + ").a := 1; END;";
+        assertTimeout(Duration.of(5, ChronoUnit.SECONDS), () -> plsql.parse(code));
+    }
+
+    @Test
+    void testNestedUnqualifiedCalls() {
+        String nested = "1";
+        for (int i = 0; i < 20; i++) {
+            nested = "f(" + nested + ")";
+        }
+        String code = "CREATE OR REPLACE PROCEDURE bar IS BEGIN x := " + nested + "; " + nested + "; t(" + nested + ") := 1; END;";
+        assertTimeout(Duration.of(5, ChronoUnit.SECONDS), () -> plsql.parse(code));
+    }
 }
