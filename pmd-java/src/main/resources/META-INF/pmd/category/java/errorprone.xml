@@ -2591,7 +2591,12 @@ a field, it can be marked as transient. Static fields are not considered.
 This rule reports all fields, that are not serializable.
 
 If a class implements the methods to perform manual serialization (`writeObject`, `readObject`) or uses
-a replacement object (`writeReplace`, `readResolve`) then this class is ignored.
+a replacement object (`writeReplace`, `readResolve`) then its fields are ignored.
+
+For deserialization, the first non-serializable superclass must have a no-arg constructor
+accessible to the serializable class. A concrete `Externalizable` class instead needs its own
+public no-arg constructor. The constructor check is skipped if `writeReplace` can substitute
+another object.
 
 Note: This rule has been revamped with PMD 6.52.0. It was previously called "BeanMembersShouldSerialize".
 The property `prefix` has been deprecated, since in a serializable class all fields have to be
