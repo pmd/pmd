@@ -108,7 +108,8 @@ public final class KotlinTypeAnnotationVisitor {
         }
 
         /**
-         * Picks the declaration matching {@code candidateFilter} whose source-column range
+         * Picks the declaration matching {@code candidateFilter} that starts first inside
+         * {@code node}, else the one whose source-column range
          * overlaps {@code node}'s, to disambiguate multiple declarations recorded on the same
          * line (e.g. {@code val a: String = ""; val b: String? = null}). Falls back to the
          * first matching candidate if no column overlap is found (e.g. an annotation placed on
@@ -123,14 +124,29 @@ public final class KotlinTypeAnnotationVisitor {
                 if (!candidateFilter.test(decl)) {
                     continue;
                 }
+                if (startsInside(node, decl)) {
+                    return decl;
+                }
                 if (firstMatch == null) {
                     firstMatch = decl;
                 }
-                if (columnsOverlap(node, decl)) {
+            }
+            for (DeclarationAst decl : decls) {
+                if (candidateFilter.test(decl) && columnsOverlap(node, decl)) {
                     return decl;
                 }
             }
             return firstMatch;
+        }
+
+        // Columns of a node that ends on a later line do not form a range, so positions are compared.
+        // The node can start before the declaration, on the white space before an annotation.
+        private static boolean startsInside(Node node, DeclarationAst decl) {
+            boolean notBefore = decl.getLine() > node.getBeginLine()
+                    || decl.getLine() == node.getBeginLine() && decl.getColumn() >= node.getBeginColumn();
+            boolean before = decl.getLine() < node.getEndLine()
+                    || decl.getLine() == node.getEndLine() && decl.getColumn() < node.getEndColumn();
+            return notBefore && before;
         }
 
         private static boolean columnsOverlap(Node node, DeclarationAst decl) {

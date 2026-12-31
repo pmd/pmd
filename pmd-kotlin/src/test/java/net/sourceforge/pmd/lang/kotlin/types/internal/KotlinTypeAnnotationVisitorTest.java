@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,9 +20,11 @@ import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtClassParameter;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtDelegationSpecifier;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameter;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtFunctionValueParameters;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtKotlinFile;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtMultiVariableDeclaration;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtPropertyDeclaration;
+import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSecondaryConstructor;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtSingleAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtUnescapedAnnotation;
 import net.sourceforge.pmd.lang.kotlin.ast.KotlinParser.KtVariableDeclaration;
@@ -251,6 +255,32 @@ class KotlinTypeAnnotationVisitorTest {
         KtKotlinFile root = PARSER.parse("fun count(): Int = 42");
         KtFunctionDeclaration fn = root.descendants(KtFunctionDeclaration.class).first();
         assertEquals("kotlin.Int", KotlinTypeName.displayStringOf(KotlinNodeTypeData.getReturnType(fn)));
+    }
+
+    @Test
+    void secondaryConstructorIsNotMatchedWithAnotherOnSameLine() {
+        // The second constructor starts on the line of the first one and ends on a later line.
+        KtKotlinFile root = PARSER.parse("class Box { constructor(a: Int) {}; constructor(a: String, b: Int) {\n}}");
+        List<KtSecondaryConstructor> constructors = root.descendants(KtSecondaryConstructor.class).toList();
+        assertEquals(2, constructors.size());
+        assertEquals(Arrays.asList("kotlin.String", "kotlin.Int"), parameterTypes(constructors.get(1)));
+    }
+
+    private static List<String> parameterTypes(KtSecondaryConstructor constructor) {
+        return constructor.children(KtFunctionValueParameters.class).take(1)
+                .children(KtFunctionValueParameter.class)
+                .toStream()
+                .map(parameter -> KotlinTypeName.displayStringOf(KotlinNodeTypeData.getType(parameter)))
+                .collect(Collectors.toList());
+    }
+
+    @Test
+    void annotatedSecondaryConstructorIsNotMatchedWithAnotherOnSameLine() {
+        // The node of the second constructor starts before its annotation.
+        KtKotlinFile root = PARSER.parse("class Box { constructor(a: Int) {}; @Deprecated(\"\") constructor(a: String, b: Int) {\n}}");
+        List<KtSecondaryConstructor> constructors = root.descendants(KtSecondaryConstructor.class).toList();
+        assertEquals(2, constructors.size());
+        assertEquals(Arrays.asList("kotlin.String", "kotlin.Int"), parameterTypes(constructors.get(1)));
     }
 
     // --- CatchBlock ---
