@@ -34,7 +34,17 @@ This is a {{ site.pmd.release_type }} release.
     other refactoring. Enable reporting for `instanceof` by changing the `alwaysIncludeInstanceof` property.
     The rule also allows configuring the minimal number of branches and null safety handling.
 
+#### Changed Rules
+*   The Apex rule {% rule apex/codestyle/IfStmtsMustUseBraces %} now also reports else blocks without curly braces.
+
+#### Deprecated Rules
+*   The Apex rule {% rule apex/codestyle/IfElseStmtsMustUseBraces %} has been deprecated. Use
+    {% rule apex/codestyle/IfStmtsMustUseBraces %} instead, which now also checks else blocks. The deprecated rule
+    has been removed from the quickstart ruleset for Apex.
+
 ### 🐛️ Fixed Issues
+* apex-codestyle
+    * [#7624](https://github.com/pmd/pmd/issues/7624): \[apex] Deprecate IfElseStmtsMustUseBraces
 * java-design
     * [#2982](https://github.com/pmd/pmd/issues/2982): \[java] New Rule: IfStatementCanBeSwitch
 
