@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.TimeTrackerSession;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.cache.internal.AnalysisCacheListener;
@@ -393,6 +394,20 @@ public final class PmdAnalysis implements AutoCloseable {
     }
 
     void performAnalysisImpl(List<? extends GlobalReportBuilderListener> extraListeners, List<TextFile> textFiles) {
+        // The analysis is tracked in the time tracking session of the calling thread (if any).
+        // The session is bound explicitly, so that it is passed on to the threads of the analysis,
+        // and so that analyses running in parallel on other threads don't interfere (#6018).
+        TimeTrackerSession timeTrackerSession = net.sourceforge.pmd.benchmark.InternalApiBridge.currentTimeTrackerSession();
+        TimeTrackerSession previousSession = net.sourceforge.pmd.benchmark.InternalApiBridge.bindTimeTrackerSession(timeTrackerSession);
+        try {
+            performAnalysisImpl(extraListeners, textFiles, timeTrackerSession);
+        } finally {
+            net.sourceforge.pmd.benchmark.InternalApiBridge.restoreTimeTrackerSession(previousSession);
+        }
+    }
+
+    private void performAnalysisImpl(List<? extends GlobalReportBuilderListener> extraListeners, List<TextFile> textFiles,
+                                     TimeTrackerSession timeTrackerSession) {
         if (textFiles.isEmpty()) {
             reporter.info("No files to analyze. Check input paths and exclude parameters, use --debug to see file collection traces.");
         }
@@ -448,7 +463,8 @@ public final class PmdAnalysis implements AutoCloseable {
                     configuration.getThreads(),
                     configuration.getAnalysisCache(),
                     reporter,
-                    lpRegistry
+                    lpRegistry,
+                    timeTrackerSession
                 );
 
                 List<AutoCloseable> analyses = new ArrayList<>();
