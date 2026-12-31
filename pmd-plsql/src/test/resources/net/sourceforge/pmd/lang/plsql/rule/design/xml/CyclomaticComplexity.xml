@@ -45,4 +45,135 @@ PROCEDURE bar AS BEGIN          -- this is something more complex than it needs 
 END;
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>[plsql] Exception applying rule CyclomaticComplexity #4480 - anonymous blocks are not measured</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+BEGIN
+    IF a = 1 AND b = 2 THEN
+        NULL;
+    ELSIF a = 2 THEN
+        NULL;
+    END IF;
+END;
+/
+BEGIN
+    FOR i IN 1 .. 10 LOOP
+        do_something(i);
+    END LOOP;
+END;
+/
+BEGIN
+    WHILE a < 10 LOOP
+        a := a + 1;
+    END LOOP;
+END;
+/
+BEGIN
+    LOOP
+        EXIT;
+    END LOOP;
+END;
+/
+BEGIN
+    CASE a
+        WHEN 1 THEN do_something(1);
+        ELSE do_something(2);
+    END CASE;
+END;
+/
+BEGIN
+    do_something(1);
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
+END;
+/
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>[plsql] Exception applying rule CyclomaticComplexity #4480 - procedure declared in anonymous block</description>
+        <rule-property name="reportLevel">1</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <expected-messages>
+            <message>The method 'inner_proc' has a Cyclomatic Complexity of 3.</message>
+        </expected-messages>
+        <code><![CDATA[
+BEGIN
+    IF a = 1 THEN                           -- not part of inner_proc
+        DECLARE
+            PROCEDURE inner_proc IS         -- +1
+            BEGIN
+                IF b = 1 THEN               -- +1
+                    NULL;
+                END IF;
+            EXCEPTION
+                WHEN OTHERS THEN            -- +1
+                    NULL;
+            END;
+        BEGIN
+            FOR i IN 1 .. 10 LOOP           -- not part of inner_proc
+                inner_proc();
+            END LOOP;
+        END;
+    END IF;
+END;
+/
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Procedure and package body next to anonymous blocks #4480</description>
+        <rule-property name="reportLevel">2</rule-property>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>6,18,19</expected-linenumbers>
+        <expected-messages>
+            <message>The method 'standalone_proc' has a Cyclomatic Complexity of 3.</message>
+            <message>The class 'pkg' has a Cyclomatic Complexity of 2 (Highest = 3).</message>
+            <message>The method 'complex_proc' has a Cyclomatic Complexity of 3.</message>
+        </expected-messages>
+        <code><![CDATA[
+BEGIN
+    IF a = 1 THEN NULL; END IF;
+    IF a = 2 THEN NULL; END IF;
+END;
+/
+CREATE OR REPLACE PROCEDURE standalone_proc IS
+BEGIN
+    BEGIN                                   -- nested block belongs to the procedure
+        IF a = 1 THEN
+            NULL;
+        END IF;
+    EXCEPTION
+        WHEN OTHERS THEN
+            NULL;
+    END;
+END;
+/
+CREATE OR REPLACE PACKAGE BODY pkg AS
+    PROCEDURE complex_proc IS
+    BEGIN
+        FOR i IN 1 .. 10 LOOP
+            IF i = 5 THEN
+                NULL;
+            END IF;
+        END LOOP;
+    END;
+
+    PROCEDURE simple_proc IS
+    BEGIN
+        NULL;
+    END;
+END;
+/
+BEGIN
+    IF a = 1 THEN NULL; END IF;
+END;
+/
+        ]]></code>
+    </test-code>
 </test-data>

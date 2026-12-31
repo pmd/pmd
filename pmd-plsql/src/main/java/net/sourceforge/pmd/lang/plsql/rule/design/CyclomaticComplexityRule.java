@@ -96,7 +96,12 @@ public class CyclomaticComplexityRule extends AbstractPLSQLRule {
         reportLevel = getProperty(REPORT_LEVEL_DESCRIPTOR);
         showClassesComplexity = getProperty(SHOW_CLASSES_COMPLEXITY_DESCRIPTOR);
         showMethodsComplexity = getProperty(SHOW_METHODS_COMPLEXITY_DESCRIPTOR);
+
+        // Decision points in an anonymous block don't belong to any of the measured units (program unit,
+        // type method, trigger, package body). They are collected in this entry, which is never reported.
+        entryStack.push(new Entry());
         super.visit(node, data);
+        entryStack.pop();
         return data;
     }
 

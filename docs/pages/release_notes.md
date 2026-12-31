@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* plsql-design
+    * [#4480](https://github.com/pmd/pmd/issues/4480): \[plsql] Exception applying rule CyclomaticComplexity
 
 ### 🚨️ API Changes
 
