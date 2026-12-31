@@ -2287,9 +2287,22 @@ Variables whose name starts with `ignored` or `unused` are filtered out.
         <priority>3</priority>
         <example>
 <![CDATA[
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+
 public class Foo {
     public void doSomething() {
         int i = 5; // Unused
+    }
+
+    public int write(FileChannel out, ByteBuffer data) throws IOException {
+        // A variable named "lock" would be reported because the block never reads it.
+        // In Java 22 and later, you can also use FileLock _ = out.lock().
+        try (FileLock ignored = out.lock()) {
+            return out.write(data);
+        } // The lock is released automatically.
     }
 }
 ]]>
