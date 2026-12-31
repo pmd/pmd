@@ -174,31 +174,38 @@ if (interpolatedStringLevel > 0)
     }
 }
 };
-OPEN_BRACKET:             '[';
-CLOSE_BRACKET:            ']';
-OPEN_PARENS:              '(';
-CLOSE_PARENS:             ')';
+OPEN_BRACKET:             '['
+{
+if (interpolatedStringLevel > 0)
+{
+    curlyLevels.push(curlyLevels.pop() + 1);
+}};
+CLOSE_BRACKET:            ']'
+{
+if (interpolatedStringLevel > 0)
+{
+    curlyLevels.push(curlyLevels.pop() - 1);
+}};
+OPEN_PARENS:              '('
+{
+if (interpolatedStringLevel > 0)
+{
+    curlyLevels.push(curlyLevels.pop() + 1);
+}};
+CLOSE_PARENS:             ')'
+{
+if (interpolatedStringLevel > 0)
+{
+    curlyLevels.push(curlyLevels.pop() - 1);
+}};
 DOT:                      '.';
 COMMA:                    ',';
 COLON:                    ':'
 {
-if (interpolatedStringLevel > 0)
+// Only a colon outside of any nested braces, brackets or parentheses starts the format string
+if (interpolatedStringLevel > 0 && curlyLevels.peek() == 1)
 {
-    int ind = 1;
-    boolean switchToFormatString = true;
-    while ((char)_input.LA(ind) != '}')
-    {
-        if (_input.LA(ind) == ':' || _input.LA(ind) == ')')
-        {
-            switchToFormatString = false;
-            break;
-        }
-        ind++;
-    }
-    if (switchToFormatString)
-    {
-        mode(INTERPOLATION_FORMAT);
-    }
+    mode(INTERPOLATION_FORMAT);
 }
 };
 SEMICOLON:                ';';

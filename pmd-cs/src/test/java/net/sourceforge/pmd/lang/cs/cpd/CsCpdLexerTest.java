@@ -92,6 +92,11 @@ class CsCpdLexerTest extends CpdTextComparisonTest {
     }
 
     @Test
+    void testInterpolatedStrings() {
+        doTest("interpolatedStrings");
+    }
+
+    @Test
     void testAttributesAreNotIgnored() {
         doTest("attributes");
     }
