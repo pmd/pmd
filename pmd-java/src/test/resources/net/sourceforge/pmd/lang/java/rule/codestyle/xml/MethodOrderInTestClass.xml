@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>before and after around tests, with auxiliary methods before after methods</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @BeforeEach
+    void setup() {}
+
+    @Test
+    void test1() {}
+
+    @Test
+    void test2() {}
+
+    void helper() {}
+
+    @AfterEach
+    void teardown() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>before method after test method</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @Test
+    void test1() {}
+
+    @BeforeEach
+    void setup() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>after method before auxiliary method</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>7</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.AfterEach;
+
+class TestClass {
+    @AfterEach
+    void teardown() {}
+
+    void helper() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>custom group order allows auxiliary before tests</description>
+        <rule-property name="groupOrder">before,auxiliary,test,after</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @BeforeEach
+    void setup() {}
+
+    void helper() {}
+
+    @Test
+    void test1() {}
+
+    @AfterEach
+    void teardown() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ordered test methods are ascending</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @Order(3)
+    @Test
+    void testFirst() {}
+
+    @Order(7)
+    @Test
+    void testSecond() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>ordered test methods are out of source order</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>11</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @Order(7)
+    @Test
+    void testSecond() {}
+
+    @Order(3)
+    @Test
+    void testFirst() {}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>non test classes are ignored</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class UtilityClass {
+    void helper() {}
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>only one method per group reported</description>
+        <rule-property name="groupOrder">before,test,auxiliary,after</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>11,17</expected-linenumbers>
+        <code><![CDATA[
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+class TestClass {
+    @AfterEach
+    void teardown();
+
+    @Test
+    void test1() {} // reported
+
+    @Test
+    void test2() {}
+
+    @BeforeEach
+    void setup() {} // reported
+
+    @BeforeAll
+    static void setup() {}
+}
+        ]]></code>
+    </test-code>
+</test-data>

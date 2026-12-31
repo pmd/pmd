@@ -1285,6 +1285,48 @@ public class Foo {
         </example>
     </rule>
 
+    <rule name="MethodOrderInTestClass"
+          language="java"
+          since="7.32.0"
+          message="Method ''{0}'' belongs to group ''{1}'' and should be declared before method ''{2}'' from group ''{3}''."
+          class="net.sourceforge.pmd.lang.java.rule.codestyle.MethodOrderInTestClassRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_codestyle.html#methodorderintestclass">
+        <description>
+            Ensures method order in test classes follows configurable method groups.
+            By default, methods are ordered as BEFORE, TEST, AUXILIARY, AFTER.
+            In addition, test methods annotated with JUnit Jupiter's `@Order` must be
+            declared in ascending source order.
+        </description>
+        <priority>3</priority>
+        <properties>
+            <property name="groupOrder" value="before,after,test,auxiliary"/>
+        </properties>
+        <example>
+<![CDATA[
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+
+class ExampleTest {
+    @Test
+    @Order(5)
+    void testB() {}
+
+    @BeforeEach // violation: BEFORE methods should come before TEST methods
+    void setUp() {}
+
+    @Test
+    @Order(2)
+    void testA() {} // violation: @Order(2) should be declared before @Order(5)
+
+    @AfterEach
+    void tearDown() {}
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="ModifierOrder"
           language="java"
           since="7.17.0"
