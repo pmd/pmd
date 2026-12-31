@@ -27,16 +27,19 @@ import net.sourceforge.pmd.lang.java.ast.ASTArrayInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTCompilationUnit;
 import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
 import net.sourceforge.pmd.lang.java.ast.ASTExecutableDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTForeachStatement;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTList;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTSwitchExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.InvocationNode;
 import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.internal.DataflowPass;
@@ -106,9 +109,17 @@ final class ArrayEscapeAnalysis {
     private final Map<ASTMethodDeclaration, Map<List<JTypeMirror>, Search>> summaries = new HashMap<>();
 
     ArrayEscapeAnalysis(ASTExecutableDeclaration method, Target target) {
+        this(method.getRoot(), method.getEnclosingType(), target);
+    }
+
+    ArrayEscapeAnalysis(ASTLambdaExpression lambda, Target target) {
+        this(lambda.getRoot(), lambda.getEnclosingType(), target);
+    }
+
+    private ArrayEscapeAnalysis(ASTCompilationUnit root, ASTTypeDeclaration type, Target target) {
         this.target = target;
-        this.dataflow = DataflowPass.getDataflowResult(method.getRoot());
-        this.rootClass = method.getEnclosingType().getSymbol();
+        this.dataflow = DataflowPass.getDataflowResult(root);
+        this.rootClass = type.getSymbol();
     }
 
     Stream<ASTNamedReferenceExpr> sources(ASTExpression expr) {

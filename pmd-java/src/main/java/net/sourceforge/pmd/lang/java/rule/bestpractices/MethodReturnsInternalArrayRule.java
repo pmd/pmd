@@ -13,6 +13,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTArrayInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTArrayTypeDim;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTReturnStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
@@ -21,6 +22,7 @@ import net.sourceforge.pmd.lang.java.ast.internal.JavaAstUtils;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.symbols.JVariableSymbol;
+import net.sourceforge.pmd.lang.java.types.JMethodSig;
 import net.sourceforge.pmd.reporting.RuleContext;
 
 /**
@@ -29,7 +31,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
 public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
 
     public MethodReturnsInternalArrayRule() {
-        super(ASTMethodDeclaration.class);
+        super(ASTMethodDeclaration.class, ASTLambdaExpression.class);
     }
 
     @Override
@@ -51,6 +53,38 @@ public class MethodReturnsInternalArrayRule extends AbstractJavaRulechainRule {
                     .filter(MethodReturnsInternalArrayRule::isInternalArrayReference)
                     .findFirst()
                     .ifPresent(ref -> ctx.addViolation(returnStmt, ref.getName()));
+        }
+        return null;
+    }
+
+    @Override
+    public Object visit(ASTLambdaExpression lambda, Object data) {
+        RuleContext ctx = (RuleContext) data;
+
+        JMethodSig functionalMethod = lambda.getFunctionalMethod();
+        if (functionalMethod == null
+            || functionalMethod.getSymbol().isUnresolved()
+            || !functionalMethod.getReturnType().isArray()) {
+            return null;
+        }
+
+        ArrayEscapeAnalysis analysis = new ArrayEscapeAnalysis(lambda, ArrayEscapeAnalysis.Target.FIELD);
+
+        if (lambda.isExpressionBody()) {
+            analysis.sources(lambda.getExpressionBody())
+                    .filter(MethodReturnsInternalArrayRule::isInternalArrayReference)
+                    .findFirst()
+                    .ifPresent(ref -> ctx.addViolation(lambda, ref.getName()));
+        } else {
+            for (ASTReturnStatement returnStmt : lambda.descendants(ASTReturnStatement.class)) {
+                if (JavaAstUtils.getReturnTarget(returnStmt) != lambda) {
+                    continue;
+                }
+                analysis.sources(returnStmt.getExpr())
+                        .filter(MethodReturnsInternalArrayRule::isInternalArrayReference)
+                        .findFirst()
+                        .ifPresent(ref -> ctx.addViolation(returnStmt, ref.getName()));
+            }
         }
         return null;
     }

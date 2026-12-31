@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* java-bestpractices
+    * [#4246](https://github.com/pmd/pmd/issues/4246): \[java] MethodReturnsInternalArray doesn't consider lambda
 
 ### 🚨️ API Changes
 
@@ -38,4 +40,3 @@ This is a {{ site.pmd.release_type }} release.
 <!-- content will be automatically generated, see /do-release.sh -->
 
 {% endtocmaker %}
-
