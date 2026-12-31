@@ -26,6 +26,9 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🐛️ Fixed Issues
 
+* java
+    * [#7600](https://github.com/pmd/pmd/issues/7600): \[java] Parse error on "requires static transitive" in module-info.java
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests
