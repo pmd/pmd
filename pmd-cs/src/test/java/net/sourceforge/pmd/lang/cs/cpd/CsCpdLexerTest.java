@@ -41,6 +41,11 @@ class CsCpdLexerTest extends CpdTextComparisonTest {
     }
 
     @Test
+    void testRawStrings() {
+        doTest("rawStrings");
+    }
+
+    @Test
     void testCommentsIgnored1() {
         doTest("comments");
     }

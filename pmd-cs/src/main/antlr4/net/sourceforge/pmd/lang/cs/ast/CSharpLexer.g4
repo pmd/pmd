@@ -149,6 +149,8 @@ REAL_LITERAL:        ([0-9] ('_'* [0-9])*)? '.' [0-9] ('_'* [0-9])* ExponentPart
 CHARACTER_LITERAL:                   '\'' (~['\\\r\n\u0085\u2028\u2029] | CommonCharacter) '\'';
 REGULAR_STRING:                      '"'  (~["\\\r\n\u0085\u2028\u2029] | CommonCharacter)* '"';
 VERBATIUM_STRING:                    '@"' (~'"' | '""')* '"';
+// Raw string literals are one token, also when they are interpolated
+RAW_STRING:                          InterpolatedRawString | '$'* RawString;
 INTERPOLATED_REGULAR_STRING_START:   '$"'
     { interpolatedStringLevel++; interpolatedVerbatims.push(false); verbatim = false; } -> pushMode(INTERPOLATION_STRING);
 INTERPOLATED_VERBATIUM_STRING_START: ('$@"' | '@$"')
@@ -310,6 +312,49 @@ fragment NewLineCharacter
 
 fragment IntegerTypeSuffix:         [lL]? [uU] | [uU]? [lL];
 fragment ExponentPart:              [eE] ('+' | '-')? [0-9] ('_'* [0-9])*;
+
+// The closing delimiter has as many double quotes as the opening delimiter
+fragment RawString
+	: '"' RawString '"'
+	| '"""' ~'"' .*? '"""'
+	;
+
+// A string in a hole can contain three or more double quotes. A hole is {...} with one $, {{...}}
+// with two and {{{...}}} with three. With more $, the additional braces are read as part of the
+// hole or of the text.
+fragment InterpolatedRawString
+	: '$' InterpolatedRawString1
+	| '$$' InterpolatedRawString2
+	| '$$$' '$'* InterpolatedRawString3
+	;
+
+fragment InterpolatedRawString1
+	: '"' InterpolatedRawString1 '"'
+	| '"""' (Hole | ~["{]) (Hole | ~'{')*? '"""'
+	;
+
+fragment InterpolatedRawString2
+	: '"' InterpolatedRawString2 '"'
+	| '"""' ('{' Hole '}' | ~'"') ('{' Hole '}' | .)*? '"""'
+	;
+
+fragment InterpolatedRawString3
+	: '"' InterpolatedRawString3 '"'
+	| '"""' ('{{' Hole '}}' | ~'"') ('{{' Hole '}}' | .)*? '"""'
+	;
+
+fragment Hole
+	: '{' (Hole | HoleString | CHARACTER_LITERAL | SINGLE_LINE_COMMENT | DELIMITED_COMMENT | ~["{}])*? '}'
+	;
+
+fragment HoleString
+	: InterpolatedRawString
+	| RawString
+	| '$"' ('{{' | Hole | '\\' . | ~["\\{])* '"'
+	| ('$@"' | '@$"') ('{{' | Hole | '""' | ~["{])* '"'
+	| VERBATIUM_STRING
+	| REGULAR_STRING
+	;
 
 fragment CommonCharacter
 	: SimpleEscapeSequence
