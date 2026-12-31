@@ -112,6 +112,7 @@ public class Foo {
 
   <rule name="AvoidSynchronizedStatement"
         language="java"
+        maximumLanguageVersion="23"
         since="7.5.0"
         message="Use ReentrantLock rather than synchronization"
         class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -126,11 +127,11 @@ public class Foo {
       executed and this can cause performance problems.
 
       With Java 24 ([JEP 491](https://openjdk.org/jeps/491)) virtual threads can release their carrier thread,
-      when they are blocked by I/O inside a synchronized block. The situation, that all carrier threads are
-      exhausted, should be much less likely.
+      when they are blocked by I/O inside a synchronized block. Therefore, this rule does not run for Java 24
+      or later.
 
-      Note: Thread pinning still occurs, if the virtual thread is calling native methods inside a synchronized
-      block.
+      Note: Virtual threads are still pinned while calling native methods, but using a ReentrantLock doesn't
+      avoid that.
     </description>
     <priority>3</priority>
     <properties>

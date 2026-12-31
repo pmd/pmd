@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* java-multithreading
+    * [#6218](https://github.com/pmd/pmd/issues/6218): \[java] AvoidSynchronizedStatement: Unnecessary for Java 24 and later
 
 ### 🚨️ API Changes
 
