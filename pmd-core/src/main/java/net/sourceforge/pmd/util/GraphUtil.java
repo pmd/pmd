@@ -49,10 +49,10 @@ public final class GraphUtil {
             String id = "n" + i++;
             ids.put(node, id);
             sb.append(id)
-              .append(" [ shape=box, color=")
-              .append(colorFun.apply(node).toDot())
-              .append(", label=\"")
-              .append(escapeDotString(labelFun.apply(node)))
+                .append(" [ shape=box, color=")
+                .append(colorFun.apply(node).toDot())
+                .append(", label=\"")
+                .append(escapeDotString(labelFun.apply(node)))
                 .append("\" ];\n");
         }
 

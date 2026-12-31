@@ -18,8 +18,8 @@ A Jekyll-based theme designed for documentation and help systems. See the link f
 bash build-docs.sh
 ```
 
-This will run bundler to fetch and potentially update the ruby gems.
-And then it will execute jekyll, build an offline site and run an internal link check.
+This will run bundler to fetch the ruby gems.
+And then it will execute Jekyll, build an offline site and run an internal link check.
 Open the file `_site/index.html` with your browser to see the site.
 
 To skip the internal link check, run
@@ -41,7 +41,7 @@ bash build-docs.sh --external-check
 
 Go to: http://localhost:4005/
 
-This variant is useful to get constant updates: When you modify a file, jekyll will automatically rebuild
+This variant is useful to get constant updates: When you modify a file, Jekyll will automatically rebuild
 the site, so you just need to hit Refresh in the browser to see the update.
 
 ## Building using Docker
