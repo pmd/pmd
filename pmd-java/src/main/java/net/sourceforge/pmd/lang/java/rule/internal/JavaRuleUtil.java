@@ -21,12 +21,14 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
+import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 import net.sourceforge.pmd.lang.java.ast.ASTArrayAccess;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTAssignmentExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTBlock;
 import net.sourceforge.pmd.lang.java.ast.ASTBodyDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTCastExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTClassDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTCompilationUnit;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorCall;
@@ -36,6 +38,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
+import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTList;
 import net.sourceforge.pmd.lang.java.ast.ASTMemberValue;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
@@ -101,6 +104,21 @@ public final class JavaRuleUtil {
                 "_#getAndDecrement()",
                 "_#getNextEntry()"
             );
+
+    private static final CompoundInvocationMatcher LOOP_METHODS = InvocationMatcher.parseAll(
+        "java.lang.Iterable#forEach(_*)",
+        "java.util.Iterator#forEachRemaining(_*)",
+        "java.util.Spliterator#forEachRemaining(_*)",
+        "java.util.Map#forEach(_*)",
+        "java.util.stream.Stream#forEach(_*)",
+        "java.util.stream.Stream#forEachOrdered(_*)",
+        "java.util.stream.IntStream#forEach(_*)",
+        "java.util.stream.IntStream#forEachOrdered(_*)",
+        "java.util.stream.LongStream#forEach(_*)",
+        "java.util.stream.LongStream#forEachOrdered(_*)",
+        "java.util.stream.DoubleStream#forEach(_*)",
+        "java.util.stream.DoubleStream#forEachOrdered(_*)"
+    );
 
     public static final Set<String> LOMBOK_ANNOTATIONS = immutableSetOf(
         "lombok.Data",
@@ -620,5 +638,16 @@ public final class JavaRuleUtil {
                 .toStream()
                 .map(ASTMethodDeclaration::getName)
         );
+    }
+
+    /**
+     * Whether the lambda is executed once per element, because it is passed
+     * directly to a method like {@link Iterable#forEach(java.util.function.Consumer)}
+     * or {@link java.util.stream.Stream#forEach(java.util.function.Consumer)}.
+     */
+    public static boolean isLoopLambda(ASTLambdaExpression lambda) {
+        JavaNode arg = lambda.getParent() instanceof ASTCastExpression ? lambda.getParent() : lambda;
+        return arg.getParent() instanceof ASTArgumentList
+            && LOOP_METHODS.anyMatch(arg.getParent().getParent());
     }
 }

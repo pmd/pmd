@@ -246,6 +246,81 @@ public class Sample {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#3442 forEach with a lambda is a loop</description>
+        <expected-problems>8</expected-problems>
+        <expected-linenumbers>11,13,14,15,16,17,18,23</expected-linenumbers>
+        <code><![CDATA[
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+public class Sample {
+    void loops(List<String> list, Map<String, String> map, Stream<String> stream, Iterator<String> iterator) {
+        list.forEach(s -> {
+            Foo foo = new Foo();
+        });
+        list.forEach(s -> use(new Foo()));
+        list.forEach((Consumer<String>) s -> use(new Foo()));
+        map.forEach((k, v) -> use(new Foo()));
+        stream.forEach(s -> use(new Foo()));
+        IntStream.range(0, 3).forEach(i -> use(new int[i]));
+        iterator.forEachRemaining(s -> use(new Foo()));
+    }
+
+    void nested(List<List<String>> lists) {
+        lists.forEach(inner -> inner.forEach(s -> {
+            Foo foo = new Foo();
+        }));
+    }
+
+    void use(Object o) { }
+
+    static class Foo { }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#3442 allowed instantiations in and around forEach lambdas</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+public class Sample {
+    void allowed(List<String> list, List<Foo> foos, Foo[] array) {
+        list.forEach(s -> foos.add(new Foo()));
+        list.forEach(s -> {
+            array[s.length()] = new Foo();
+        });
+        list.forEach(s -> {
+            throw new IllegalStateException(s);
+        });
+        Arrays.asList(new Foo(), new Foo()).forEach(foo -> use(foo));
+    }
+
+    void notALoop(Optional<String> optional, List<String> list) {
+        optional.ifPresent(s -> use(new Foo()));
+        forEach(() -> use(new Foo()));
+    }
+
+    void forEach(Runnable r) {
+        r.run();
+    }
+
+    void use(Object o) { }
+
+    static class Foo { }
+}
+        ]]></code>
+    </test-code>
+
     <test-code>
         <description>false positive with list</description>
         <expected-problems>0</expected-problems>

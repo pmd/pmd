@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* java-performance
+    * [#3442](https://github.com/pmd/pmd/issues/3442): \[java] Make AvoidInstantiatingObjectsInLoops recognize Iterable.forEach as a loop
 
 ### 🚨️ API Changes
 
