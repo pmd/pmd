@@ -32,9 +32,17 @@ class SourceManager implements AutoCloseable {
     private final Map<TextFile, SoftReference<TextDocument>> files = new ConcurrentHashMap<>();
     private final Map<FileId, TextFile> fileByPathId = new HashMap<>();
     private final List<TextFile> textFiles;
-    private FileNameRenderer fileNameRenderer = FileId::getAbsolutePath;
+    private final FileNameRenderer fileNameRenderer;
 
+    /**
+     * Creates a source manager, that uses the absolute paths as display names.
+     */
     SourceManager(List<? extends TextFile> files) {
+        this(files, FileId::getAbsolutePath);
+    }
+
+    SourceManager(List<? extends TextFile> files, FileNameRenderer fileNameRenderer) {
+        this.fileNameRenderer = fileNameRenderer;
         textFiles = new ArrayList<>(files);
         files.forEach(f -> fileByPathId.put(f.getFileId(), f));
     }
