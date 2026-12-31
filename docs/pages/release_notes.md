@@ -28,6 +28,12 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚨️ API Changes
 
+#### Deprecations
+
+* java
+    * As part of [#4787](https://github.com/pmd/pmd/issues/4787), {% jdoc !!java::lang.java.ast.ASTEnumConstant#getImage() %}
+      and the `@Image` XPath attribute of `EnumConstant` have been deprecated. Use `getName()` and `@Name` instead.
+
 ### ✨️ Merged pull requests
 <!-- content will be automatically generated, see /do-release.sh -->
 
