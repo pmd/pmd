@@ -9,7 +9,7 @@ import static net.sourceforge.pmd.lang.java.symbols.table.internal.JavaSemanticE
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.ast.NodeStream;
 import net.sourceforge.pmd.lang.ast.SemanticErrorReporter;
 import net.sourceforge.pmd.lang.java.ast.ASTCompilationUnit;
@@ -45,12 +45,14 @@ public final class JavaAstProcessor {
 
     private final UnresolvedClassStore unresolvedTypes;
     private final ASTCompilationUnit acu;
+    private final AnalysisTimer timer;
 
 
     private JavaAstProcessor(JavaLanguageProcessor globalProc,
                              SemanticErrorReporter logger,
                              TypeInferenceLogger typeInfLogger,
-                             ASTCompilationUnit acu) {
+                             ASTCompilationUnit acu,
+                             AnalysisTimer timer) {
 
         this.symResolver = globalProc.getTypeSystem().bootstrapResolver();
         this.globalProc = globalProc;
@@ -58,6 +60,7 @@ public final class JavaAstProcessor {
         this.typeInferenceLogger = typeInfLogger;
         this.unresolvedTypes = new UnresolvedClassStore(globalProc.getTypeSystem());
         this.acu = acu;
+        this.timer = timer;
     }
 
     public boolean hasFirstClassLombokSupport() {
@@ -124,7 +127,7 @@ public final class JavaAstProcessor {
      */
     public void process() {
 
-        SymbolResolver knownSyms = TimeTracker.bench("Symbol resolution", () -> SymbolResolutionPass.traverse(this, acu));
+        SymbolResolver knownSyms = timer.bench("Symbol resolution", () -> SymbolResolutionPass.traverse(this, acu));
 
         // Now symbols are on the relevant nodes
         this.symResolver = SymbolResolver.layer(knownSyms, this.symResolver);
@@ -133,21 +136,21 @@ public final class JavaAstProcessor {
         // as scopes depend on type resolution in some cases.
         InternalApiBridge.initTypeResolver(acu, this, typeInferenceLogger);
 
-        TimeTracker.bench("Symbol table resolution", () -> SymbolTableResolver.traverse(this, acu));
+        timer.bench("Symbol table resolution", () -> SymbolTableResolver.traverse(this, acu));
         if (hasFirstClassLombokSupport()) {
             // Desugar lombok after all annotation types have been disambiguated already by the first pass of the
             // symbol table solver.
             // That way we can identify annotations with TypeTestUtil#isA...
-            TimeTracker.bench("Lombok desugaring", () -> SymbolTableResolver.desugarLombokMembers(this, acu));
+            timer.bench("Lombok desugaring", () -> SymbolTableResolver.desugarLombokMembers(this, acu));
         }
 
-        TimeTracker.bench("AST disambiguation", () -> InternalApiBridge.disambigWithCtx(NodeStream.of(acu), ReferenceCtx.root(this, acu)));
+        timer.bench("AST disambiguation", () -> InternalApiBridge.disambigWithCtx(NodeStream.of(acu), ReferenceCtx.root(this, acu)));
         if (globalProc.getProperties().getProperty(JavaLanguageProperties.INTERNAL_DO_STRICT_TYPERES)) {
-            TimeTracker.bench("Force type resolution", () -> InternalApiBridge.forceTypeResolutionPhase(this, acu));
+            timer.bench("Force type resolution", () -> InternalApiBridge.forceTypeResolutionPhase(this, acu));
         }
-        TimeTracker.bench("Comment assignment", () -> InternalApiBridge.assignComments(acu));
-        TimeTracker.bench("Usage resolution", () -> InternalApiBridge.usageResolution(this, acu));
-        TimeTracker.bench("Override resolution", () -> InternalApiBridge.overrideResolution(this, acu));
+        timer.bench("Comment assignment", () -> InternalApiBridge.assignComments(acu));
+        timer.bench("Usage resolution", () -> InternalApiBridge.usageResolution(this, acu));
+        timer.bench("Override resolution", () -> InternalApiBridge.overrideResolution(this, acu));
     }
 
     public TypeSystem getTypeSystem() {
@@ -157,21 +160,24 @@ public final class JavaAstProcessor {
 
     public static void process(JavaLanguageProcessor globalProcessor,
                                           SemanticErrorReporter semanticErrorReporter,
-                                           ASTCompilationUnit ast) {
-        process(globalProcessor, semanticErrorReporter, globalProcessor.newTypeInfLogger(), ast);
+                                           ASTCompilationUnit ast,
+                                           AnalysisTimer timer) {
+        process(globalProcessor, semanticErrorReporter, globalProcessor.newTypeInfLogger(), ast, timer);
     }
 
     public static void process(JavaLanguageProcessor globalProcessor,
                                           SemanticErrorReporter semanticErrorReporter,
                                           TypeInferenceLogger typeInfLogger,
-                                           ASTCompilationUnit ast) {
+                                           ASTCompilationUnit ast,
+                                           AnalysisTimer timer) {
 
 
         JavaAstProcessor astProc = new JavaAstProcessor(
             globalProcessor,
             semanticErrorReporter,
             typeInfLogger,
-            ast
+            ast,
+            timer
         );
 
         astProc.process();

@@ -23,7 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.PMDVersion;
-import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.lang.document.FileId;
@@ -49,6 +49,7 @@ abstract class AbstractAnalysisCache implements AnalysisCache {
     protected long rulesetChecksum;
     protected long auxClassPathChecksum;
     protected long executionClassPathChecksum;
+    protected AnalysisTimer timer = AnalysisTimer.noop();
 
     /**
      * Creates a new empty cache
@@ -58,8 +59,13 @@ abstract class AbstractAnalysisCache implements AnalysisCache {
     }
 
     @Override
+    public void setTimer(AnalysisTimer timer) {
+        this.timer = timer;
+    }
+
+    @Override
     public boolean isUpToDate(final TextDocument document) {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.ANALYSIS_CACHE, "up-to-date check")) {
+        try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.ANALYSIS_CACHE, "up-to-date check")) {
             final AnalysisResult cachedResult = fileResultsCache.get(document.getFileId());
             final AnalysisResult updatedResult;
 
@@ -113,7 +119,7 @@ abstract class AbstractAnalysisCache implements AnalysisCache {
 
     @Override
     public void checkValidity(RuleSets ruleSets, List<Path> analysisClasspath, Collection<? extends TextFile> files) {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.ANALYSIS_CACHE, "validity check")) {
+        try (TimedOperation ignored = timer.startOperation(TimedOperationCategory.ANALYSIS_CACHE, "validity check")) {
             boolean cacheIsValid = cacheExists();
 
             if (cacheIsValid && ruleSets.getChecksum() != rulesetChecksum) {

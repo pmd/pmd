@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.lang.rule.internal.RuleSets;
@@ -66,6 +67,7 @@ public interface LanguageProcessor extends AutoCloseable {
         private final AnalysisCache analysisCache;
         private final PmdReporter messageReporter;
         private final LanguageProcessorRegistry lpRegistry;
+        private final AnalysisTimer timer;
 
 
         /**
@@ -80,7 +82,8 @@ public interface LanguageProcessor extends AutoCloseable {
                             int threadCount,
                             AnalysisCache analysisCache,
                             PmdReporter messageReporter,
-                            LanguageProcessorRegistry lpRegistry) {
+                            LanguageProcessorRegistry lpRegistry,
+                            AnalysisTimer timer) {
             this.rulesets = rulesets;
             this.files = files;
             this.listener = listener;
@@ -88,6 +91,7 @@ public interface LanguageProcessor extends AutoCloseable {
             this.analysisCache = analysisCache;
             this.messageReporter = messageReporter;
             this.lpRegistry = lpRegistry;
+            this.timer = timer;
         }
 
         public RuleSets getRulesets() {
@@ -119,6 +123,15 @@ public interface LanguageProcessor extends AutoCloseable {
         }
 
         /**
+         * The timer of the analysis. This is a noop timer if time is not tracked.
+         *
+         * @since 7.32.0
+         */
+        public AnalysisTimer getTimer() {
+            return timer;
+        }
+
+        /**
          * Produce a new analysis task with just different files.
          *
          * @internalApi None of this is published API, and compatibility can be broken anytime! Use this only at your own risk.
@@ -131,7 +144,8 @@ public interface LanguageProcessor extends AutoCloseable {
                 threadCount,
                 analysisCache,
                 messageReporter,
-                lpRegistry
+                lpRegistry,
+                timer
             );
         }
     }

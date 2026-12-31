@@ -7,9 +7,6 @@ package net.sourceforge.pmd.renderers;
 import java.io.IOException;
 import java.util.Objects;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
-import net.sourceforge.pmd.benchmark.TimedOperation;
-import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.lang.document.TextFile;
 import net.sourceforge.pmd.reporting.FileAnalysisListener;
 import net.sourceforge.pmd.reporting.GlobalAnalysisListener;
@@ -75,9 +72,7 @@ public abstract class AbstractAccumulatingRenderer extends AbstractRenderer {
 
     @Override
     public GlobalAnalysisListener newListener() throws IOException {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.REPORTING)) {
-            this.start();
-        }
+        this.start();
 
         return new GlobalAnalysisListener() {
             final GlobalReportBuilderListener reportBuilder = new GlobalReportBuilderListener();
@@ -96,11 +91,9 @@ public abstract class AbstractAccumulatingRenderer extends AbstractRenderer {
             @Override
             public void close() throws Exception {
                 reportBuilder.close();
-                try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.REPORTING)) {
-                    outputReport(reportBuilder.getResult());
-                    end();
-                    AbstractAccumulatingRenderer.this.close();
-                }
+                outputReport(reportBuilder.getResult());
+                end();
+                AbstractAccumulatingRenderer.this.close();
             }
         };
     }

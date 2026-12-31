@@ -93,6 +93,8 @@ import net.sourceforge.pmd.util.log.internal.SimpleMessageReporter;
  * <ul>
  * <li>Use {@link #setThreads(int)} to control the parallelism of the analysis. Defaults
  * one thread per available processor. {@link #getThreads()}</li>
+ * <li>Use {@link #setBenchmark(boolean)} to measure the time spent on the different sections
+ * of the analysis.</li>
  * </ul>
  */
 public class PMDConfiguration extends AbstractConfiguration {
@@ -122,6 +124,7 @@ public class PMDConfiguration extends AbstractConfiguration {
 
     private AnalysisCache analysisCache = new NoopAnalysisCache();
     private boolean ignoreIncrementalAnalysis;
+    private boolean benchmark = false;
 
     public PMDConfiguration() {
         this(DEFAULT_REGISTRY);
@@ -590,5 +593,28 @@ public class PMDConfiguration extends AbstractConfiguration {
             throw new UnsupportedOperationException("Language " + lang.getId() + " does not support analysis with PMD and cannot be used in a PMDConfiguration. "
                 + "You may be able to use it with CPD though.");
         }
+    }
+
+    /**
+     * Returns whether the time spent on the different sections of the analysis
+     * is measured. Defaults to false.
+     *
+     * @since 7.32.0
+     */
+    public boolean isBenchmark() {
+        return benchmark;
+    }
+
+    /**
+     * Sets whether the time spent on the different sections of the analysis should be measured.
+     * This must be set before the analysis is created with {@link PmdAnalysis#create(PMDConfiguration)}.
+     * The results are available through {@link PmdAnalysis#getTimingReport()}.
+     *
+     * @param benchmark Whether to measure the time
+     *
+     * @since 7.32.0
+     */
+    public void setBenchmark(boolean benchmark) {
+        this.benchmark = benchmark;
     }
 }

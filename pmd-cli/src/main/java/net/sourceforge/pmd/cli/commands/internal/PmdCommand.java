@@ -16,13 +16,13 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.PmdAnalysis;
 import net.sourceforge.pmd.benchmark.TextTimingReportRenderer;
-import net.sourceforge.pmd.benchmark.TimeTracker;
 import net.sourceforge.pmd.benchmark.TimingReport;
 import net.sourceforge.pmd.benchmark.TimingReportRenderer;
 import net.sourceforge.pmd.cli.commands.typesupport.internal.NumThreadsConverter;
@@ -263,6 +263,7 @@ public class PmdCommand extends AbstractAnalysisPmdSubcommand<PMDConfiguration> 
         configuration.setAnalysisCacheLocation(cacheLocation != null ? cacheLocation.toString() : null);
         configuration.setIgnoreIncrementalAnalysis(noCache);
         configuration.setThreads(threads);
+        configuration.setBenchmark(benchmark);
 
         if (languageVersion != null) {
             configuration.setDefaultLanguageVersions(languageVersion);
@@ -288,14 +289,10 @@ public class PmdCommand extends AbstractAnalysisPmdSubcommand<PMDConfiguration> 
 
     @Override
     protected @NonNull CliExitCode doExecute(PMDConfiguration configuration) {
-        if (benchmark) {
-            TimeTracker.startGlobalTracking();
-        }
-
         final PmdReporter pmdReporter = configuration.getReporter();
 
+        PmdAnalysis pmd = null;
         try {
-            PmdAnalysis pmd = null;
             final ReportStats stats;
             try {
                 try {
@@ -341,7 +338,9 @@ public class PmdCommand extends AbstractAnalysisPmdSubcommand<PMDConfiguration> 
             printErrorDetected(pmdReporter, 1);
             return CliExitCode.ERROR;
         } finally {
-            finishBenchmarker(pmdReporter);
+            if (pmd != null) {
+                renderBenchmark(pmd.getTimingReport(), pmdReporter);
+            }
         }
     }
 
@@ -374,10 +373,8 @@ public class PmdCommand extends AbstractAnalysisPmdSubcommand<PMDConfiguration> 
         reporter.info(StringUtil.quoteMessageFormat(msg));
     }
 
-    private void finishBenchmarker(final PmdReporter pmdReporter) {
-        if (benchmark) {
-            final TimingReport timingReport = TimeTracker.stopGlobalTracking();
-
+    private void renderBenchmark(final @Nullable TimingReport timingReport, final PmdReporter pmdReporter) {
+        if (timingReport != null) {
             // TODO get specified report format from config
             final TimingReportRenderer renderer = new TextTimingReportRenderer();
 

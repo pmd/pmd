@@ -6,6 +6,7 @@ package net.sourceforge.pmd.reporting;
 
 import java.util.function.BiConsumer;
 
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.LanguageProcessorRegistry;
 import net.sourceforge.pmd.lang.ast.Node;
 import net.sourceforge.pmd.lang.ast.RootNode;
@@ -35,7 +36,7 @@ public final class ReportTestUtil {
             RuleSets ruleSets = new RuleSets(ruleset);
             LanguageProcessorRegistry registry = LanguageProcessorRegistry.singleton(node.getAstInfo().getLanguageProcessor());
             ruleSets.initializeRules(registry, new TestMessageReporter());
-            ruleSets.apply(node, listener);
+            ruleSets.apply(node, listener, AnalysisTimer.noop());
         });
     }
 

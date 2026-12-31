@@ -9,7 +9,7 @@ import static net.sourceforge.pmd.util.CollectionUtil.listOf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.sourceforge.pmd.benchmark.TimeTracker;
+import net.sourceforge.pmd.benchmark.InternalApiBridge;
 import net.sourceforge.pmd.benchmark.TimedOperation;
 import net.sourceforge.pmd.benchmark.TimedOperationCategory;
 import net.sourceforge.pmd.cache.internal.AnalysisCache;
@@ -53,9 +53,15 @@ abstract class PmdRunnable implements Runnable {
 
     @Override
     public void run() throws FileAnalysisException {
-        TimeTracker.initThread();
+        // Track the time of this file with the timer of the analysis,
+        // even if we are on a worker thread.
+        try (TimedOperation ignored = InternalApiBridge.trackThread(task.getTimer())) {
+            processFile();
+        }
+    }
 
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.FILE_PROCESSING);
+    private void processFile() throws FileAnalysisException {
+        try (TimedOperation ignored = task.getTimer().startOperation(TimedOperationCategory.FILE_PROCESSING);
              FileAnalysisListener listener = task.getListener().startFileAnalysis(textFile)) {
 
             RuleSets ruleSets = getRulesets();
@@ -97,8 +103,6 @@ abstract class PmdRunnable implements Runnable {
         } catch (Exception e) {
             throw FileAnalysisException.wrap(textFile.getFileId(), "An unknown exception occurred", e);
         }
-
-        TimeTracker.finishThread();
     }
 
     private void reportCachedRuleViolations(final FileAnalysisListener ctx, TextDocument file) {
@@ -107,9 +111,9 @@ abstract class PmdRunnable implements Runnable {
         }
     }
 
-    private RootNode parse(Parser parser, ParserTask task) {
-        try (TimedOperation ignored = TimeTracker.startOperation(TimedOperationCategory.PARSER)) {
-            return parser.parse(task);
+    private RootNode parse(Parser parser, ParserTask parserTask) {
+        try (TimedOperation ignored = task.getTimer().startOperation(TimedOperationCategory.PARSER)) {
+            return parser.parse(parserTask);
         }
     }
 
@@ -123,7 +127,8 @@ abstract class PmdRunnable implements Runnable {
         LanguageProcessor processor = task.getLpRegistry().getProcessor(textDocument.getLanguageVersion().getLanguage());
         ParserTask parserTask = new ParserTask(textDocument,
                                                reporter,
-                                               task.getLpRegistry());
+                                               task.getLpRegistry(),
+                                               task.getTimer());
 
         LanguageVersionHandler handler = processor.services();
 
@@ -137,7 +142,7 @@ abstract class PmdRunnable implements Runnable {
             throw semanticError;
         }
 
-        ruleSets.apply(rootNode, listener);
+        ruleSets.apply(rootNode, listener, task.getTimer());
     }
 
 }

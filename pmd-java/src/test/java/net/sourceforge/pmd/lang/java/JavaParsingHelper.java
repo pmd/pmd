@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.sourceforge.pmd.PMDConfiguration;
+import net.sourceforge.pmd.benchmark.AnalysisTimer;
 import net.sourceforge.pmd.lang.LanguageProcessor;
 import net.sourceforge.pmd.lang.LanguageRegistry;
 import net.sourceforge.pmd.lang.ast.Node;
@@ -96,7 +97,7 @@ public class JavaParsingHelper extends BaseParsingHelper<JavaParsingHelper, ASTC
         JavaParser parser = proc.getParserWithoutProcessing();
         ASTCompilationUnit rootNode = parser.parse(task);
         if (params.getDoProcess()) {
-            JavaAstProcessor.process(proc, semanticLogger, typeInfLogger, rootNode);
+            JavaAstProcessor.process(proc, semanticLogger, typeInfLogger, rootNode, AnalysisTimer.noop());
         }
         return rootNode;
     }
