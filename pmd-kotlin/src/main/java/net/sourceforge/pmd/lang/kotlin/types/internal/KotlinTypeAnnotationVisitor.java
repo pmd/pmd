@@ -206,7 +206,9 @@ public final class KotlinTypeAnnotationVisitor {
         @Override
         public Void visitFunctionDeclaration(KtFunctionDeclaration node, Void data) {
             List<DeclarationAst> decls = ctx.declarationsAt(absPath, node.getBeginLine());
-            DeclarationAst decl = selectDeclaration(decls, node, d -> d.getReturnType() != null);
+            // Restricted to kind=FUNCTION: a constructor has a return type too and can be recorded on the same line.
+            DeclarationAst decl = selectDeclaration(decls, node,
+                    d -> d.getKind() == DeclarationKind.FUNCTION && d.getReturnType() != null);
             if (decl != null) {
                 InternalApiBridge.setReturnType(node, toKotlinTypeName(decl.getReturnType()));
                 AnnotationFqnAnnotator.setAnnotationFqns(node, decl.getAnnotations());

@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* kotlin
+    * [#7547](https://github.com/pmd/pmd/issues/7547): \[kotlin] Parameter count mismatch: constructor and function on the same line
 
 ### 🚨️ API Changes
 
