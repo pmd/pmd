@@ -210,14 +210,22 @@ public class Foo {
         </properties>
         <example>
             <![CDATA[
-// this is OK
-if (foo) x++;
+if (foo) x++;  // not recommended
 
-// but this is not
-if (foo)
+if (foo) {     // preferred approach
+    x++;
+}
+
+if (foo)       // not recommended
     x = x+1;
 else
     x = x-1;
+
+if (foo) {     // preferred approach
+    x = x+1;
+} else {
+    x = x-1;
+}
 ]]>
         </example>
     </rule>
