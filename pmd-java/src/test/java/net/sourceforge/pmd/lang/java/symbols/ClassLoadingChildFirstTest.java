@@ -54,7 +54,7 @@ class ClassLoadingChildFirstTest {
         JavaLanguageProperties languageProperties = (JavaLanguageProperties) JavaLanguageModule.getInstance().newPropertyBundle();
         languageProperties.setProperty(JvmLanguagePropertyBundle.AUX_CLASSPATH, classpath);
 
-        try (AuxClasspathLoader auxClasspathLoader = AuxClasspathLoader.create(classpath)) {
+        try (AuxClasspathLoader auxClasspathLoader = AuxClasspathLoader.create(0, classpath)) {
             TypeSystem typeSystem = TypeSystem.usingClasspath(name -> auxClasspathLoader.findResource(name));
             JClassType voidClass = typeSystem.BOXED_VOID;
             List<JMethodSymbol> declaredMethods = voidClass.getSymbol().getDeclaredMethods();

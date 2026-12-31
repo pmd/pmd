@@ -812,8 +812,8 @@ of Object-Oriented Systems.* Springer, Berlin, 1 edition, October 2006. Page 80.
           class="net.sourceforge.pmd.lang.java.rule.design.ImmutableFieldRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#immutablefield">
         <description>
-Reports non-final fields whose value never changes once object initialization ends,
-and hence may be marked final.
+Reports non-final fields, including static fields, whose value never changes after
+initialization, and hence may be marked final.
 
 Note that this rule does not enforce that the field value be deeply immutable itself.
 An object can still have mutable state, even if all its member fields are declared final.
