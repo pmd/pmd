@@ -547,12 +547,18 @@ public class Foo {
           class="net.sourceforge.pmd.lang.apex.rule.errorprone.InvocableClassNoArgConstructorRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_errorprone.html#invocableclassnoargconstructor">
         <description>
-            Apex classes containing @InvocableVariable properties used for flow parameters must expose a visible, zero-argument constructor
+            Apex classes containing @InvocableVariable properties used for flow parameters must expose a public zero-argument constructor (global in a global class)
             to prevent runtime instantiation errors under modern Salesforce API versions.
         </description>
         <priority>3</priority>
         <example>
 <![CDATA[
+// BAD: Zero-arg constructor without an access modifier is private
+public class FlowInput {
+    @InvocableVariable public String recordId;
+    FlowInput() {}
+}
+
 // BAD: Explicit constructor eliminates default constructor, leaving no zero-arg constructor
 public class FlowInput {
     @InvocableVariable public String recordId;

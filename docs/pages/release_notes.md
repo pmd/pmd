@@ -24,7 +24,13 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### Changed Rules
+*   The Apex rule {% rule apex/errorprone/InvocableClassNoArgConstructor %} now also reports a class if its only no-arg constructor is protected or has no access modifier. A flow cannot use such a constructor.
+
 ### 🐛️ Fixed Issues
+* apex-errorprone
+    * [#7638](https://github.com/pmd/pmd/issues/7638): \[apex] InvocableClassNoArgConstructor: False negative with no-arg constructors without an access modifier
 
 ### 🚨️ API Changes
 
