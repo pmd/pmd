@@ -362,20 +362,40 @@ public class Foo {
         message="Avoid empty block statements."
         class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
         externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_errorprone.html#emptystatementblock">
-    <description>
+    <description><![CDATA[
       Empty block statements serve no purpose and should be removed.
-    </description>
+
+      An empty no-arg constructor is sometimes necessary. For example, if a class has a constructor with parameters, Apex does not add a default no-arg constructor. Two properties control whether this rule reports empty no-arg constructors: `reportEmptyNonPrivateNoArgConstructor` for global, public, and protected constructors, and `reportEmptyPrivateNoArgConstructor` for private constructors and constructors without an access modifier. Set both to `false` to allow all empty no-arg constructors. The rule always reports empty constructors with parameters.
+
+      **Conflict with another rule:** {% rule InvocableClassNoArgConstructor %} requires an accessible no-arg constructor in some classes. If that constructor is empty, this rule reports it by default. If you use both rules, set `reportEmptyNonPrivateNoArgConstructor` to `false`.
+
+      If an empty public no-arg constructor is the only constructor of the class, delete it, because Apex adds a default no-arg constructor. If the constructor is necessary, [suppress the violation](pmd_userdocs_suppressing_warnings.html) with `// NOPMD` or with `@SuppressWarnings('PMD.EmptyStatementBlock')`. Put `// NOPMD` on the first line of the constructor. If the constructor has an annotation on the line above, this is the line of the annotation.
+
+      To allow only some constructors in a ruleset, use the property `violationSuppressXPath`. This example allows an empty non-private no-arg constructor only if the class also has a constructor with parameters:
+
+      ```xml
+      <rule ref="category/apex/errorprone.xml/EmptyStatementBlock">
+          <properties>
+              <property name="violationSuppressXPath"
+                        value=".[@Global = true() or @Public = true() or @Protected = true()]/parent::Method[@Constructor = true() and not(Parameter)][../Method[@Constructor = true() and Parameter]]"/>
+          </properties>
+      </rule>
+      ```
+    ]]></description>
     <priority>3</priority>
     <properties>
-      <property name="reportEmptyPrivateNoArgConstructor" type="Boolean" value="true" description="If false, empty private no-arg constructors are not flagged. This supports a common idiom used by singleton pattern implementations, utility classes, etc."/>
+      <property name="reportEmptyPrivateNoArgConstructor" type="Boolean" value="true" description="If false, empty private no-arg constructors are not flagged. This includes constructors without an access modifier. This supports a common idiom used by singleton pattern implementations, utility classes, etc."/>
+      <property name="reportEmptyNonPrivateNoArgConstructor" type="Boolean" value="true" description="If false, empty global, public, and protected no-arg constructors are not flagged. This supports classes that need an explicit no-arg constructor, e.g. because they also have a constructor with parameters."/>
       <property name="reportEmptyVirtualMethod" type="Boolean" value="true" description="If false, empty virtual methods are not flagged. This supports abstract base classes with default no-op implementations."/>
       <property name="xpath">
         <value>
           <![CDATA[
-//Method[$reportEmptyPrivateNoArgConstructor = true()
-    or (@Constructor != true()
-    or ./ModifierNode[@Private != true()]
-    or ./Parameter[count(*) > 0])]/ModifierNode[@Abstract != true()
+//Method[@Constructor != true()
+    or ./Parameter
+    or (if (./ModifierNode[@Global = true() or @Public = true() or @Protected = true()])
+        then $reportEmptyNonPrivateNoArgConstructor
+        (: a constructor without an access modifier is private :)
+        else $reportEmptyPrivateNoArgConstructor)]/ModifierNode[@Abstract != true()
         and ($reportEmptyVirtualMethod = true() or @Virtual != true())
         and ../BlockStatement[count(*) = 0]
     ]
@@ -397,6 +417,33 @@ public class Foo {
         // empty
    }
 
+}
+]]>
+    </example>
+    <example>
+      <![CDATA[
+// Exceptions for a single constructor
+public class FlowInput {
+    @InvocableVariable
+    public String recordId;
+
+    public FlowInput() { } // NOPMD - the flow needs a no-arg constructor
+
+    public FlowInput(String recordId) {
+        this.recordId = recordId;
+    }
+}
+
+public class FlowOutput {
+    @InvocableVariable
+    public String recordId;
+
+    @SuppressWarnings('PMD.EmptyStatementBlock')
+    public FlowOutput() { }
+
+    public FlowOutput(String recordId) {
+        this.recordId = recordId;
+    }
 }
 ]]>
     </example>
@@ -549,6 +596,8 @@ public class Foo {
         <description>
             Apex classes containing @InvocableVariable properties used for flow parameters must expose a visible, zero-argument constructor
             to prevent runtime instantiation errors under modern Salesforce API versions.
+
+            **Conflict with another rule:** {% rule EmptyStatementBlock %} reports this constructor by default if it is empty. If you use both rules, set the property `reportEmptyNonPrivateNoArgConstructor` of that rule to `false`.
         </description>
         <priority>3</priority>
         <example>

@@ -24,7 +24,14 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### Changed Rules
+*   The Apex rule {% rule apex/errorprone/EmptyStatementBlock %} has a new property `reportEmptyNonPrivateNoArgConstructor`. Set it to `false` to allow empty global, public, and protected no-arg constructors, for example if you also use {% rule apex/errorprone/InvocableClassNoArgConstructor %}, which requires such a constructor in some classes. The default is `true`, so the rule reports them as before.
+*   The property `reportEmptyPrivateNoArgConstructor` of the same rule now also controls empty no-arg constructors without an access modifier. Before, the rule always reported them. The default does not change.
+
 ### 🐛️ Fixed Issues
+* apex-errorprone
+    * [#7634](https://github.com/pmd/pmd/issues/7634): \[apex] EmptyStatementBlock: False positive with empty non-private no-arg constructors
 
 ### 🚨️ API Changes
 
