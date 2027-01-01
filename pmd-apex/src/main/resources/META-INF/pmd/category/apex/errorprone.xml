@@ -549,8 +549,6 @@ public class Foo {
         <description>
             Apex classes containing @InvocableVariable properties used for flow parameters must expose a visible, zero-argument constructor
             to prevent runtime instantiation errors under modern Salesforce API versions.
-
-            **Conflict with another rule:** {% rule EmptyStatementBlock %} reports this constructor by default if it is empty. If you use both rules, [suppress the violation](pmd_userdocs_suppressing_warnings.html) with `@SuppressWarnings('PMD.EmptyStatementBlock')` on the constructor, as the example shows, or with `// NOPMD`, which suppresses the violations of all rules on that line.
         </description>
         <priority>3</priority>
         <example>
@@ -564,11 +562,9 @@ public class FlowInput {
 // GOOD: Explicit zero-arg constructor alongside customized signature
 public class FlowInput {
     @InvocableVariable public String recordId;
-
-    // The constructor is empty on purpose, so suppress EmptyStatementBlock
-    @SuppressWarnings('PMD.EmptyStatementBlock')
-    public FlowInput() {}
-
+    public FlowInput() {
+        return; // not empty, so EmptyStatementBlock does not report it
+    }
     public FlowInput(String recordId) { this.recordId = recordId; }
 }
 ]]>
