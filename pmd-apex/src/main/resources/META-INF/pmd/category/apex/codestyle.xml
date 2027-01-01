@@ -357,6 +357,7 @@ public class Foo {
 
     <rule name="ForLoopsMustUseBraces"
           language="apex"
+          deprecated="true"
           since="5.6.0"
           message="Avoid using 'for' statements without curly braces"
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -365,6 +366,8 @@ public class Foo {
 Avoid using 'for' statements without using surrounding braces. If the code formatting or
 indentation is lost then it becomes difficult to separate the code being controlled
 from the rest.
+
+**Deprecated:** This rule is deprecated since PMD 7.32.0 and will be removed with PMD 8.0.0. Use {% rule ControlStatementBraces %} instead, which covers all control statements.
         </description>
         <priority>3</priority>
         <properties>
@@ -418,6 +421,7 @@ public class Foo {
 
     <rule name="IfElseStmtsMustUseBraces"
           language="apex"
+          deprecated="true"
           since="5.6.0"
           message="Avoid using 'if...else' statements without curly braces"
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -426,6 +430,8 @@ public class Foo {
             Avoid using if..else statements without using surrounding braces. If the code formatting
             or indentation is lost then it becomes difficult to separate the code being controlled
             from the rest.
+
+            **Deprecated:** This rule is deprecated since PMD 7.32.0 and will be removed with PMD 8.0.0. Use {% rule ControlStatementBraces %} instead, which covers all control statements.
         </description>
         <priority>3</priority>
         <properties>
@@ -455,6 +461,7 @@ else
 
     <rule name="IfStmtsMustUseBraces"
           language="apex"
+          deprecated="true"
           since="5.6.0"
           message="Avoid using if statements without curly braces"
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -463,6 +470,8 @@ else
             Avoid using if statements without using braces to surround the code block. If the code
             formatting or indentation is lost then it becomes difficult to separate the code being
             controlled from the rest.
+
+            **Deprecated:** This rule is deprecated since PMD 7.32.0 and will be removed with PMD 8.0.0. Use {% rule ControlStatementBraces %} instead, which covers all control statements.
         </description>
         <priority>3</priority>
         <properties>
@@ -609,6 +618,7 @@ public class Foo {
 
     <rule name="WhileLoopsMustUseBraces"
           language="apex"
+          deprecated="true"
           since="5.6.0"
           message="Avoid using 'while' statements without curly braces"
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -617,6 +627,8 @@ public class Foo {
 Avoid using 'while' statements without using braces to surround the code block. If the code
 formatting or indentation is lost then it becomes difficult to separate the code being
 controlled from the rest.
+
+**Deprecated:** This rule is deprecated since PMD 7.32.0 and will be removed with PMD 8.0.0. Use {% rule ControlStatementBraces %} instead, which covers all control statements.
         </description>
         <priority>3</priority>
         <properties>
