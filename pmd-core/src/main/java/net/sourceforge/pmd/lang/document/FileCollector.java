@@ -149,9 +149,7 @@ public final class FileCollector implements AutoCloseable {
         }
         LanguageVersion languageVersion = discoverLanguage(file.toString());
         return languageVersion != null
-            && addFileImpl(TextFile.builderForPath(file, charset, languageVersion)
-                                   .setParentFsPath(outerFsPath)
-                                   .build());
+            && addPath(file, languageVersion);
     }
 
     /**
@@ -160,7 +158,7 @@ public final class FileCollector implements AutoCloseable {
      *
      * @param file     Path to a file
      * @param language A language. The language version will be taken to be the
-     *                 contextual default version.
+     *                 contextual default version unless the file declares its own version.
      *
      * @return True if the file has been added
      */
@@ -172,7 +170,12 @@ public final class FileCollector implements AutoCloseable {
         }
         LanguageVersion lv = discoverer.getDefaultLanguageVersion(language);
         Objects.requireNonNull(lv);
-        return addFileImpl(TextFile.builderForPath(file, charset, lv)
+        return addPath(file, lv);
+    }
+
+    private boolean addPath(Path file, LanguageVersion fallback) {
+        LanguageVersion version = discoverer.getLanguageVersionForFile(file, fallback);
+        return addFileImpl(TextFile.builderForPath(file, charset, version)
                                    .setParentFsPath(outerFsPath)
                                    .build());
     }

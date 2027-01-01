@@ -4,15 +4,22 @@
 
 package net.sourceforge.pmd.lang.apex;
 
+import java.nio.file.Path;
+
+import org.checkerframework.checker.nullness.qual.Nullable;
+
 import net.sourceforge.pmd.cpd.CpdCapableLanguage;
 import net.sourceforge.pmd.cpd.CpdLexer;
 import net.sourceforge.pmd.lang.LanguageModuleBase;
 import net.sourceforge.pmd.lang.LanguageProcessor;
 import net.sourceforge.pmd.lang.LanguagePropertyBundle;
+import net.sourceforge.pmd.lang.LanguageVersion;
+import net.sourceforge.pmd.lang.LanguageVersionDiscoverer.FileVersionProvider;
 import net.sourceforge.pmd.lang.PmdCapableLanguage;
 import net.sourceforge.pmd.lang.apex.cpd.ApexCpdLexer;
+import net.sourceforge.pmd.lang.apex.internal.ApexMetadata;
 
-public class ApexLanguageModule extends LanguageModuleBase implements PmdCapableLanguage, CpdCapableLanguage {
+public class ApexLanguageModule extends LanguageModuleBase implements PmdCapableLanguage, CpdCapableLanguage, FileVersionProvider {
     private static final String ID = "apex";
 
     private static final ApexLanguageModule INSTANCE = new ApexLanguageModule();
@@ -42,6 +49,15 @@ public class ApexLanguageModule extends LanguageModuleBase implements PmdCapable
         // note: can't load this language from registry, since VfLanguageModule requires
         // an instance of ApexLanguageModule during construction (VfLanguageModule depends on ApexLanguageModule).
         return INSTANCE;
+    }
+
+    @Override
+    public @Nullable LanguageVersion getVersionForFile(Path sourceFile) {
+        Double declared = ApexMetadata.readApiVersion(sourceFile);
+        if (declared != null && declared == declared.intValue()) {
+            return getVersion(Integer.toString(declared.intValue()));
+        }
+        return null;
     }
 
     @Override

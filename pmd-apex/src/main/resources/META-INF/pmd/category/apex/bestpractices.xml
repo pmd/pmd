@@ -104,6 +104,7 @@ private class TestRunAs {
 
     <rule name="ApexUnitTestClassShouldHaveRunRelevantTestsAnnotation"
           language="apex"
+          minimumLanguageVersion="66"
           since="7.28.0"
           message="Apex unit test classes should have either the 'critical' or the 'testFor' modifier of the @IsTest annotation"
           class="net.sourceforge.pmd.lang.apex.rule.bestpractices.ApexUnitTestClassShouldHaveRunRelevantTestsAnnotationRule"
@@ -117,7 +118,7 @@ through dynamic mechanisms (e.g. `Type.forName`, metadata-driven routing/dispatc
 dependency, and the test class may silently be skipped during a deployment even though the code it protects changed.
 
 Classes whose `meta.xml` declares an API version older than 66.0 are not flagged, since these modifiers aren't
-available to them. Classes whose API version couldn't be determined are still flagged.
+available to them. If the companion metadata is missing, PMD uses the configured Apex language version.
 
 See more here: [IsTest Annotation](https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_annotation_isTest.htm)
         </description>

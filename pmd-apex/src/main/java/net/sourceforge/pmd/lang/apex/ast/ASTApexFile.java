@@ -4,24 +4,17 @@
 
 package net.sourceforge.pmd.lang.apex.ast;
 
-import java.io.IOException;
-import java.nio.file.Files;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.w3c.dom.Document;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
 
 import net.sourceforge.pmd.lang.apex.ApexLanguageProcessor;
+import net.sourceforge.pmd.lang.apex.internal.ApexMetadata;
 import net.sourceforge.pmd.lang.apex.multifile.ApexMultifileAnalysis;
 import net.sourceforge.pmd.lang.ast.AstInfo;
 import net.sourceforge.pmd.lang.ast.Parser.ParserTask;
@@ -29,15 +22,12 @@ import net.sourceforge.pmd.lang.ast.RootNode;
 import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.TextRegion;
 import net.sourceforge.pmd.reporting.ViolationSuppressor.SuppressionCommentWrapper;
-import net.sourceforge.pmd.util.internal.xml.XmlUtil;
 
 import com.google.summit.ast.CompilationUnit;
 import com.nawforce.apexlink.api.TypeSummary;
 import io.github.apexdevtools.api.Issue;
 
 public final class ASTApexFile extends AbstractApexNode.Single<CompilationUnit> implements RootNode {
-
-    private static final Logger LOG = LoggerFactory.getLogger(ASTApexFile.class);
 
     private final AstInfo<ASTApexFile> astInfo;
     private final @NonNull ApexMultifileAnalysis multifileAnalysis;
@@ -120,31 +110,11 @@ public final class ASTApexFile extends AbstractApexNode.Single<CompilationUnit> 
      */
     public @NonNull Optional<Double> getApiVersion() {
         if (apiVersion == null) {
-            apiVersion = Optional.ofNullable(readApiVersionFromMetaXml());
+            FileId id = getTextDocument().getFileId();
+            Path source = id.getParentFsPath() == null ? Paths.get(id.getAbsolutePath())
+                                                      : Paths.get(URI.create(id.getUriString()));
+            apiVersion = Optional.ofNullable(ApexMetadata.readApiVersion(source));
         }
         return apiVersion;
-    }
-
-    private Double readApiVersionFromMetaXml() {
-        FileId fileId = getAstInfo().getTextDocument().getFileId();
-        Path metaXmlPath = Paths.get(fileId.getAbsolutePath() + "-meta.xml");
-        if (!Files.isRegularFile(metaXmlPath)) {
-            LOG.debug("File {} doesn't exist to read apiVersion", metaXmlPath);
-            return null;
-        }
-        try {
-            DocumentBuilderFactory factory = XmlUtil.newDocumentBuilderFactory();
-            factory.setNamespaceAware(false);
-            Document document = factory.newDocumentBuilder().parse(metaXmlPath.toFile());
-            NodeList nodes = document.getElementsByTagName("apiVersion");
-            if (nodes.getLength() == 0) {
-                LOG.debug("No apiVersion found in {}", metaXmlPath);
-                return null;
-            }
-            return Double.parseDouble(nodes.item(0).getTextContent().trim());
-        } catch (IOException | SAXException | ParserConfigurationException | NumberFormatException e) {
-            LOG.debug("Could not read apiVersion from {}: {}", metaXmlPath, e.toString(), e);
-            return null;
-        }
     }
 }

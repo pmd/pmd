@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* apex
+    * [#7093](https://github.com/pmd/pmd/issues/7093): \[apex] Support per-file language version
 
 ### 🚨️ API Changes
 
