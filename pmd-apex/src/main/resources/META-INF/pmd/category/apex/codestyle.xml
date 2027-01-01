@@ -70,6 +70,237 @@ public class fooClass { } // This will be reported unless you change the regex
         </example>
     </rule>
 
+    <rule name="ControlStatementBraces"
+          language="apex"
+          since="7.32.0"
+          message="This statement should have braces"
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_apex_codestyle.html#controlstatementbraces">
+        <description><![CDATA[
+            Use braces around the body of every control statement, even if the braces are optional. Without braces, only the first statement after the control statement belongs to it. If the code formatting or indentation is lost, or if someone adds a second statement, it becomes difficult to separate the code being controlled from the rest.
+
+            PMD can parse these statements without braces, so the rule reports them, one violation for each body without braces:
+
+            - `if`
+            - `else if`
+            - `else` (an `else` that is directly followed by `if` is an `else if` and does not need its own braces)
+            - `for` loops with an initializer, a condition, and an increment, all of which are optional
+            - `for` loops over a collection or a SOQL query
+            - `while` loops
+
+            The kind of statement in the body does not matter. The rule reports all of these if they are the body of a statement in the list above and have no braces around them:
+
+            - expressions: assignments, method calls, increments, and decrements
+            - local variable declarations
+            - DML statements: `insert`, `update`, `upsert`, `delete`, `undelete`, and `merge`
+            - jumps: `return`, `throw`, `break`, and `continue`
+            - other control statements: `if`, `switch`, `for`, `while`, `do ... while`, `try`, and `System.runAs`, even if they have braces themselves
+            - an empty statement as the body of a loop, for example `while (foo());`
+
+            The rule only checks that the braces exist. It does not report empty braces, for example `while (foo()) { }`. See {% rule apex/errorprone/EmptyStatementBlock %} for that.
+
+            **Limitation:** PMD cannot parse a file if the braces are missing after one of these statements:
+
+            - `do ... while` loops
+            - `switch on`, and its `when` and `when else` branches
+            - `try`, `catch`, and `finally`
+            - `System.runAs`
+
+            PMD then reports a processing error for the file instead of a violation, and no rule reports any violations in that file. This rule already checks the blocks of these statements, so that it can report missing braces if PMD is able to parse such code in the future.
+
+            The rule does not check other blocks: bodies of methods, constructors, property accessors, and static and instance initializers, and blocks used as statements (for scoping).
+
+            This rule replaces the rules {% rule IfStmtsMustUseBraces %}, {% rule IfElseStmtsMustUseBraces %}, {% rule ForLoopsMustUseBraces %}, and {% rule WhileLoopsMustUseBraces %}.
+        ]]></description>
+        <priority>3</priority>
+        <properties>
+            <!--
+                This rule has no properties on purpose. Add one only if there is a convincing use case.
+                These properties of the Java rule with the same name could be relevant for Apex:
+                - checkIfElseStmt: Require that 'if ... else' statements use braces
+                - checkSingleIfStmt: Require that 'if' statements with a single branch use braces
+                - checkWhileStmt: Require that 'while' loops use braces
+                - checkForStmt: Require that 'for' loops use braces
+                - allowEmptyLoop: Allow loops with an empty statement, e.g. 'while (foo());'
+            -->
+            <property name="xpath">
+                <value>
+<![CDATA[
+(: PMD can parse these statements without braces :)
+//IfBlockStatement/BlockStatement[@CurlyBrace = false()] (: if, else if :)
+|
+//IfElseBlockStatement/BlockStatement[@CurlyBrace = false()] (: else :)
+|
+//ForLoopStatement/BlockStatement[@CurlyBrace = false()]
+|
+//ForEachStatement/BlockStatement[@CurlyBrace = false()]
+|
+//WhileLoopStatement/BlockStatement[@CurlyBrace = false()]
+|
+(: PMD cannot parse these statements without braces yet, see the limitation in the description :)
+//DoLoopStatement/BlockStatement[@CurlyBrace = false()]
+|
+//ValueWhenBlock/BlockStatement[@CurlyBrace = false()] (: when 1, 2 :)
+|
+//TypeWhenBlock/BlockStatement[@CurlyBrace = false()] (: when Account acc :)
+|
+//ElseWhenBlock/BlockStatement[@CurlyBrace = false()] (: when else :)
+|
+//TryCatchFinallyBlockStatement/BlockStatement[@CurlyBrace = false()] (: try, finally :)
+|
+//CatchBlockStatement/BlockStatement[@CurlyBrace = false()]
+|
+//RunAsBlockStatement/BlockStatement[@CurlyBrace = false()]
+]]>
+                </value>
+            </property>
+        </properties>
+        <example>
+<![CDATA[
+public class Foo {
+    void notRecommended() {
+        // Every control statement with optional braces
+        if (a) foo();
+
+        if (a)
+            foo();
+        else if (b)
+            bar();
+        else
+            baz();
+
+        for (Integer i = 0; i < 42; i++)
+            foo();
+
+        for (Account acc : accounts)
+            foo();
+
+        for (Account acc : [SELECT Id FROM Account])
+            foo();
+
+        while (a)
+            foo();
+
+        // Loops with an empty statement
+        for (Integer i = 0; i < 42; i++);
+        for (Account acc : accounts);
+        while (foo());
+
+        // Every kind of statement as the body
+        if (a) x = 1;
+        if (a) x++;
+        if (a) Integer y = 1;
+        if (a) insert acc;
+        if (a) update acc;
+        if (a) upsert acc;
+        if (a) delete acc;
+        if (a) undelete acc;
+        if (a) merge acc duplicate;
+        if (a) throw new FooException();
+        if (a) return;
+        if (a) if (b) { foo(); }
+        if (a) switch on x { when 1 { foo(); } }
+        if (a) for (Account acc : accounts) { foo(); }
+        if (a) while (b) { foo(); }
+        if (a) do { foo(); } while (b);
+        if (a) try { foo(); } finally { bar(); }
+        if (a) System.runAs(u) { foo(); }
+
+        while (a) {
+            if (b) continue;
+            if (c) break;
+        }
+    }
+
+    void preferred() {
+        if (a) {
+            foo();
+        } else if (b) {
+            bar();
+        } else {
+            baz();
+        }
+
+        for (Integer i = 0; i < 42; i++) {
+            foo();
+        }
+
+        for (Account acc : accounts) {
+            foo();
+        }
+
+        while (a) {
+            foo();
+        }
+
+        while (foo()) { }
+    }
+
+    // The rule does not check the bodies of initializers, property accessors, constructors, and methods
+    static {
+        foo();
+    }
+
+    {
+        foo();
+    }
+
+    public Integer property {
+        get {
+            return 1;
+        }
+        set {
+            foo();
+        }
+    }
+
+    public Foo() {
+        foo();
+    }
+
+    void bracesRequired() {
+        // PMD cannot parse the file if the braces of one of these statements are missing
+        do {
+            foo();
+        } while (a);
+
+        switch on x {
+            when 1, 2 {
+                foo();
+            }
+            when else {
+                bar();
+            }
+        }
+
+        switch on record {
+            when Account acc {
+                foo();
+            }
+        }
+
+        try {
+            foo();
+        } catch (Exception e) {
+            bar();
+        } finally {
+            baz();
+        }
+
+        System.runAs(u) {
+            foo();
+        }
+
+        // The rule does not check blocks that are used as statements
+        {
+            foo();
+        }
+    }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="FieldDeclarationsShouldBeAtStart"
           language="apex"
           since="6.23.0"

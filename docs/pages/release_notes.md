@@ -24,7 +24,13 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### New Rules
+*   The new Apex rule {% rule apex/codestyle/ControlStatementBraces %} reports every control statement whose body has no braces: `if`, `else if`, `else`, `for`, and `while`. You can use it instead of the rules {% rule apex/codestyle/IfStmtsMustUseBraces %}, {% rule apex/codestyle/IfElseStmtsMustUseBraces %}, {% rule apex/codestyle/ForLoopsMustUseBraces %}, and {% rule apex/codestyle/WhileLoopsMustUseBraces %}.
+
 ### 🐛️ Fixed Issues
+* apex-codestyle
+    * [#7625](https://github.com/pmd/pmd/issues/7625): \[apex] New rule: ControlStatementBraces
 
 ### 🚨️ API Changes
 
