@@ -604,4 +604,74 @@ public class Foo {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Documentation example: fall-through comments must be outside the preceding block</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>8</expected-linenumbers>
+        <code><![CDATA[
+public class FallThroughComments {
+void process(int status) {
+    switch (status) {
+    case 1: {
+        doSomething();
+        // fallthrough - inside the block, so a violation is still reported
+    }
+    case 2:
+        break;
+    }
+
+    switch (status) {
+    case 1: {
+        doSomething();
+    }
+    // fallthrough - outside the block, immediately before the next case: OK
+    case 2:
+        break;
+    }
+}
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Fall-through comment on the closing-brace line</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FallThroughComments {
+    void process(int status) {
+        switch (status) {
+        case 1: {
+            doSomething();
+        } // fallthrough
+        case 2:
+            break;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Fall-through comment accepts case-insensitive words within other text</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FallThroughComments {
+    void process(int status) {
+        switch (status) {
+        case 1: {
+            doSomething();
+        }
+        // Intentionally FALLS THROUGH to the next case
+        case 2: {
+            doSomethingElse();
+        }
+        // Intentionally fall-thru to the default case
+        default:
+            break;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

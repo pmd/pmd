@@ -27,7 +27,7 @@ public class LanguageVersionDiscoverer {
 
     /**
      * Implemented by languages whose source files can declare their own version.
-     * @since 7.31.0
+     * @since 7.32.0
      */
     @Experimental
     public interface FileVersionProvider {
@@ -109,7 +109,7 @@ public class LanguageVersionDiscoverer {
 
     /**
      * Resolves a file's declared version, retaining the supplied version when none is available.
-     * @since 7.31.0
+     * @since 7.32.0
      */
     @Experimental
     public LanguageVersion getLanguageVersionForFile(Path sourceFile, LanguageVersion fallback) {

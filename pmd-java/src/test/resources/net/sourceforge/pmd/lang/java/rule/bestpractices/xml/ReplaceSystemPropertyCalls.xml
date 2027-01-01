@@ -71,34 +71,21 @@ public class Foo {
         ]]></code>
     </test-code>
 
-    <test-code>
-        <description>System.getProperty("java.version") - ok with Java 8</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
+    <code-fragment id="multiple-violations">
+        <![CDATA[
 public class Foo {
     public void bar() {
-        String vs = System.getProperty("java.version");
+        // violations
+        String ls = System.getProperty("line.separator");
+        String fs = System.getProperty("file.separator");
+        String es = System.getProperty("file.encoding");
+        String ps = System.getProperty("path.separator");
+        String js = System.getProperty("java.version");
         String rs = System.getProperty("java.runtime.version");
     }
 }
-        ]]></code>
-        <source-type>java 8</source-type>
-    </test-code>
-
-    <test-code>
-        <description>System.getProperty("java.version") - violation with Java 9</description>
-        <expected-problems>2</expected-problems>
-        <expected-linenumbers>3,4</expected-linenumbers>
-        <code><![CDATA[
-public class Foo {
-    public void bar() {
-        String vs = System.getProperty("java.version");
-        String rs = System.getProperty("java.runtime.version");
-    }
-}
-        ]]></code>
-        <source-type>java 9</source-type>
-    </test-code>
+        ]]>
+    </code-fragment>
 
     <test-code>
         <description>Multiple getProperty calls with violations</description>
@@ -112,19 +99,63 @@ public class Foo {
             <message>Prefer using Runtime.version() instead of System.getProperty("java.version")</message>
             <message>Prefer using Runtime.version() instead of System.getProperty("java.runtime.version")</message>
         </expected-messages>
-        <code><![CDATA[
-public class Foo {
-    public void bar() {
-        // violations
-        String ls = System.getProperty("line.separator");
-        String fs = System.getProperty("file.separator");
-        String es = System.getProperty("file.encoding");
-        String ps = System.getProperty("path.separator");
-        String js = System.getProperty("java.version");
-        String rs = System.getProperty("java.runtime.version");
-    }
-}
-        ]]></code>
+        <code-ref id="multiple-violations"/>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 1.3)</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 1.3</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 1.4)</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>5,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 1.4</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 1.5)</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 1.5</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 1.6)</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>5,6,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 1.6</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 7)</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>4,5,6,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 7</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 8)</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>4,5,6,7</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 8</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Multiple getProperty calls with violations (Java 9)</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,5,6,7,8,9</expected-linenumbers>
+        <code-ref id="multiple-violations"/>
+        <source-type>java 9</source-type>
     </test-code>
 
     <test-code>

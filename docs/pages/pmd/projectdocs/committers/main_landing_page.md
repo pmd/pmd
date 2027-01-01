@@ -37,7 +37,7 @@ In order to speed things up locally, consider to add `pmd-*` to the exclude patt
 also the comments in this file.
 
 Then it is a matter of simply executing `bundle exec jekyll serve`. This will generate the site and host
-it on localhost, so you can test the page at <http://127.0.0.1:4000>.
+it on localhost, so you can test the page at <a href="http://127.0.0.1:4000" data-proofer-ignore>http://127.0.0.1:4000</a>.
 
 
 ## Updates during a release

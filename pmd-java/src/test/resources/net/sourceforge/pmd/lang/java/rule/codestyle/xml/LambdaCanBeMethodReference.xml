@@ -433,6 +433,52 @@
         ]]></code>
     </test-code>
 
+    <code-fragment id="callInsideReceiver">
+        <![CDATA[
+            import java.util.List;
+            import java.util.concurrent.atomic.AtomicBoolean;
+            import java.util.function.Consumer;
+            import java.util.function.Supplier;
+
+            class Test {
+                static class Holder { List<String> list; }
+                List<String>[] lists;
+                int index() { return 0; }
+                Holder holder() { return new Holder(); }
+                void t(AtomicBoolean closing, Holder h1, Holder h2, List<String> a, List<String> b, boolean flag) {
+                    Consumer<String> viaConditional = x -> (closing.get() ? a : b).add(x);
+                    Consumer<String> viaCast = x -> ((List<String>) (closing.get() ? a : b)).add(x);
+                    Consumer<String> viaFieldOfConditional = x -> (closing.get() ? h1 : h2).list.add(x);
+                    Consumer<String> viaFieldOfCall = x -> holder().list.add(x);
+                    Consumer<String> viaArrayIndex = x -> lists[index()].add(x);
+                    Consumer<String> viaSwitch = x -> (switch (index()) { case 0 -> a; default -> b; }).add(x);
+                    Supplier<String> viaConcatenation = () -> ("a" + index()).trim();
+                    Consumer<String> noCall = x -> (flag ? a : b).add(x); // flag
+                    List<String> plain = flag ? a : b;
+                    Consumer<String> viaVariable = x -> plain.add(x); // flag
+                }
+            }
+            ]]>
+    </code-fragment>
+
+    <test-code>
+        <description>Ignore a method call inside the receiver by default</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>19,21</expected-linenumbers>
+        <expected-messages>
+            <message>Lambda expression could be written as a method reference: `(flag ? a : b)::add`</message>
+            <message>Lambda expression could be written as a method reference: `plain::add`</message>
+        </expected-messages>
+        <code-ref id="callInsideReceiver"/>
+    </test-code>
+    <test-code>
+        <description>Property to consider a method call inside the receiver</description>
+        <rule-property name="ignoreIfReceiverIsMethod">false</rule-property>
+        <expected-problems>9</expected-problems>
+        <expected-linenumbers>12,13,14,15,16,17,18,19,21</expected-linenumbers>
+        <code-ref id="callInsideReceiver"/>
+    </test-code>
+
     <test-code>
         <description>#7147 Protected methods of a superclass in another package</description>
         <expected-problems>5</expected-problems>
