@@ -553,6 +553,12 @@ public class Foo {
         <priority>3</priority>
         <example>
 <![CDATA[
+// BAD: Zero-arg constructor without an access modifier is private
+public class FlowInput {
+    @InvocableVariable public String recordId;
+    FlowInput() {}
+}
+
 // BAD: Explicit constructor eliminates default constructor, leaving no zero-arg constructor
 public class FlowInput {
     @InvocableVariable public String recordId;

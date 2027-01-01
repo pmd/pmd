@@ -24,6 +24,10 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+### 🌟️ New and Changed Rules
+#### Changed Rules
+*   The Apex rule {% rule apex/errorprone/InvocableClassNoArgConstructor %} now treats a no-arg constructor without an access modifier as private. It reports classes that have only such a no-arg constructor.
+
 ### 🐛️ Fixed Issues
 
 ### 🚨️ API Changes
