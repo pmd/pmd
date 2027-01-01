@@ -24,7 +24,15 @@ This is a {{ site.pmd.release_type }} release.
 
 ### 🚀️ New and noteworthy
 
+#### Deprecated Rules
+*   The Java rule {% rule java/design/AvoidThrowingNullPointerException %} is deprecated without replacement.
+    Throwing `NullPointerException` is appropriate when a caller passes null for a required argument.
+    Rulesets that import the whole Design category now skip this rule. Explicit references still work.
+
 ### 🐛️ Fixed Issues
+
+* java-design
+    * [#3296](https://github.com/pmd/pmd/issues/3296): \[java] Deprecate AvoidThrowingNullPointerException
 
 ### 🚨️ API Changes
 

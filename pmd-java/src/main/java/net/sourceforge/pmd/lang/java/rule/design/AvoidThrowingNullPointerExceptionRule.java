@@ -22,7 +22,9 @@ import net.sourceforge.pmd.reporting.RuleContext;
  * instances as thrown values
  *
  * @author <a href="mailto:michaeller.2012@gmail.com">Mykhailo Palahuta</a>
+ * @deprecated Since 7.32.0. Throwing a {@link NullPointerException} is appropriate when a required argument is null.
  */
+@Deprecated
 public class AvoidThrowingNullPointerExceptionRule extends AbstractJavaRulechainRule {
 
     public AvoidThrowingNullPointerExceptionRule() {
