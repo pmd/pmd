@@ -120,8 +120,9 @@ public class FlowInput {
     </test-code>
 
     <test-code>
-        <description>Pass: Protected no-arg constructor</description>
-        <expected-problems>0</expected-problems>
+        <description>Failure: Protected no-arg constructor is not accessible</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>1</expected-linenumbers>
         <code><![CDATA[
 public virtual class FlowInput {
     @InvocableVariable

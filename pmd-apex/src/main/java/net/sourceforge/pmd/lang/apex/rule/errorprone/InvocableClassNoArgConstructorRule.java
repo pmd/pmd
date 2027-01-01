@@ -72,7 +72,8 @@ public class InvocableClassNoArgConstructorRule extends AbstractApexRule {
                         break;
                     }
                 } else {
-                    if (isNonPrivate(constructorModifiers)) {
+                    // A constructor without an access modifier is private. A protected one is not accessible either.
+                    if (isPublic(constructorModifiers) || isGlobal(constructorModifiers)) {
                         hasValidNoArgConstructor = true;
                         break;
                     }
@@ -119,10 +120,7 @@ public class InvocableClassNoArgConstructorRule extends AbstractApexRule {
         return modifiers != null && modifiers.isGlobal();
     }
 
-    /**
-     * A constructor without an access modifier is private in Apex.
-     */
-    private boolean isNonPrivate(ASTModifierNode modifiers) {
-        return modifiers != null && (modifiers.isGlobal() || modifiers.isPublic() || modifiers.isProtected());
+    private boolean isPublic(ASTModifierNode modifiers) {
+        return modifiers != null && modifiers.isPublic();
     }
 }
