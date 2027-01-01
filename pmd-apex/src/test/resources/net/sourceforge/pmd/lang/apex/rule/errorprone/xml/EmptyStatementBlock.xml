@@ -174,4 +174,176 @@ trigger DisableFeedPostDeletes on FeedItem (before delete)
 }
 ]]></code>
     </test-code>
+
+    <code-fragment id="empty-constructors"><![CDATA[
+global class Foo {
+    global class GlobalConstructor {
+        global GlobalConstructor() { }
+    }
+    public class PublicConstructor {
+        public PublicConstructor() { }
+    }
+    public virtual class ProtectedConstructor {
+        protected ProtectedConstructor() { }
+    }
+    public class PrivateConstructor {
+        private PrivateConstructor() { }
+    }
+    public class TestVisibleConstructor {
+        @TestVisible
+        private TestVisibleConstructor() { }
+    }
+    public class NoModifierConstructor {
+        NoModifierConstructor() { }
+    }
+    public class ConstructorsWithParameters {
+        public ConstructorsWithParameters(Integer i) { }
+        private ConstructorsWithParameters(String s) { }
+    }
+    public class OtherMembers {
+        public OtherMembers() {
+            bar();
+        }
+        public void bar() { }
+    }
+}
+        ]]></code-fragment>
+
+    <test-code>
+        <description>Empty constructors, default properties</description>
+        <expected-problems>9</expected-problems>
+        <expected-linenumbers>3,6,9,12,15,19,22,23,29</expected-linenumbers>
+        <code-ref id="empty-constructors"/>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, both properties are true</description>
+        <rule-property name="reportEmptyPrivateNoArgConstructor">true</rule-property>
+        <rule-property name="reportEmptyNonPrivateNoArgConstructor">true</rule-property>
+        <expected-problems>9</expected-problems>
+        <expected-linenumbers>3,6,9,12,15,19,22,23,29</expected-linenumbers>
+        <code-ref id="empty-constructors"/>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, reportEmptyNonPrivateNoArgConstructor is false</description>
+        <rule-property name="reportEmptyNonPrivateNoArgConstructor">false</rule-property>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>12,15,19,22,23,29</expected-linenumbers>
+        <code-ref id="empty-constructors"/>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, reportEmptyPrivateNoArgConstructor is false</description>
+        <rule-property name="reportEmptyPrivateNoArgConstructor">false</rule-property>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>3,6,9,22,23,29</expected-linenumbers>
+        <code-ref id="empty-constructors"/>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, both properties are false</description>
+        <rule-property name="reportEmptyPrivateNoArgConstructor">false</rule-property>
+        <rule-property name="reportEmptyNonPrivateNoArgConstructor">false</rule-property>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>22,23,29</expected-linenumbers>
+        <code-ref id="empty-constructors"/>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructor that InvocableClassNoArgConstructor requires, default properties</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>5</expected-linenumbers>
+        <code><![CDATA[
+public class FlowInput {
+    @InvocableVariable
+    public String recordId;
+
+    public FlowInput() { }
+
+    public FlowInput(String recordId) {
+        this.recordId = recordId;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructor that InvocableClassNoArgConstructor requires, reportEmptyNonPrivateNoArgConstructor is false</description>
+        <rule-property name="reportEmptyNonPrivateNoArgConstructor">false</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FlowInput {
+    @InvocableVariable
+    public String recordId;
+
+    public FlowInput() { }
+
+    public FlowInput(String recordId) {
+        this.recordId = recordId;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, suppressed violations</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>10,18</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public class Nopmd {
+        public Nopmd() { } // NOPMD - needed by a flow
+    }
+    public class NopmdOnAnnotation {
+        @Deprecated // NOPMD - needed by a flow
+        public NopmdOnAnnotation() { }
+    }
+    public class NopmdBelowAnnotation {
+        @Deprecated
+        public NopmdBelowAnnotation() { } // NOPMD - does not work here, the violation is on the line above
+    }
+    public class Annotated {
+        @SuppressWarnings('PMD.EmptyStatementBlock')
+        public Annotated() { }
+    }
+    public class NotSuppressed {
+        public NotSuppressed() { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Empty constructors, violationSuppressXPath from the rule documentation</description>
+        <rule-property name="violationSuppressXPath">.[@Global = true() or @Public = true() or @Protected = true()]/parent::Method[@Constructor = true() and not(Parameter)][../Method[@Constructor = true() and Parameter]]</rule-property>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>9,12,13,16,17,22</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    public class WithOtherConstructor {
+        public WithOtherConstructor() { }
+        public WithOtherConstructor(Integer i) {
+            bar(i);
+        }
+    }
+    public class OnlyConstructor {
+        public OnlyConstructor() { }
+    }
+    public class PrivateConstructor {
+        private PrivateConstructor() { }
+        public PrivateConstructor(Integer i) { }
+    }
+    public class NoModifierConstructor {
+        NoModifierConstructor() { }
+        public NoModifierConstructor(Integer i) { }
+    }
+    public class OtherMembers {
+        public Integer i;
+
+        public void bar() { }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
