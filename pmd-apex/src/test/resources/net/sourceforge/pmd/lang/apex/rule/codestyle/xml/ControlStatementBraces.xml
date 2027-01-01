@@ -4,123 +4,46 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
 
-    <!-- Tests from IfStmtsMustUseBraces -->
     <test-code>
-        <description>IfStmtsMustUseBraces: simple failure case</description>
-        <expected-problems>1</expected-problems>
+        <description>if, else if, and else</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>4,7,9,14,24</expected-linenumbers>
         <code><![CDATA[
 public class Foo {
     void foo() {
-        if (true) x=2;
-    }
-}
-        ]]></code>
-    </test-code>
+        if (a)
+            bar(); // bad
 
-    <test-code>
-        <description>IfStmtsMustUseBraces: ok</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            x=2;
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>IfStmtsMustUseBraces: nested ifs</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            if (true) bar();
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <!-- Tests from IfElseStmtsMustUseBraces -->
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: else without braces</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            x=2;
-        } else
-            y=4;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: ok</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            x=2;
-        } else {
-            x=4;
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: two sets of missing braces</description>
-        <expected-problems>2</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true)
-            y=2;
+        if (a)
+            bar(); // bad
         else
-            x=4;
-    }
-}
-        ]]></code>
-    </test-code>
+            bar(); // bad
 
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: elseif with missing braces</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            x=2;
-        } else if (true) {
-            x = 3;
+        if (a) {
+            bar();
+        } else if (b)
+            bar(); // bad
+        else {
+            bar();
+        }
+
+        if (a) {
+            bar();
+        } else if (b) {
+            bar();
         } else
-            y=4;
-    }
-}
-        ]]></code>
-    </test-code>
+            bar(); // bad
 
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: elseif with braces after else</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true) {
-            x=2;
-        } else if (true) {
-            x = 3;
+        if (a) {
+            bar();
+        }
+
+        if (a) {
+            bar();
+        } else if (b) {
+            bar();
         } else {
-            y=4;
+            bar();
         }
     }
 }
@@ -128,161 +51,60 @@ public class Foo {
     </test-code>
 
     <test-code>
-        <description>IfElseStmtsMustUseBraces: elseif with missing braces, first braces on separate line</description>
-        <expected-problems>1</expected-problems>
+        <description>for, for-each, and while</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,6,8,10,12,14</expected-linenumbers>
         <code><![CDATA[
 public class Foo {
     void foo() {
-        if (true) // brace on separate line!
-        {
-            x=2;  // brace on separate line!
-        }  // else on separate line!
-        else
-            y=4;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>IfElseStmtsMustUseBraces: nested ifs without braces</description>
-        <expected-problems>2</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        if (true)
-            if (false)
-                x=2;
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <!-- Tests from ForLoopsMustUseBraces -->
-    <test-code>
-        <description>ForLoopsMustUseBraces: simple failure case</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (int i = 0; i < 42; i++)
-            foo();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>ForLoopsMustUseBraces: ok</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (int i = 0; i < 42; i++) {
-            foo();
-        }
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>ForLoopsMustUseBraces: for loop without increment</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (int i = 0; i < 42;)
-            foo();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>ForLoopsMustUseBraces: for loop without condition and increment</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (int i = 0; ;)
-            foo();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>ForLoopsMustUseBraces: for loop without initializer, condition and increment</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
+        for (Integer i = 0; i < 42; i++)
+            bar(); // bad
+        for (Integer i = 0; i < 42;)
+            bar(); // bad
+        for (Integer i = 0; ;)
+            bar(); // bad
         for (;;)
-            foo();
-    }
-}
-        ]]></code>
-    </test-code>
+            bar(); // bad
+        for (Account acc : accounts)
+            bar(); // bad
+        while (a)
+            bar(); // bad
 
-    <test-code>
-        <description>ForLoopsMustUseBraces: for-each, not ok</description>
-        <expected-problems>1</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (Account a : accounts)
-            foo();
-    }
-}
-        ]]></code>
-    </test-code>
-
-    <test-code>
-        <description>ForLoopsMustUseBraces: for-each, ok</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class Foo {
-    void foo() {
-        for (Account a : accounts) {
-            foo();
+        for (Integer i = 0; i < 42; i++) {
+            bar();
+        }
+        for (Account acc : accounts) {
+            bar();
+        }
+        while (a) {
+            bar();
         }
     }
 }
         ]]></code>
     </test-code>
 
-    <!-- Tests from WhileLoopsMustUseBraces -->
     <test-code>
-        <description>WhileLoopsMustUseBraces: no braces</description>
-        <expected-problems>1</expected-problems>
+        <description>nested statements</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,5,8,11,11,11</expected-linenumbers>
         <code><![CDATA[
-public class WhileLoopsNeedBraces1 {
+public class Foo {
     void foo() {
-        int x =0;
-        while (true)
-            x++;
-    }
-}
-        ]]></code>
-    </test-code>
+        if (a)
+            if (b) // bad
+                bar(); // bad
 
-    <test-code>
-        <description>WhileLoopsMustUseBraces: with braces</description>
-        <expected-problems>0</expected-problems>
-        <code><![CDATA[
-public class WhileLoopsNeedBraces2 {
-    void foo() {
-        int x =0;
-        while (true) {
-            x++;
+        if (a) {
+            if (b) bar(); // bad
         }
+
+        if (a) for (;;) while (b) bar(); // bad // bad // bad
     }
 }
         ]]></code>
     </test-code>
 
-    <!-- New tests -->
     <test-code>
         <description>loops with an empty statement</description>
         <expected-problems>4</expected-problems>
