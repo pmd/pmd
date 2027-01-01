@@ -76,4 +76,20 @@
         }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7635 Pass: Class with @InvocableVariable and a no-arg constructor with suppressed EmptyStatementBlock</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FlowInput {
+    @InvocableVariable public String recordId;
+
+    // The constructor is empty on purpose, so suppress EmptyStatementBlock
+    @SuppressWarnings('PMD.EmptyStatementBlock')
+    public FlowInput() {}
+
+    public FlowInput(String recordId) { this.recordId = recordId; }
+}
+        ]]></code>
+    </test-code>
 </test-data>

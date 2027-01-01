@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* apex-errorprone
+    * [#7635](https://github.com/pmd/pmd/issues/7635): \[apex] InvocableClassNoArgConstructor: Documentation recommends code that EmptyStatementBlock reports
 
 ### 🚨️ API Changes
 
