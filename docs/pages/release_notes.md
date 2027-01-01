@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* java-errorprone
+    * [#4862](https://github.com/pmd/pmd/issues/4862): \[java] InvalidLogMessageFormat fails to detect multi-stage string concatenations
 
 ### 🚨️ API Changes
 
