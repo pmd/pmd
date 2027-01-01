@@ -29,7 +29,7 @@ This is a {{ site.pmd.release_type }} release.
 *   The new Apex rule {% rule apex/codestyle/ControlStatementBraces %} reports every control statement whose body has no braces: `if`, `else if`, `else`, `for`, and `while`. It replaces the rules IfStmtsMustUseBraces, IfElseStmtsMustUseBraces, ForLoopsMustUseBraces, and WhileLoopsMustUseBraces, which are now deprecated (see below).
 
 #### Deprecated Rules
-*   The Apex rules {% rule apex/codestyle/IfStmtsMustUseBraces %}, {% rule apex/codestyle/IfElseStmtsMustUseBraces %}, {% rule apex/codestyle/ForLoopsMustUseBraces %}, and {% rule apex/codestyle/WhileLoopsMustUseBraces %} are deprecated and will be removed with PMD 8.0.0. Use {% rule apex/codestyle/ControlStatementBraces %} instead.
+*   The Apex rules {% rule apex/codestyle/IfStmtsMustUseBraces %}, {% rule apex/codestyle/IfElseStmtsMustUseBraces %}, {% rule apex/codestyle/ForLoopsMustUseBraces %}, and {% rule apex/codestyle/WhileLoopsMustUseBraces %} are deprecated and will be removed with PMD 8.0.0. Use {% rule apex/codestyle/ControlStatementBraces %} instead. The Apex quickstart ruleset now uses the new rule. Suppressions that name one of the deprecated rules, such as `@SuppressWarnings('PMD.IfStmtsMustUseBraces')`, do not suppress the new rule. Change the name to `PMD.ControlStatementBraces`.
 
 ### 🐛️ Fixed Issues
 * apex-codestyle
