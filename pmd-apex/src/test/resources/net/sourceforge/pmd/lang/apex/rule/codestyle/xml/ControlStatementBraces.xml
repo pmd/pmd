@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+    xmlns="http://pmd.sourceforge.net/rule-tests"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+
+    <test-code>
+        <description>if, else if, and else</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>4,7,9,14,24</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (a)
+            bar(); // bad
+
+        if (a)
+            bar(); // bad
+        else
+            bar(); // bad
+
+        if (a) {
+            bar();
+        } else if (b)
+            bar(); // bad
+        else {
+            bar();
+        }
+
+        if (a) {
+            bar();
+        } else if (b) {
+            bar();
+        } else
+            bar(); // bad
+
+        if (a) {
+            bar();
+        }
+
+        if (a) {
+            bar();
+        } else if (b) {
+            bar();
+        } else {
+            bar();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>for, for-each, and while</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,6,8,10,12,14</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        for (Integer i = 0; i < 42; i++)
+            bar(); // bad
+        for (Integer i = 0; i < 42;)
+            bar(); // bad
+        for (Integer i = 0; ;)
+            bar(); // bad
+        for (;;)
+            bar(); // bad
+        for (Account acc : accounts)
+            bar(); // bad
+        while (a)
+            bar(); // bad
+
+        for (Integer i = 0; i < 42; i++) {
+            bar();
+        }
+        for (Account acc : accounts) {
+            bar();
+        }
+        while (a) {
+            bar();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>nested statements</description>
+        <expected-problems>6</expected-problems>
+        <expected-linenumbers>4,5,8,11,11,11</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (a)
+            if (b) // bad
+                bar(); // bad
+
+        if (a) {
+            if (b) bar(); // bad
+        }
+
+        if (a) for (;;) while (b) bar(); // bad // bad // bad
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>loops with an empty statement</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>3,4,5,6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        for (Integer i = 0; i < 42; i++); // bad
+        for (;;); // bad
+        for (Account a : accounts); // bad
+        while (bar()); // bad
+
+        for (Integer i = 0; i < 42; i++) { }
+        for (Account a : accounts) { }
+        while (bar()) { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>for loop over a SOQL query</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>4</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        for (Account a : [SELECT Id FROM Account])
+            bar(a); // bad
+
+        for (Account a : [SELECT Id FROM Account]) {
+            bar(a);
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>every kind of statement as the body</description>
+        <expected-problems>22</expected-problems>
+        <expected-linenumbers>3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (a) x = 1; // bad
+        if (a) x++; // bad
+        if (a) bar(); // bad
+        if (a) Integer y = 1; // bad
+        if (a) insert acc; // bad
+        if (a) update acc; // bad
+        if (a) upsert acc; // bad
+        if (a) delete acc; // bad
+        if (a) undelete acc; // bad
+        if (a) merge acc duplicate; // bad
+        if (a) throw new FooException(); // bad
+        if (a) return; // bad
+        if (a) if (b) { bar(); } // bad
+        if (a) switch on x { when 1 { bar(); } } // bad
+        if (a) for (Integer i = 0; i < 42; i++) { bar(); } // bad
+        if (a) for (Account acc : accounts) { bar(); } // bad
+        if (a) while (b) { bar(); } // bad
+        if (a) do { bar(); } while (b); // bad
+        if (a) try { bar(); } finally { baz(); } // bad
+        if (a) System.runAs(u) { bar(); } // bad
+        while (a) {
+            if (b) continue; // bad
+            if (c) break; // bad
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>blocks that always have braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    static {
+        bar();
+    }
+
+    {
+        bar();
+    }
+
+    public Integer automatic { get; set; }
+
+    public Integer property {
+        get {
+            return 1;
+        }
+        set {
+            bar();
+        }
+    }
+
+    public Foo() {
+        bar();
+    }
+
+    void foo() {
+        do {
+            bar();
+        } while (a);
+
+        switch on x {
+            when 1, 2 {
+                bar();
+            }
+            when null {
+            }
+            when else {
+                bar();
+            }
+        }
+
+        switch on record {
+            when Account acc {
+                bar();
+            }
+        }
+
+        try {
+            bar();
+        } catch (DmlException e) {
+            bar();
+        } catch (Exception e) {
+        } finally {
+            bar();
+        }
+
+        System.runAs(u) {
+            bar();
+        }
+
+        {
+            bar();
+        }
+    }
+
+    abstract class Inner {
+        abstract void noBody();
+    }
+
+    interface Api {
+        void noBody();
+    }
+
+    enum Color { RED, GREEN }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>empty blocks with braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public virtual class Foo {
+    static { }
+
+    { }
+
+    public Integer property {
+        get { return 1; }
+        set { }
+    }
+
+    public Foo() { }
+
+    private Foo(Integer i) {
+        // empty on purpose
+    }
+
+    public virtual void foo() { }
+
+    void bar() {
+        if (a) { } else if (b) { } else { }
+        for (Integer i = 0; i < 42; i++) { }
+        for (Account acc : accounts) { }
+        while (a) { }
+        do { } while (a);
+        switch on x { when 1 { } when else { } }
+        switch on record { when Account acc { } }
+        try { } catch (Exception e) { } finally { }
+        System.runAs(u) { }
+        { }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>missing braces inside blocks that always have braces</description>
+        <expected-problems>10</expected-problems>
+        <expected-linenumbers>3,7,12,19,24,27,32,34,36,40</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    static {
+        if (a) bar(); // bad
+    }
+
+    {
+        if (a) bar(); // bad
+    }
+
+    public Integer property {
+        get {
+            if (a) return 1; // bad
+            return 2;
+        }
+    }
+
+    void foo() {
+        do {
+            if (a) bar(); // bad
+        } while (a);
+
+        switch on x {
+            when 1 {
+                if (a) bar(); // bad
+            }
+            when else {
+                while (a) bar(); // bad
+            }
+        }
+
+        try {
+            if (a) bar(); // bad
+        } catch (Exception e) {
+            if (a) bar(); // bad
+        } finally {
+            if (a) bar(); // bad
+        }
+
+        System.runAs(u) {
+            for (Account acc : accounts) insert acc; // bad
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>comments and line breaks before the brace</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>11,13</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (a) /* comment */ {
+            bar();
+        } /* comment */ else // comment
+        {
+            bar();
+        }
+
+        while (a) // { comment
+            bar(); // bad
+
+        for (Account acc : accounts) /* { */ bar(); // bad
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>trigger</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>2,5,12,16</expected-linenumbers>
+        <code><![CDATA[
+trigger FooTrigger on Account (before insert, before update) {
+    if (Trigger.isInsert) foo(); // bad
+
+    for (Account acc : Trigger.new)
+        foo(); // bad
+
+    if (Trigger.isUpdate) {
+        foo();
+    }
+
+    {
+        if (a) foo(); // bad
+    }
+
+    private void bar() {
+        if (a) foo(); // bad
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>anonymous Apex</description>
+        <expected-problems>3</expected-problems>
+        <expected-linenumbers>4,7,14</expected-linenumbers>
+        <code><![CDATA[
+Integer i = 0;
+
+void foo() {
+    if (a) i++; // bad
+}
+
+if (a) foo(); // bad
+
+while (i < 42) {
+    foo();
+}
+
+{
+    for (Account acc : accounts) foo(); // bad
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>suppressed violations</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    @SuppressWarnings('PMD.ControlStatementBraces')
+    void suppressed() {
+        if (a) bar();
+    }
+
+    void foo() {
+        if (a) bar(); // NOPMD
+        if (a) bar(); // bad
+    }
+}
+        ]]></code>
+    </test-code>
+</test-data>
