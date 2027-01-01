@@ -22,7 +22,7 @@ untouched, files with violations will be listed with full detail. Therefore, its
 ### Enabling incremental analysis
 
 Incremental analysis is enabled automatically once a location to store the cache has been defined.
-From command-line that is done through the [`-cache`](pmd_userdocs_cli_reference.html#cache) argument, but support for the feature is
+From command-line that is done through the [`-cache`](pmd_userdocs_cli_reference.html#-cache) argument, but support for the feature is
 available for tools integrating PMD such as [Ant](pmd_userdocs_tools_ant.html),
 [Maven](pmd_userdocs_tools_maven.html), and [Gradle](pmd_userdocs_tools_gradle.html).
 
@@ -31,7 +31,7 @@ available for tools integrating PMD such as [Ant](pmd_userdocs_tools_ant.html),
 
 By default, PMD will suggest to use an analysis cache by logging a warning.
 If you'd like to disable this warning, or ignore the analysis cache for a
-few runs, you can use the [`-no-cache`](pmd_userdocs_cli_reference.html#no-cache) switch.
+few runs, you can use the [`-no-cache`](pmd_userdocs_cli_reference.html#-no-cache) switch.
 
 
 ### FAQ
@@ -44,7 +44,7 @@ On the following reasons, the complete cache file is considered invalid:
   a cache file created with a different version is considered invalid. The version comparison is exact.
 * The used ruleset has been changed. If the ruleset is changed in any way (e.g. adding/removing rules, changing
   rule properties, ...), the cache is considered invalid.
-* The [`auxclasspath`](pmd_userdocs_cli_reference.html#auxclasspath) changed. The auxclasspath is used during
+* The [`auxclasspath`](pmd_userdocs_cli_reference.html#-aux-classpath) changed. The auxclasspath is used during
   type resolution. A changed auxclasspath can result for rules, that use type resolution, in different
   violations. Usually, if the auxclasspath is correct and type resolution works, the rules report less false-positives.
   To make sure, the correct violations are reported, the cache is considered invalid, if the auxclasspath has changed.

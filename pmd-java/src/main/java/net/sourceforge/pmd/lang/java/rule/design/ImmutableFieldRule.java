@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.AccessType;
 import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
+import net.sourceforge.pmd.lang.java.ast.ASTInitializer;
 import net.sourceforge.pmd.lang.java.ast.ASTLambdaExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
 import net.sourceforge.pmd.lang.java.ast.ASTVariableId;
@@ -48,7 +49,8 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
     private static final Function<Object, JavaNode> INTERESTING_ANCESTOR =
         NodeStream.asInstanceOf(ASTLambdaExpression.class,
                                 ASTTypeDeclaration.class,
-                                ASTConstructorDeclaration.class);
+                                ASTConstructorDeclaration.class,
+                                ASTInitializer.class);
 
     public ImmutableFieldRule() {
         super(ASTFieldDeclaration.class);
@@ -60,11 +62,13 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
         RuleContext ctx = (RuleContext) data;
         ASTTypeDeclaration enclosingType = field.getEnclosingType();
         if (field.getEffectiveVisibility().isAtMost(Visibility.V_PRIVATE)
-            && !field.getModifiers().hasAny(JModifier.VOLATILE, JModifier.STATIC, JModifier.FINAL)
+            && !field.getModifiers().hasAny(JModifier.VOLATILE, JModifier.FINAL)
             && !JavaAstUtils.hasAnyAnnotation(enclosingType, INVALIDATING_CLASS_ANNOT)
             && !JavaAstUtils.hasAnyAnnotation(field, INVALIDATING_FIELD_ANNOT)) {
 
             DataflowResult dataflow = DataflowPass.getDataflowResult(field.getRoot());
+            // a static field is only reported if it is never written to
+            boolean isStatic = field.isStatic();
 
             outer:
             for (ASTVariableId varId : field.getVarIds()) {
@@ -73,9 +77,12 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                 for (ASTNamedReferenceExpr usage : varId.getLocalUsages()) {
                     if (usage.getAccessType() == AccessType.WRITE) {
                         hasWrite = true;
+                        if (isStatic) {
+                            continue outer;
+                        }
 
                         JavaNode enclosing = usage.ancestors().map(INTERESTING_ANCESTOR).first();
-                        if (!(enclosing instanceof ASTConstructorDeclaration)
+                        if (!isConstructorOrInstanceInitializer(enclosing)
                             || enclosing.getEnclosingType() != enclosingType) {
                             continue outer; // written-to outside ctor
                         }
@@ -88,7 +95,6 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
                 boolean isBlank = varId.getInitializer() == null;
 
                 if (!hasWrite && !isBlank) {
-                    //todo this case may also handle static fields easily.
                     ctx.addViolation(varId, varId.getName());
                 } else if (hasWrite && defaultValueDoesNotReachEndOfCtor(dataflow, varId)) {
                     ctx.addViolation(varId, varId.getName());
@@ -97,6 +103,11 @@ public class ImmutableFieldRule extends AbstractJavaRulechainRule {
 
         }
         return null;
+    }
+
+    private static boolean isConstructorOrInstanceInitializer(JavaNode node) {
+        return node instanceof ASTConstructorDeclaration
+            || node instanceof ASTInitializer && !((ASTInitializer) node).isStatic();
     }
 
     private boolean defaultValueDoesNotReachEndOfCtor(DataflowResult dataflow, ASTVariableId varId) {

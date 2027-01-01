@@ -96,4 +96,17 @@ class KotlinIsNullableFunctionTest extends BaseKotlinXPathFunctionTest {
         assertNoErrors(report);
         assertViolationAtLine(report, 1, "Expected violation on VariableDeclaration 'a' (String?)");
     }
+
+    @Test
+    void isNullableDoesNotLeakLoopVariableOntoForStatement() {
+        String code = "fun f(items: List<String?>) {\n  for (s in items) { }\n}";
+        Report forStatement = runXPath("//ForStatement[pmd-kotlin:isNullable()]", code);
+        assertNoErrors(forStatement);
+        assertNoViolationAtLine(forStatement, 2,
+                "ForStatement must not inherit nullability of loop variable 's' (String?)");
+
+        Report variable = runXPath("//ForStatement/VariableDeclaration[pmd-kotlin:isNullable()]", code);
+        assertNoErrors(variable);
+        assertViolationAtLine(variable, 2, "Expected violation on loop variable 's' (String?)");
+    }
 }

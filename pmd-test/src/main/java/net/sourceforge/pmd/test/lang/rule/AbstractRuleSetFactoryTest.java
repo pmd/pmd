@@ -62,6 +62,7 @@ import net.sourceforge.pmd.lang.rule.RuleSetWriter;
 import net.sourceforge.pmd.lang.rule.impl.UnnecessaryPmdSuppressionRule;
 import net.sourceforge.pmd.lang.rule.xpath.XPathRule;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
+import net.sourceforge.pmd.util.internal.ResourceLoader;
 import net.sourceforge.pmd.util.internal.xml.XmlUtil;
 import net.sourceforge.pmd.util.log.internal.MessageReporterBase;
 
@@ -479,8 +480,9 @@ public abstract class AbstractRuleSetFactoryTest {
         }
     }
 
-    private static InputStream loadResourceAsStream(String resource) {
-        return AbstractRuleSetFactoryTest.class.getClassLoader().getResourceAsStream(resource);
+    private static InputStream loadResourceAsStream(String resource) throws IOException {
+        // resolves PMD's own rulesets under META-INF/pmd/ as well
+        return new ResourceLoader(AbstractRuleSetFactoryTest.class.getClassLoader()).loadClassPathResourceAsStream(resource);
     }
 
     private void testRuleSet(String fileName) throws IOException, SAXException {

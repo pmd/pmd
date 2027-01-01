@@ -21,7 +21,7 @@ class RulesetFactoryTest {
     void nothingToTest() throws IOException {
         Properties props = new Properties();
         props.load(RulesetFactoryTest.class.getClassLoader()
-            .getResourceAsStream("category/scala/categories.properties"));
+            .getResourceAsStream("META-INF/pmd/category/scala/categories.properties"));
         assertEquals("", props.get("rulesets.filenames"),
             "Once rulesets are added, this should extend AbstractRuleSetFactoryTest");
     }

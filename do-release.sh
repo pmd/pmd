@@ -131,8 +131,8 @@ echo
 echo "*   Update date info in **docs/_config.yml**."
 echo "    date: $(date -u +%Y-%m-%d)"
 echo
-echo "*   Update **pmd-apex/src/main/resources/rulesets/apex/quickstart.xml** and"
-echo "    **pmd-java/src/main/resources/rulesets/java/quickstart.xml** with the new rules."
+echo "*   Update **pmd-apex/src/main/resources/META-INF/pmd/rulesets/apex/quickstart.xml** and"
+echo "    **pmd-java/src/main/resources/META-INF/pmd/rulesets/java/quickstart.xml** with the new rules."
 echo
 echo "*   Update **../pmd.github.io/_config.yml** to mention the new release"
 echo

@@ -1,14 +1,14 @@
 ---
 title: Writing documentation
 tags: [devdocs]
-last_updated: September 2026 (7.28.0)
+last_updated: December 2026 (7.31.0)
 permalink: pmd_devdocs_writing_documentation.html
 keywords: documentation, jekyll, markdown
 author: Andreas Dangel <andreas.dangel@adangel.org>
 ---
 
 PMD's documentation uses [Jekyll](https://jekyllrb.com/) with
-the [I'd rather be writing Jekyll Theme](http://idratherbewriting.com/documentation-theme-jekyll/index.html).
+the [I'd rather be writing Jekyll Theme](https://idratherbewriting.com/documentation-theme-jekyll/index.html).
 
 Here are some quick tips.
 
@@ -32,8 +32,8 @@ This makes it easy to view the documentation also offline.
 ### Rule documentation
 
 The categories for a language `%lang%` are located in
-`pmd-%lang%/src/main/resources/category/%lang% `. So for Java the categories
-can be found under [pmd-java/src/main/resources/category/java](https://github.com/pmd/pmd/tree/main/pmd-java/src/main/resources/category/java).
+`pmd-%lang%/src/main/resources/META-INF/pmd/category/%lang% `. So for Java the categories
+can be found under [pmd-java/src/main/resources/META-INF/pmd/category/java](https://github.com/pmd/pmd/tree/main/pmd-java/src/main/resources/META-INF/pmd/category/java).
 The XML category files in this directory are transformed during build into markdown pages
 describing the rules they contain. These pages are placed under `docs/` like the handwritten
 documentation, and are then rendered with Jekyll like the rest of them. The rule documentation
@@ -90,7 +90,7 @@ For the implementation of these tags, see the [_plugins](https://github.com/pmd/
 
 There are two ways, to execute jekyll:
 
-1.  Using [bundler](http://bundler.io/). This will install all the needed ruby packages locally and execute jekyll:
+1.  Using [bundler](https://bundler.io/). This will install all the needed ruby packages locally and execute jekyll:
 
         # this is required only once, to download and install the dependencies
         bundle install
@@ -155,7 +155,7 @@ page.
 
 A **summary** can also be provided. It will be added in a box before the content.
 
-For a more exhaustive list, see [Pages - Frontmatter](http://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter).
+For a more exhaustive list, see [Pages - Frontmatter](https://idratherbewriting.com/documentation-theme-jekyll/mydoc_pages.html#frontmatter).
 
 
 ## Alerts and Callouts
@@ -209,5 +209,20 @@ public class Foo {
 
 ## Checking for dead links
 
-`mvn verify -pl pmd-doc`. This only checks links within the site. HTTP links can be checked
-by specifying `-Dpmd.doc.checkExternalLinks=true` on the command line.
+We use html-proofer to find dead links in the generated html pages.
+
+The script inside the `docs/` folder
+```shell
+bash build-docs.sh
+```
+executes this check for internal links automatically after building an offline site locally.
+
+To skip the internal link check, run
+```shell
+bash build-docs.sh --skip-check
+```
+
+To check external links as well, run
+```shell
+bash build-docs.sh --external-check
+```

@@ -37,7 +37,7 @@ class RuleSetResolverTest {
 
     @Test
     void testAdditionalRulesetPattern() {
-        String filePath = FilenameUtils.normalize("/home/foo/pmd/pmd-java/src/main/resources/rulesets/java/quickstart.xml");
+        String filePath = FilenameUtils.normalize("/home/foo/pmd/pmd-java/src/main/resources/META-INF/pmd/rulesets/java/quickstart.xml");
         assertTrue(GenerateRuleDocsCmd.ADDITIONAL_RULESET_PATTERN.matcher(filePath).matches());
     }
 }

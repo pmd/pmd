@@ -72,7 +72,7 @@ while retaining the full support of the underlying language. That means:<br><br>
         [`UnavailableFunctionTest`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/test/java/net/sourceforge/pmd/lang/swift/rule/bestpractices/UnavailableFunctionTest.java)
         for example)*
     *   Create a category rule set for your dialect *(see
-        [`category/swift/bestpractices.xml`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/main/resources/category/swift/bestpractices.xml)
+        [`category/swift/bestpractices.xml`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/main/resources/META-INF/pmd/category/swift/bestpractices.xml)
         for example)*
     *   Place the test XML file with the test cases in the correct location
     *   When executing the test class

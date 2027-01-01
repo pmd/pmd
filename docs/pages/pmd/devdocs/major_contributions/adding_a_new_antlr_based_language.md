@@ -254,7 +254,7 @@ definitely don't come for free. It is much effort and requires perseverance to i
         [`UnavailableFunctionTest`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/test/java/net/sourceforge/pmd/lang/swift/rule/bestpractices/UnavailableFunctionTest.java)
         for example)*
     *   Create a category rule set for your language *(see
-        [`pmd-swift/src/main/resources/bestpractices.xml`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/main/resources/category/swift/bestpractices.xml)
+        [`pmd-swift/src/main/resources/META-INF/pmd/category/swift/bestpractices.xml`](https://github.com/pmd/pmd/blob/main/pmd-swift/src/main/resources/META-INF/pmd/category/swift/bestpractices.xml)
         for example)*
     *   Place the test XML file with the test cases in the correct location
     *   When executing the test class
