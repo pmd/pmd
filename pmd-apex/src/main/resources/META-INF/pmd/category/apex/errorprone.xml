@@ -550,10 +550,7 @@ public class Foo {
             Apex classes containing @InvocableVariable properties used for flow parameters must expose a visible, zero-argument constructor
             to prevent runtime instantiation errors under modern Salesforce API versions.
 
-            **Conflict with another rule:** {% rule EmptyStatementBlock %} reports this constructor by default if it is empty. If you use both rules, there are two ways to avoid this, and the example shows both:
-
-            - If another constructor accepts default values, call it from the no-arg constructor, for example `this(200);`. Use `this(null);` only if that constructor can handle `null`.
-            - If the constructor must stay empty, [suppress the violation](pmd_userdocs_suppressing_warnings.html) with `@SuppressWarnings('PMD.EmptyStatementBlock')` on the constructor, or with `// NOPMD`, which suppresses the violations of all rules on that line.
+            **Conflict with another rule:** {% rule EmptyStatementBlock %} reports this constructor by default if it is empty. If you use both rules, [suppress the violation](pmd_userdocs_suppressing_warnings.html) with `@SuppressWarnings('PMD.EmptyStatementBlock')` on the constructor, as the example shows, or with `// NOPMD`, which suppresses the violations of all rules on that line.
         </description>
         <priority>3</priority>
         <example>
@@ -564,18 +561,7 @@ public class FlowInput {
     public FlowInput(String recordId) { this.recordId = recordId; }
 }
 
-// GOOD: Explicit zero-arg constructor that calls the other constructor with a default value
-public class FlowInput {
-    @InvocableVariable public Integer maxRecords;
-
-    public FlowInput() {
-        this(200);
-    }
-
-    public FlowInput(Integer maxRecords) { this.maxRecords = maxRecords; }
-}
-
-// GOOD: Explicit zero-arg constructor that is empty on purpose
+// GOOD: Explicit zero-arg constructor alongside customized signature
 public class FlowInput {
     @InvocableVariable public String recordId;
 
