@@ -145,16 +145,7 @@
    </rule>
 
    <!-- BRACES -->
-   <rule ref="category/apex/codestyle.xml/IfStmtsMustUseBraces" message="Avoid using if statements without curly braces">
-      <priority>3</priority>
-   </rule>
-   <rule ref="category/apex/codestyle.xml/WhileLoopsMustUseBraces" message="Avoid using 'while' statements without curly braces">
-      <priority>3</priority>
-   </rule>
-   <rule ref="category/apex/codestyle.xml/IfElseStmtsMustUseBraces" message="Avoid using 'if...else' statements without curly braces">
-      <priority>3</priority>
-   </rule>
-   <rule ref="category/apex/codestyle.xml/ForLoopsMustUseBraces" message="Avoid using 'for' statements without curly braces">
+   <rule ref="category/apex/codestyle.xml/ControlStatementBraces" message="Avoid using control statements without curly braces">
       <priority>3</priority>
    </rule>
 
