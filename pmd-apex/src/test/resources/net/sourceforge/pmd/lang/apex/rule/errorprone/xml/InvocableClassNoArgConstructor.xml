@@ -76,4 +76,18 @@
         }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7635 Pass: Class with @InvocableVariable and a no-arg constructor that only returns</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class FlowInput {
+    @InvocableVariable public String recordId;
+    public FlowInput() {
+        return; // not empty, so EmptyStatementBlock does not report it
+    }
+    public FlowInput(String recordId) { this.recordId = recordId; }
+}
+        ]]></code>
+    </test-code>
 </test-data>

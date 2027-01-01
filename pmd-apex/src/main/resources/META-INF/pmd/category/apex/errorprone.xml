@@ -562,7 +562,9 @@ public class FlowInput {
 // GOOD: Explicit zero-arg constructor alongside customized signature
 public class FlowInput {
     @InvocableVariable public String recordId;
-    public FlowInput() {}
+    public FlowInput() {
+        return; // not empty, so EmptyStatementBlock does not report it
+    }
     public FlowInput(String recordId) { this.recordId = recordId; }
 }
 ]]>
