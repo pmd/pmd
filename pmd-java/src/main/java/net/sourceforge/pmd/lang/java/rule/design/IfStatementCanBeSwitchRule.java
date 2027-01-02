@@ -14,6 +14,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
+import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
@@ -75,12 +76,12 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
         StablePathMatcher checkSubjectMatcher = StablePathMatcher.matching(checkSubject);
         if (checkSubjectMatcher != null) {
             List<ASTIfStatement> branches = new ArrayList<>();
-            branches.add(node);
-            node.descendants(ASTIfStatement.class)
-                    .filter(ifStatement -> ifStatement.getParent() instanceof ASTIfStatement
-                            && ((ASTIfStatement) ifStatement.getParent()).getElseBranch() == ifStatement)
-                    .forEach(branches::add);
-            
+            ASTStatement current = node;
+            while (current instanceof ASTIfStatement) {
+                branches.add((ASTIfStatement) current);
+                current = ((ASTIfStatement) current).getElseBranch();
+            }
+
             if (branches.size() < countLimit) {
                 return null;
             }
