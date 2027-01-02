@@ -99,6 +99,15 @@ class Tester {
         }
     }
 
+    // variant with method call as last branch
+    public void handle2(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i == 3) {
+        } else if (cond(i)) {
+        }
+    }
+
     private static boolean cond(int i) {
         return false;
     }
@@ -169,7 +178,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings</description>
+        <description>Checks for strings -- null safe</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>3</expected-linenumbers>
         <code><![CDATA[
@@ -184,7 +193,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings -- null safe</description>
+        <description>Checks for strings -- not null safe</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -192,6 +201,21 @@ class Tester {
         if ("a".equals(s)) {
         } else if ("b".equals(s)) {
         } else if ("c".equals(s)) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for strings -- not null safe with one null safe branch</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object s) {
+        if ("a".equals(s)) {
+        } else if ("b".equals(s)) {
+        } else if ("c".equals(s)) {
+        } else if (s instanceof Long) {
         }
     }
 }
@@ -369,5 +393,25 @@ class Tester {
 }
 ]]></code>
         <source-type>java 21</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Report any if with minimumBranches=1</description>
+        <rule-property name="minimumBranches">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,8</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        }
+    }
+
+    void handle(int i) {
+        if (i == 1) {
+        }
+    }
+}
+]]></code>
     </test-code>
 </test-data>

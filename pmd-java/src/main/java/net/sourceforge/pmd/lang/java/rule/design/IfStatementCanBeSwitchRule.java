@@ -6,12 +6,14 @@ package net.sourceforge.pmd.lang.java.rule.design;
 
 import static net.sourceforge.pmd.properties.NumericConstraints.positive;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.sourceforge.pmd.lang.java.ast.ASTAssignableExpr.ASTNamedReferenceExpr;
 import net.sourceforge.pmd.lang.java.ast.ASTExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTIfStatement;
 import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
-import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
 import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
@@ -46,7 +48,6 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
     private int countLimit;
     private boolean onlyNullSafe;
     private boolean includeInstanceof;
-    private boolean nullHandled;
 
     public IfStatementCanBeSwitchRule() {
         super(ASTIfStatement.class);
@@ -70,19 +71,52 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             return null;
         }
         RuleContext ctx = (RuleContext) data;
-        nullHandled = !onlyNullSafe;
         ASTExpression checkSubject = extractCheckSubject(node);
-        if (checkSubject != null) {
-            nullHandled = nullHandled || checkSubject.getTypeMirror().isPrimitive();
-            StablePathMatcher checkSubjectMatcher = StablePathMatcher.matching(checkSubject);
-            if (checkSubjectMatcher != null) {
-                ASTStatement elseBranch = node.getElseBranch();
-                if (elseBranch instanceof ASTIfStatement) {
-                    checkIfStatement((ASTIfStatement) elseBranch, checkSubjectMatcher, node, countLimit - 1, ctx);
+        StablePathMatcher checkSubjectMatcher = StablePathMatcher.matching(checkSubject);
+        if (checkSubjectMatcher != null) {
+            List<ASTIfStatement> branches = new ArrayList<>();
+            branches.add(node);
+            node.descendants(ASTIfStatement.class)
+                    .filter(ifStatement -> ifStatement.getParent() instanceof ASTIfStatement
+                            && ((ASTIfStatement) ifStatement.getParent()).getElseBranch() == ifStatement)
+                    .forEach(branches::add);
+            
+            if (branches.size() < countLimit) {
+                return null;
+            }
+
+            boolean allMatch = true;
+            boolean nullHandled = isNullHandled(checkSubject);
+            for (ASTIfStatement ifStatement : branches) {
+                ASTExpression branchCheckSubject = extractCheckSubject(ifStatement);
+                if (!checkSubjectMatcher.matches(branchCheckSubject)) {
+                    allMatch = false;
+                    break;
                 }
+                nullHandled = nullHandled && isNullHandled(branchCheckSubject);
+            }
+            if (allMatch && (nullHandled || !onlyNullSafe)) {
+                ctx.addViolation(node);
             }
         }
         return null;
+    }
+    
+    // checks whether the expression in an if statement would be null safe
+    // note: only specific expression are expected here: VariableAccess, method call for equals
+    private boolean isNullHandled(ASTExpression expression) {
+        if (expression.getTypeMirror().isPrimitive()) {
+            return true;
+        }
+        if (expression.getParent() instanceof ASTInfixExpression
+                && ((ASTInfixExpression) expression.getParent()).getOperator() == BinaryOp.INSTANCEOF) {
+            return true; // if switch uses patterns, it can include null branch too
+        }
+        if (expression.getParent() instanceof ASTMethodCall
+                && ((ASTMethodCall) expression.getParent()).getQualifier() == expression) {
+            return true;
+        }
+        return false;
     }
 
     private ASTExpression extractCheckSubject(ASTIfStatement node) {
@@ -105,7 +139,6 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                 && condition instanceof ASTInfixExpression
                 && ((ASTInfixExpression) condition).getOperator() == BinaryOp.INSTANCEOF) {
             checkSubject = ((ASTInfixExpression) condition).getLeftOperand();
-            nullHandled = true; // if switch uses patterns, it can include null branch too
         }
         if (condition instanceof ASTMethodCall && EQUALS_METHOD.matchesCall(condition)) {
             ASTExpression left = ((ASTMethodCall) condition).getQualifier();
@@ -113,7 +146,6 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             if (left != null && isConstantOrEnum(left)) {
                 checkSubject = right;
             } else if (isConstantOrEnum(right)) {
-                nullHandled = true;
                 checkSubject = left;
             }
         }
@@ -150,20 +182,4 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                 && expression.getSignature().getSymbol() instanceof JFieldSymbol
                 && ((JFieldSymbol) expression.getSignature().getSymbol()).isEnumConstant();
     }
-
-    private void checkIfStatement(ASTIfStatement elseIfStatement, StablePathMatcher parentSubject, ASTIfStatement root,
-                                  int limit, RuleContext ctx) {
-        ASTExpression checkSubject = extractCheckSubject(elseIfStatement);
-        if (!parentSubject.matches(checkSubject)) {
-            return;
-        }
-        if (limit == 1 && nullHandled) {
-            ctx.addViolation(root);
-            return;
-        }
-        if (elseIfStatement.getElseBranch() instanceof ASTIfStatement) {
-            checkIfStatement((ASTIfStatement) elseIfStatement.getElseBranch(), parentSubject, root, limit - 1, ctx);
-        }
-    }
-
 }
