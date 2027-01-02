@@ -39,28 +39,28 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             = PropertyFactory.booleanProperty("onlyNullSafe")
             .desc("Only suggest to use switch if the expression cannot be null")
             .defaultValue(true).build();
-    private static final PropertyDescriptor<Boolean> INCLUDE_INSTANCEOF
-            = PropertyFactory.booleanProperty("includeInstanceof")
-            .desc("Include instanceof checks in the branch count")
-            .defaultValue(true).build();
+    private static final PropertyDescriptor<Boolean> ALWAYS_INCLUDE_INSTANCEOF
+            = PropertyFactory.booleanProperty("alwaysIncludeInstanceof")
+            .desc("Include instanceof checks also for Java versions before Java 21")
+            .defaultValue(false).build();
 
     private static final InvocationMatcher EQUALS_METHOD = InvocationMatcher.parse("_#equals(java.lang.Object)");
     private int countLimit;
     private boolean onlyNullSafe;
-    private boolean includeInstanceof;
+    private boolean alwaysIncludeInstanceof;
 
     public IfStatementCanBeSwitchRule() {
         super(ASTIfStatement.class);
         definePropertyDescriptor(MINIMUM_BRANCHES);
         definePropertyDescriptor(ONLY_NULL_SAFE);
-        definePropertyDescriptor(INCLUDE_INSTANCEOF);
+        definePropertyDescriptor(ALWAYS_INCLUDE_INSTANCEOF);
     }
 
     @Override
     public void start(RuleContext context) {
         countLimit = getProperty(MINIMUM_BRANCHES);
         onlyNullSafe = getProperty(ONLY_NULL_SAFE);
-        includeInstanceof = getProperty(INCLUDE_INSTANCEOF);
+        alwaysIncludeInstanceof = getProperty(ALWAYS_INCLUDE_INSTANCEOF);
         super.start(context);
     }
 
@@ -127,8 +127,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                 checkSubject = null;
             }
         }
-        if (includeInstanceof
-                && supportsPatternMatchingForSwitch(node)
+        if ((alwaysIncludeInstanceof || supportsPatternMatchingForSwitch(node))
                 && condition instanceof ASTInfixExpression
                 && ((ASTInfixExpression) condition).getOperator() == BinaryOp.INSTANCEOF) {
             checkSubject = ((ASTInfixExpression) condition).getLeftOperand();

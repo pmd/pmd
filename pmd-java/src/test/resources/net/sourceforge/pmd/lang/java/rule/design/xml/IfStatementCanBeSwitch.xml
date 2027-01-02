@@ -70,7 +70,7 @@ class Tester {
 
     <test-code>
         <description>Mix of instanceof and equality branches, instanceof ignored</description>
-        <rule-property name="includeInstanceof">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
         <expected-problems>0</expected-problems>
         <code>
 class Tester {
@@ -83,6 +83,7 @@ class Tester {
     }
 }
         </code>
+        <source-type>java 17</source-type>
     </test-code>
 
 
@@ -118,7 +119,7 @@ class Tester {
     <test-code>
         <description>Many if statements, instanceof excluded</description>
         <rule-property name="onlyNullSafe">false</rule-property>
-        <rule-property name="includeInstanceof">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -130,11 +131,30 @@ class Tester {
     }
 }
         ]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof excluded, but java 21 supports it, it should be reported anyway</description>
+        <rule-property name="onlyNullSafe">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 21</source-type>
     </test-code>
 
     <test-code>
         <description>Many if statements, instanceof not supported by Java</description>
-        <rule-property name="includeInstanceof">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -146,6 +166,24 @@ class Tester {
     }
 }
         ]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof not supported by Java, but still reported</description>
+        <rule-property name="alwaysIncludeInstanceof">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 17</source-type>
     </test-code>
 
     <test-code>
