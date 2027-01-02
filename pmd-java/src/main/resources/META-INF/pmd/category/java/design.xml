@@ -814,7 +814,16 @@ of Object-Oriented Systems.* Springer, Berlin, 1 edition, October 2006. Page 80.
           class="net.sourceforge.pmd.lang.java.rule.design.IfStatementCanBeSwitchRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#ifstatementcanbeswitch">
         <description>
-            Long sequence of `if` statements can be harder to read then the equivalent switch statement.
+            Long chains of `if` statements can be harder to read then the equivalent switch statement
+            or switch expressions.
+
+            The rule detects both if statements that do an equality check and statements that do `instanceof`
+            checks. The latter can be replaced by a switch since Java 21 using pattern matching. By default,
+            the rule only reports such if statements for Java 21+. Set the property
+            `alwaysIncludeInstanceof` to `true` to report such if chains also for older versions of Java.
+            It's often possible to do other refactoring without using pattern matching.
+
+            The rule also allows configuring the minimal number of branches and null safety handling.
         </description>
         <priority>3</priority>
         <example>

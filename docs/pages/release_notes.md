@@ -30,11 +30,13 @@ This is a {{ site.pmd.release_type }} release.
     finds long chains of if-else statements. Such chains should be replaced by switch statements
     or switch expressions to make the code more readable. The rule detects both if statements that do
     an equality check and statements that do `instanceof` checks. The latter can be replaced by a switch
-    since Java 21, for older versions of Java it's often possible to do other refactoring. Reporting
-    for `instanceof` checks can be turned off by changing the `includeInstanceof` property,
-    the rule also allows configuring the minimal number of branches and null safety handling.
+    since Java 21. It's not reported by default for older versions of Java, but it's often possible to do
+    other refactoring. Enable reporting for `instanceof` by changing the `alwaysIncludeInstanceof` property.
+    The rule also allows configuring the minimal number of branches and null safety handling.
 
 ### 🐛️ Fixed Issues
+* java-design
+    * [#2982](https://github.com/pmd/pmd/issues/2982): \[java] New Rule: IfStatementCanBeSwitch
 
 ### 🚨️ API Changes
 
