@@ -84,8 +84,8 @@ public final class XmlTreeRenderer implements TreeRenderer {
 
     private void renderProlog(Appendable out) throws IOException {
         out.append("<?xml version=").append(attrDelim).append("1.0").append(attrDelim)
-           .append(" encoding=").append(attrDelim).append("UTF-8").append(attrDelim)
-           .append(" ?>").append(strategy.lineSeparator);
+            .append(" encoding=").append(attrDelim).append("UTF-8").append(attrDelim)
+            .append(" ?>").append(strategy.lineSeparator);
     }
 
     private void renderSubtree(int depth, Node node, Appendable out) throws IOException {
@@ -125,10 +125,10 @@ public final class XmlTreeRenderer implements TreeRenderer {
         checkValidName(name);
 
         out.append(' ')
-           .append(name)
-           .append('=')
-           .append(attrDelim)
-           .append(escapeXmlAttribute(value, strategy.singleQuoteAttributes))
+            .append(name)
+            .append('=')
+            .append(attrDelim)
+            .append(escapeXmlAttribute(value, strategy.singleQuoteAttributes))
             .append(attrDelim);
     }
 

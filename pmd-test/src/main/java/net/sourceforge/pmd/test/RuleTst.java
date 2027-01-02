@@ -31,6 +31,7 @@ import org.xml.sax.InputSource;
 
 import net.sourceforge.pmd.PMDConfiguration;
 import net.sourceforge.pmd.PmdAnalysis;
+import net.sourceforge.pmd.lang.LanguagePropertyBundle;
 import net.sourceforge.pmd.lang.LanguageVersion;
 import net.sourceforge.pmd.lang.document.FileId;
 import net.sourceforge.pmd.lang.document.TextFile;
@@ -275,6 +276,7 @@ public abstract class RuleTst {
 
         // Java-specific configuration
         configuration.setAuxClasspath(toRawClasspath(getRuntimeClasspath(), getPlatformClasspath()));
+        disableAuxClasspathWarnings(configuration.getLanguageProperties(languageVersion.getLanguage()));
 
         PmdReporter reporter = configuration.getReporter();
 
@@ -292,6 +294,22 @@ public abstract class RuleTst {
             assertEquals(0, reporter.numErrors(),
                     "Rule " + rule.getName() + " could not be run: " + reporter.numErrors() + " error(s) were reported, see the log for the details");
             return report;
+        }
+    }
+
+    /**
+     * The platform classpath is the one of the JVM that runs the tests. It usually doesn't match the
+     * language version of the test case, e.g. the test cases for the latest Java version run with an older JVM.
+     * This is expected, so the warning about it is disabled.
+     *
+     * <p>Note: pmd-test doesn't depend on pmd-java, so the property
+     * {@code JavaLanguageProperties#DISABLE_AUX_CLASSPATH_WARNINGS} is looked up by name.</p>
+     */
+    @SuppressWarnings("unchecked")
+    private static void disableAuxClasspathWarnings(LanguagePropertyBundle properties) {
+        PropertyDescriptor<?> descriptor = properties.getPropertyDescriptor("disableAuxClasspathWarnings");
+        if (descriptor != null && descriptor.defaultValue() instanceof Boolean) {
+            properties.setProperty((PropertyDescriptor<Boolean>) descriptor, true);
         }
     }
 
