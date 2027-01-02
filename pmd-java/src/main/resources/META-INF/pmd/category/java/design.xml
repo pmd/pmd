@@ -805,6 +805,56 @@ of Object-Oriented Systems.* Springer, Berlin, 1 edition, October 2006. Page 80.
         <priority>3</priority>
     </rule>
 
+    <rule name="IfStatementCanBeSwitch"
+          language="java"
+          since="7.32.0"
+          message="The if statement can be converted to a switch"
+          class="net.sourceforge.pmd.lang.java.rule.design.IfStatementCanBeSwitchRule"
+          externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_design.html#ifstatementcanbeswitch">
+        <description>
+            Long chains of `if` statements can be harder to read than the equivalent switch statement
+            or switch expression.
+
+            The rule detects both if statements that do an equality check and statements that do `instanceof`
+            checks. The latter can be replaced by a switch since Java 21 using pattern matching. By default,
+            the rule only reports such if statements for Java 21+. Set the property
+            `alwaysIncludeInstanceof` to `true` to report such if chains also for older versions of Java.
+            It's often possible to do other refactoring without using pattern matching.
+
+            A switch throws a `NullPointerException` if the selector expression is `null`, unless it has a
+            `case null` (Java 21+). Comparisons such as `value == MyEnum.A` or `"a".equals(value)` are simply
+            `false` in that case. By default, the rule therefore doesn't report if chains that contain such
+            null-tolerant comparisons, because converting them could change the behavior. Set the property
+            `onlyNullSafe` to `false` to report these chains as well. Comparisons of primitive values,
+            `value.equals("a")` and `instanceof` checks are always considered.
+
+            The minimal number of branches can be configured with the property `minimumBranches`.
+        </description>
+        <priority>3</priority>
+        <example>
+            <![CDATA[
+void check(int i) {
+    if (i == 1) {
+        System.out.println("A");
+    } else if (i == 2) {
+        System.out.println("B");
+    } else if (i == 3) {
+        System.out.println("C");
+    }
+}
+
+// equivalent switch statement
+void check(int i) {
+    switch (i) {
+        case 1 -> System.out.println("A");
+        case 2 -> System.out.println("B");
+        case 3 -> System.out.println("C");
+    }
+}
+]]>
+        </example>
+    </rule>
+
     <rule name="ImmutableField"
           language="java"
           since="2.0"

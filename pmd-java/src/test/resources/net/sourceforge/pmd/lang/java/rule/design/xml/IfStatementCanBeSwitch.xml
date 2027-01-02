@@ -1,0 +1,602 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<test-data
+        xmlns="http://pmd.sourceforge.net/rule-tests"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://pmd.sourceforge.net/rule-tests http://pmd.sourceforge.net/rule-tests_1_0_0.xsd">
+    <test-code>
+        <description>Too many if statements</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i == 3) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Too many if statements with instanceof</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>Few if statements with instanceof</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+
+    <test-code>
+        <description>Mix of instanceof and equality branches</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c.equals("a")) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+
+    <test-code>
+        <description>Mix of instanceof and equality branches, instanceof ignored</description>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
+        <expected-problems>0</expected-problems>
+        <code>
+class Tester {
+    public void handle(Object i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i instanceof String) {
+        } else if (i == 3) {
+        }
+    }
+}
+        </code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+
+    <test-code>
+        <description>Mix of equality and method call checks</description>
+        <expected-problems>0</expected-problems>
+        <code>
+class Tester {
+    public void handle(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (cond(i)) {
+        } else if (i == 3) {
+        }
+    }
+
+    // variant with method call as last branch
+    public void handle2(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i == 3) {
+        } else if (cond(i)) {
+        }
+    }
+
+    private static boolean cond(int i) {
+        return false;
+    }
+}
+        </code>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof excluded</description>
+        <rule-property name="onlyNullSafe">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof excluded, but java 21 supports it, it should be reported anyway</description>
+        <rule-property name="onlyNullSafe">false</rule-property>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 21</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof not supported by Java</description>
+        <rule-property name="alwaysIncludeInstanceof">false</rule-property>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Many if statements, instanceof not supported by Java, but still reported</description>
+        <rule-property name="alwaysIncludeInstanceof">true</rule-property>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object c) {
+        if (c instanceof Long) {
+        } else if (c instanceof Integer) {
+        } else if (c instanceof Boolean) {
+        }
+    }
+}
+        ]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Not too many if statements</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(int i) {
+        if (i == 1) {
+        } else if (i== 2) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Custom property value</description>
+        <rule-property name="minimumBranches">2</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(int i) {
+        if (i == 1) {
+        } else if (i== 2) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for strings -- throws NPE for null like a switch</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(String s) {
+        if (s.equals("a")) {
+        } else if (s.equals("b")) {
+        } else if (s.equals("c")) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for strings -- null-safe equals, switch would throw NPE</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(String s) {
+        if ("a".equals(s)) {
+        } else if ("b".equals(s)) {
+        } else if ("c".equals(s)) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for strings -- null-safe equals with an additional instanceof branch</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Object s) {
+        if ("a".equals(s)) {
+        } else if ("b".equals(s)) {
+        } else if ("c".equals(s)) {
+        } else if (s instanceof Long) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for strings -- null-safe equals, reported with onlyNullSafe=false</description>
+        <rule-property name="onlyNullSafe">false</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(String s) {
+        if ("a".equals(s)) {
+        } else if ("b".equals(s)) {
+        } else if ("c".equals(s)) {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for enums using equals method</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(Digit s) {
+        if (s.equals(Digit.ONE)) {
+        } else if (s.equals(Digit.TWO)) {
+        } else if (s.equals(Digit.THREE)) {
+        }
+    }
+    enum Digit { ONE, TWO, THREE }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>Checks for enums using operator -- null-safe, switch would throw NPE</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Digit s) {
+        if (s == Digit.ONE) {
+        } else if (s == Digit.TWO) {
+        } else if (s == Digit.THREE) {
+        }
+    }
+    enum Digit { ONE, TWO, THREE }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Checks for enums using operator -- null-safe, reported with onlyNullSafe=false</description>
+        <rule-property name="onlyNullSafe">false</rule-property>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    public void handle(Digit s) {
+        if (s == Digit.ONE) {
+        } else if (s == Digit.TWO) {
+        } else if (s == Digit.THREE) {
+        }
+    }
+    enum Digit { ONE, TWO, THREE }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Checks for static fields of an enum</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    public void handle(Digit s) {
+        if (s == Digit.OTHER) {
+        } else if (s == Digit.OTHER) {
+        } else if (s == Digit.OTHER) {
+        }
+    }
+    class Other {}
+    enum Digit {
+        ONE, TWO, THREE;
+        public static final Other OTHER = new Other();
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Checks for enums with import</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+package pkg;
+
+import static pkg.Tester.Digit.ONE;
+import static pkg.Tester.Digit.TWO;
+import static pkg.Tester.Digit.THREE;
+
+class Tester {
+    public void handle(Digit s) {
+        if (s.equals(ONE)) {
+        } else if (s.equals(TWO)) {
+        } else if (s.equals(THREE)) {
+        }
+    }
+    enum Digit { ONE, TWO, THREE }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Do not report for types that do not support constant case labels</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    void handle(float f) {
+        if (f == 1.0f) {
+        } else if (f == 2.0f) {
+        } else if (f == 3.0f) {
+        } else if (f == 4.0f) {
+        }
+    }
+
+    void handle(Float f) {
+        if (f == 1.0f) {
+        } else if (f == 2.0f) {
+        } else if (f == 3.0f) {
+        } else if (f == 4.0f) {
+        }
+    }
+
+    void handle(Float f) {
+        if (f.equals(1.0f)) {
+        } else if (f.equals(2.0f)) {
+        } else if (f.equals(3.0f)) {
+        } else if (f.equals(4.0f)) {
+        }
+    }
+
+    void handle(double d) {
+        if (d == 1.0) {
+        } else if (d == 2.0) {
+        } else if (d == 3.0) {
+        } else if (d == 4.0) {
+        }
+    }
+
+    void handle(Double d) {
+        if (d == 1.0) {
+        } else if (d == 2.0) {
+        } else if (d == 3.0) {
+        } else if (d == 4.0) {
+        }
+    }
+
+    void handle(Double d) {
+        if (d.equals(1.0)) {
+        } else if (d.equals(2.0)) {
+        } else if (d.equals(3.0)) {
+        } else if (d.equals(4.0)) {
+        }
+    }
+
+    void handle(long l) {
+        if (l == 1L) {
+        } else if (l == 2L) {
+        } else if (l == 3L) {
+        } else if (l == 4L) {
+        }
+    }
+
+    void handle(Long l) {
+        if (l == 1L) {
+        } else if (l == 2L) {
+        } else if (l == 3L) {
+        } else if (l == 4L) {
+        }
+    }
+
+    void handle(Long l) {
+        if (l.equals(1L)) {
+        } else if (l.equals(2L)) {
+        } else if (l.equals(3L)) {
+        } else if (l.equals(4L)) {
+        }
+    }
+
+    void handle(Boolean b) {
+        if (b.equals(true)) {
+        } else if (b.equals(false)) {
+        } else if (b.equals(true)) {
+        }
+    }
+
+    void handle(Object o) {
+        if (o.equals("a")) {
+        } else if (o.equals("b")) {
+        } else if (o.equals("c")) {
+        } else if (o.equals("d")) {
+        }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Report types that support constant case labels</description>
+        <expected-problems>5</expected-problems>
+        <expected-linenumbers>3,10,17,24,31</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    void handle(Integer v) {
+        if (v.equals(1)) {
+        } else if (v.equals(2)) {
+        } else if (v.equals(3)) {
+        }
+    }
+
+    void handle(Character v) {
+        if (v.equals('a')) {
+        } else if (v.equals('b')) {
+        } else if (v.equals('c')) {
+        }
+    }
+
+    void handle(short v) {
+        if (v == 1) {
+        } else if (v == 2) {
+        } else if (v == 3) {
+        }
+    }
+
+    void handle(byte v) {
+        if (v == 1) {
+        } else if (v == 2) {
+        } else if (v == 3) {
+        }
+    }
+
+    void handle(char v) {
+        if (v == 1) {
+        } else if (v == 2) {
+        } else if (v == 3) {
+        }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Do not suggest switch for Java 17</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        } else if (o instanceof Integer) {
+        } else if (o instanceof Long) {
+        } else if (o instanceof Tester) {
+        }
+    }
+}
+]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Suggest switch for Java 21</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        } else if (o instanceof Integer) {
+        } else if (o instanceof Long) {
+        } else if (o instanceof Tester) {
+        }
+    }
+}
+]]></code>
+        <source-type>java 21</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Report any if with minimumBranches=1</description>
+        <rule-property name="minimumBranches">1</rule-property>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>3,8</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        }
+    }
+
+    void handle(int i) {
+        if (i == 1) {
+        }
+    }
+}
+]]></code>
+    </test-code>
+    <test-code>
+        <description>If-chain with more than minimum branches, only report once</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>3</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    void handle(int i) {
+        if (i == 1) {
+        } else if (i == 2) {
+        } else if (i == 3) {
+        } else if (i == 4) {
+        } else if (i == 5) {
+        } else {
+        }
+    }
+}
+]]></code>
+    </test-code>
+
+    <test-code>
+        <description>Nested if statements</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>9</expected-linenumbers>
+        <code><![CDATA[
+class Tester {
+    void handle(int i) {
+        // should not be reported, the chain has only 2 branches
+        if (i == 1) {
+            if (i == 7) { } else if (i == 8) { }
+        } else if (i == 2) { }
+
+        // should be reported, the chain has 3 matching branches
+        if (i == 1) {
+            if (x == 1) { } else if (x == 2) { }
+        } else if (i == 2) {
+        } else if (i == 3) { }
+    }
+}
+]]></code>
+    </test-code>
+</test-data>
