@@ -336,4 +336,38 @@ class Tester {
 }
 ]]></code>
     </test-code>
+
+    <test-code>
+        <description>Do not suggest switch for Java 17</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        } else if (o instanceof Integer) {
+        } else if (o instanceof Long) {
+        } else if (o instanceof Tester) {
+        }
+    }
+}
+]]></code>
+        <source-type>java 17</source-type>
+    </test-code>
+
+    <test-code>
+        <description>Suggest switch for Java 21</description>
+        <expected-problems>1</expected-problems>
+        <code><![CDATA[
+class Tester {
+    void handle(Object o) {
+        if (o instanceof String) {
+        } else if (o instanceof Integer) {
+        } else if (o instanceof Long) {
+        } else if (o instanceof Tester) {
+        }
+    }
+}
+]]></code>
+        <source-type>java 21</source-type>
+    </test-code>
 </test-data>

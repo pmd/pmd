@@ -13,6 +13,7 @@ import net.sourceforge.pmd.lang.java.ast.ASTInfixExpression;
 import net.sourceforge.pmd.lang.java.ast.ASTMethodCall;
 import net.sourceforge.pmd.lang.java.ast.ASTStatement;
 import net.sourceforge.pmd.lang.java.ast.BinaryOp;
+import net.sourceforge.pmd.lang.java.ast.JavaNode;
 import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
@@ -100,6 +101,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             }
         }
         if (includeInstanceof
+                && supportsPatternMatchingForSwitch(node)
                 && condition instanceof ASTInfixExpression
                 && ((ASTInfixExpression) condition).getOperator() == BinaryOp.INSTANCEOF) {
             checkSubject = ((ASTInfixExpression) condition).getLeftOperand();
@@ -116,6 +118,10 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             }
         }
         return checkSubject;
+    }
+
+    private boolean supportsPatternMatchingForSwitch(JavaNode node) {
+        return node.getLanguageVersion().compareToVersion("21") >= 0;
     }
 
     private boolean isSwitchableType(ASTExpression selectorExpression) {
