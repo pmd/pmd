@@ -17,6 +17,8 @@ import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
+import net.sourceforge.pmd.lang.java.types.JTypeMirror;
+import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
@@ -93,6 +95,9 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             } else if (isConstantOrEnum(right)) {
                 checkSubject = left;
             }
+            if (!isSwitchableType(checkSubject)) {
+                checkSubject = null;
+            }
         }
         if (includeInstanceof
                 && condition instanceof ASTInfixExpression
@@ -111,6 +116,22 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             }
         }
         return checkSubject;
+    }
+
+    private boolean isSwitchableType(ASTExpression selectorExpression) {
+        if (selectorExpression == null) {
+            return false;
+        }
+
+        JTypeMirror typeMirror = selectorExpression.getTypeMirror();
+        return !TypeTestUtil.isA(boolean.class, typeMirror)
+                && !TypeTestUtil.isA(Boolean.class, typeMirror)
+                && !TypeTestUtil.isA(float.class, typeMirror)
+                && !TypeTestUtil.isA(Float.class, typeMirror)
+                && !TypeTestUtil.isA(double.class, typeMirror)
+                && !TypeTestUtil.isA(Double.class, typeMirror)
+                && !TypeTestUtil.isA(long.class, typeMirror)
+                && !TypeTestUtil.isA(Long.class, typeMirror);
     }
 
     private boolean isConstantOrEnum(ASTExpression expression) {
