@@ -26,7 +26,7 @@ import net.sourceforge.pmd.reporting.RuleContext;
  */
 public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
 
-    private static final PropertyDescriptor<Integer> MAX_IF_STATEMENTS_DESCRIPTOR
+    private static final PropertyDescriptor<Integer> MINIMUM_BRANCHES
             = PropertyFactory.intProperty("minimumBranches")
             .desc("Minimal count of switch branches")
             .require(positive()).defaultValue(3).build();
@@ -47,14 +47,14 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
 
     public IfStatementCanBeSwitchRule() {
         super(ASTIfStatement.class);
-        definePropertyDescriptor(MAX_IF_STATEMENTS_DESCRIPTOR);
+        definePropertyDescriptor(MINIMUM_BRANCHES);
         definePropertyDescriptor(ONLY_NULL_SAFE);
         definePropertyDescriptor(INCLUDE_INSTANCEOF);
     }
 
     @Override
     public void start(RuleContext context) {
-        countLimit = getProperty(MAX_IF_STATEMENTS_DESCRIPTOR);
+        countLimit = getProperty(MINIMUM_BRANCHES);
         onlyNullSafe = getProperty(ONLY_NULL_SAFE);
         includeInstanceof = getProperty(INCLUDE_INSTANCEOF);
         super.start(context);
@@ -124,9 +124,9 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                 && ((JFieldSymbol) expression.getSignature().getSymbol()).isEnumConstant();
     }
 
-    private void checkIfStatement(ASTIfStatement ifStatement, StablePathMatcher parentSubject, ASTIfStatement root,
+    private void checkIfStatement(ASTIfStatement elseIfStatement, StablePathMatcher parentSubject, ASTIfStatement root,
                                   int limit, RuleContext ctx) {
-        ASTExpression checkSubject = extractCheckSubject(ifStatement);
+        ASTExpression checkSubject = extractCheckSubject(elseIfStatement);
         if (!parentSubject.matches(checkSubject)) {
             return;
         }
@@ -134,8 +134,8 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             ctx.addViolation(root);
             return;
         }
-        if (ifStatement.getElseBranch() instanceof ASTIfStatement) {
-            checkIfStatement((ASTIfStatement) ifStatement.getElseBranch(), parentSubject, root, limit - 1, ctx);
+        if (elseIfStatement.getElseBranch() instanceof ASTIfStatement) {
+            checkIfStatement((ASTIfStatement) elseIfStatement.getElseBranch(), parentSubject, root, limit - 1, ctx);
         }
     }
 
