@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Rules that help you discover design issues.">
-<meta name="keywords" content=" Design, AbstractClassWithoutAnyMethod, AvoidCatchingGenericException, AvoidDeeplyNestedIfStmts, AvoidRethrowingException, AvoidThrowingNewInstanceOfSameException, AvoidThrowingNullPointerException, AvoidThrowingRawExceptionTypes, AvoidUncheckedExceptionsInSignatures, ClassWithOnlyPrivateConstructorsShouldBeFinal, CognitiveComplexity, CollapsibleIfStatements, CouplingBetweenObjects, CyclomaticComplexity, DataClass, DoNotExtendJavaLangError, ExceptionAsFlowControl, ExcessiveImports, ExcessiveParameterList, ExcessivePublicCount, FinalFieldCouldBeStatic, GodClass, ImmutableField, InstantiableUtilityClass, InternalApiUsage, InvalidJavaBean, LawOfDemeter, LogicInversion, LoosePackageCoupling, MutableStaticState, NcssCount, NPathComplexity, ProtectedMemberInFinalClass, PublicMemberInNonPublicType, SignatureDeclareThrowsException, SimplifiedTernary, SimplifyBooleanExpressions, SimplifyBooleanReturns, SimplifyConditional, SingularField, SwitchDensity, TooManyFields, TooManyMethods, UselessOverridingMethod, UseObjectForClearerAPI, UseUtilityClass">
+<meta name="keywords" content=" Design, AbstractClassWithoutAnyMethod, AvoidCatchingGenericException, AvoidDeeplyNestedIfStmts, AvoidRethrowingException, AvoidThrowingNewInstanceOfSameException, AvoidThrowingNullPointerException, AvoidThrowingRawExceptionTypes, AvoidUncheckedExceptionsInSignatures, ClassWithOnlyPrivateConstructorsShouldBeFinal, CognitiveComplexity, CollapsibleIfStatements, CouplingBetweenObjects, CyclomaticComplexity, DataClass, DoNotExtendJavaLangError, ExceptionAsFlowControl, ExcessiveImports, ExcessiveParameterList, ExcessivePublicCount, FinalFieldCouldBeStatic, GodClass, IfStatementCanBeSwitch, ImmutableField, InstantiableUtilityClass, InternalApiUsage, InvalidJavaBean, LawOfDemeter, LogicInversion, LoosePackageCoupling, MutableStaticState, NcssCount, NPathComplexity, ProtectedMemberInFinalClass, PublicMemberInNonPublicType, SignatureDeclareThrowsException, SimplifiedTernary, SimplifyBooleanExpressions, SimplifyBooleanReturns, SimplifyConditional, SingularField, SwitchDensity, TooManyFields, TooManyMethods, UselessOverridingMethod, UseObjectForClearerAPI, UseUtilityClass">
 <title>Design | PMD Source Code Analyzer</title>
 
 
@@ -3157,6 +3157,97 @@ of Object-Oriented Systems.</em> Springer, Berlin, 1 edition, October 2006. Page
 <div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rule</span> <span class="na">ref=</span><span class="s">"category/java/design.xml/GodClass"</span> <span class="nt">/&gt;</span>
 </code></pre></div></div>
 
+<h2 id="ifstatementcanbeswitch">IfStatementCanBeSwitch</h2>
+
+<p><strong>Since:</strong> PMD 7.32.0</p>
+
+<p><strong>Priority:</strong> Medium (3)</p>
+
+<p>Long chains of <code class="language-plaintext highlighter-rouge">if</code> statements can be harder to read than the equivalent switch statement
+or switch expression.</p>
+
+<p>The rule detects both if statements that do an equality check and statements that do <code class="language-plaintext highlighter-rouge">instanceof</code>
+checks. The latter can be replaced by a switch since Java 21 using pattern matching. By default,
+the rule only reports such if statements for Java 21+. Set the property
+<code class="language-plaintext highlighter-rouge">alwaysIncludeInstanceof</code> to <code class="language-plaintext highlighter-rouge">true</code> to report such if chains also for older versions of Java.
+It’s often possible to do other refactoring without using pattern matching.</p>
+
+<p>A switch throws a <code class="language-plaintext highlighter-rouge">NullPointerException</code> if the selector expression is <code class="language-plaintext highlighter-rouge">null</code>, unless it has a
+<code class="language-plaintext highlighter-rouge">case null</code> (Java 21+). Comparisons such as <code class="language-plaintext highlighter-rouge">value == MyEnum.A</code> or <code class="language-plaintext highlighter-rouge">"a".equals(value)</code> are simply
+<code class="language-plaintext highlighter-rouge">false</code> in that case. By default, the rule therefore doesn’t report if chains that contain such
+null-tolerant comparisons, because converting them could change the behavior. Set the property
+<code class="language-plaintext highlighter-rouge">onlyNullSafe</code> to <code class="language-plaintext highlighter-rouge">false</code> to report these chains as well. Comparisons of primitive values,
+<code class="language-plaintext highlighter-rouge">value.equals("a")</code> and <code class="language-plaintext highlighter-rouge">instanceof</code> checks are always considered.</p>
+
+<p>The minimal number of branches can be configured with the property <code class="language-plaintext highlighter-rouge">minimumBranches</code>.</p>
+
+<p><strong>This rule is defined by the following Java class:</strong> <a href="https://github.com/pmd/pmd/blob/main/pmd-java/src/main/java/net/sourceforge/pmd/lang/java/rule/design/IfStatementCanBeSwitchRule.java">net.sourceforge.pmd.lang.java.rule.design.IfStatementCanBeSwitchRule</a></p>
+
+<p><strong>Example(s):</strong></p>
+
+<div class="language-java highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kt">void</span> <span class="nf">check</span><span class="o">(</span><span class="kt">int</span> <span class="n">i</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">if</span> <span class="o">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">1</span><span class="o">)</span> <span class="o">{</span>
+        <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"A"</span><span class="o">);</span>
+    <span class="o">}</span> <span class="k">else</span> <span class="k">if</span> <span class="o">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">2</span><span class="o">)</span> <span class="o">{</span>
+        <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"B"</span><span class="o">);</span>
+    <span class="o">}</span> <span class="k">else</span> <span class="k">if</span> <span class="o">(</span><span class="n">i</span> <span class="o">==</span> <span class="mi">3</span><span class="o">)</span> <span class="o">{</span>
+        <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"C"</span><span class="o">);</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+
+<span class="c1">// equivalent switch statement</span>
+<span class="kt">void</span> <span class="nf">check</span><span class="o">(</span><span class="kt">int</span> <span class="n">i</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">switch</span> <span class="o">(</span><span class="n">i</span><span class="o">)</span> <span class="o">{</span>
+        <span class="k">case</span> <span class="mi">1</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"A"</span><span class="o">);</span>
+        <span class="k">case</span> <span class="mi">2</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"B"</span><span class="o">);</span>
+        <span class="k">case</span> <span class="mi">3</span> <span class="o">-&gt;</span> <span class="nc">System</span><span class="o">.</span><span class="na">out</span><span class="o">.</span><span class="na">println</span><span class="o">(</span><span class="s">"C"</span><span class="o">);</span>
+    <span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div></div>
+
+<p><strong>This rule has the following properties:</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default Value</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>minimumBranches</td>
+      <td>3</td>
+      <td>Minimal count of switch branches</td>
+    </tr>
+    <tr>
+      <td>onlyNullSafe</td>
+      <td>true</td>
+      <td>Only report if chains where converting to a switch doesn’t change the behavior for null values</td>
+    </tr>
+    <tr>
+      <td>alwaysIncludeInstanceof</td>
+      <td>false</td>
+      <td>Include instanceof checks also for Java versions before Java 21</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Use this rule with the default properties by just referencing it:</strong></p>
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rule</span> <span class="na">ref=</span><span class="s">"category/java/design.xml/IfStatementCanBeSwitch"</span> <span class="nt">/&gt;</span>
+</code></pre></div></div>
+
+<p><strong>Use this rule and customize it:</strong></p>
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nt">&lt;rule</span> <span class="na">ref=</span><span class="s">"category/java/design.xml/IfStatementCanBeSwitch"</span><span class="nt">&gt;</span>
+    <span class="nt">&lt;properties&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"minimumBranches"</span> <span class="na">value=</span><span class="s">"3"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"onlyNullSafe"</span> <span class="na">value=</span><span class="s">"true"</span> <span class="nt">/&gt;</span>
+        <span class="nt">&lt;property</span> <span class="na">name=</span><span class="s">"alwaysIncludeInstanceof"</span> <span class="na">value=</span><span class="s">"false"</span> <span class="nt">/&gt;</span>
+    <span class="nt">&lt;/properties&gt;</span>
+<span class="nt">&lt;/rule&gt;</span>
+</code></pre></div></div>
+
 <h2 id="immutablefield">ImmutableField</h2>
 
 <p><strong>Since:</strong> PMD 2.0</p>
@@ -4473,7 +4564,7 @@ private no-args constructor to enforce this.</p>
         <div class="col-lg-12 footer">
             &copy;2027 PMD Open Source Project. All rights
             reserved. <br />
-             Site last generated: Jan 1, 2027 <br />
+             Site last generated: Jan 2, 2027 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

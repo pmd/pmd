@@ -2063,7 +2063,26 @@
 
 <h3 id="️-new-and-noteworthy">🚀️ New and noteworthy</h3>
 
+<h3 id="️-new-and-changed-rules">🌟️ New and Changed Rules</h3>
+<h4 id="new-rules">New Rules</h4>
+<ul>
+  <li>The new Java rule <a href="pmd_rules_java_design.html#ifstatementcanbeswitch"><code class="language-plaintext highlighter-rouge">IfStatementCanBeSwitch</code></a>
+finds long chains of if-else statements. Such chains should be replaced by switch statements
+or switch expressions to make the code more readable. The rule detects both if statements that do
+an equality check and statements that do <code class="language-plaintext highlighter-rouge">instanceof</code> checks. The latter can be replaced by a switch
+since Java 21. It’s not reported by default for older versions of Java, but it’s often possible to do
+other refactoring. Enable reporting for <code class="language-plaintext highlighter-rouge">instanceof</code> by changing the <code class="language-plaintext highlighter-rouge">alwaysIncludeInstanceof</code> property.
+The rule also allows configuring the minimal number of branches and null safety handling.</li>
+</ul>
+
 <h3 id="️-fixed-issues">🐛️ Fixed Issues</h3>
+<ul>
+  <li>java-design
+    <ul>
+      <li><a href="https://github.com/pmd/pmd/issues/2982">#2982</a>: [java] New Rule: IfStatementCanBeSwitch</li>
+    </ul>
+  </li>
+</ul>
 
 <h3 id="️-api-changes">🚨️ API Changes</h3>
 
@@ -2105,7 +2124,7 @@
         <div class="col-lg-12 footer">
             &copy;2027 PMD Open Source Project. All rights
             reserved. <br />
-             Site last generated: Jan 1, 2027 <br />
+             Site last generated: Jan 2, 2027 <br />
             <p>
                 <img src="images/logo/pmd-logo-70px.png" alt="PMD
                 logo"/>

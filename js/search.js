@@ -2836,6 +2836,14 @@ let pmd_doc_search_index = [
 },{
   "type": "ruledoc",
   "source": "pages/pmd/rules/java/design.md",
+  "title": "IfStatementCanBeSwitch (Java, Design)",
+  "tags": "",
+  "keywords": "If Statement Can Be Switch",
+  "url": "pmd_rules_java_design.html#ifstatementcanbeswitch",
+  "summary": "Long chains of `if` statements can be harder to read than the equivalent switch statement..."
+},{
+  "type": "ruledoc",
+  "source": "pages/pmd/rules/java/design.md",
   "title": "ImmutableField (Java, Design)",
   "tags": "",
   "keywords": "Immutable Field",
