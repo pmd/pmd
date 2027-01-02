@@ -293,6 +293,13 @@ public class UnnecessaryImportRule extends AbstractJavaRule {
             ShadowChainIterator<JTypeMirror, ScopeInfo> scopeIter =
                 node.getSymbolTable().types().iterateResults(node.getSimpleName());
             checkScopeChain(false, symbol, scopeIter, ts -> true, false);
+
+            if (symbol.isUnresolved()) {
+                // Incomplete auxclasspath: the symbol table can't see the member types of an unresolved class,
+                // so the type may have been brought into scope by a static single import (#5852).
+                allSingleNameImports.removeIf(
+                    it -> it.isStatic() && node.getSimpleName().equals(it.node.getImportedSimpleName()));
+            }
         }
         return super.visit(node, ctx);
     }

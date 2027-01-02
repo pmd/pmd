@@ -1170,6 +1170,65 @@ public class SubmissionPublisher<T> implements Publisher<T> {
         ]]></code>
     </test-code>
     <test-code>
+        <description>#5852 static import of a nested type, next to static imports of its members</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package net.sourceforge.pmd.lang.java.rule.codestyle.unnecessaryimport.package1;
+
+import static net.sourceforge.pmd.lang.java.rule.codestyle.unnecessaryimport.ConfigConfig.BuildTimeMismatchAtRuntime;
+import static net.sourceforge.pmd.lang.java.rule.codestyle.unnecessaryimport.ConfigConfig.BuildTimeMismatchAtRuntime.fail;
+import static net.sourceforge.pmd.lang.java.rule.codestyle.unnecessaryimport.ConfigConfig.BuildTimeMismatchAtRuntime.warn;
+
+import java.util.Optional;
+
+public class ConfigRecorder {
+    Optional<BuildTimeMismatchAtRuntime> lookup(Class<BuildTimeMismatchAtRuntime> type) {
+        BuildTimeMismatchAtRuntime value = Optional.of(warn).orElse(warn);
+        if (fail.equals(value)) {
+            return Optional.of(value);
+        }
+        return Optional.empty();
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#5852 static import of a nested type, incomplete auxclasspath</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package some.pkg;
+
+import static unknown.ConfigConfig.BuildTimeMismatchAtRuntime;
+import static unknown.ConfigConfig.BuildTimeMismatchAtRuntime.fail;
+import static unknown.ConfigConfig.BuildTimeMismatchAtRuntime.warn;
+
+public class ConfigRecorder {
+    void run(Config config) {
+        BuildTimeMismatchAtRuntime value = config
+            .getOptionalValue("key", BuildTimeMismatchAtRuntime.class)
+            .orElse(warn);
+        if (fail.equals(value)) {
+            throw new IllegalStateException();
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+    <test-code>
+        <description>#5852 static import of a nested type, incomplete auxclasspath, only used as a type</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+package some.pkg;
+
+import static unknown.ConfigConfig.BuildTimeMismatchAtRuntime;
+
+public class ConfigRecorder {
+    BuildTimeMismatchAtRuntime value;
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
         <description>[java] UnnecessaryImport false positive for on-demand imports of non-static nested classes</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
