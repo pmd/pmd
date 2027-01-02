@@ -574,24 +574,15 @@ public interface Operation {
           language="java"
           since="3.0"
           message="An instanceof check is being performed on the caught exception. Create a separate catch clause for {0}."
-          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
+          class="net.sourceforge.pmd.lang.java.rule.errorprone.AvoidInstanceofChecksInCatchClauseRule"
           externalInfoUrl="${pmd.website.baseurl}/pmd_rules_java_errorprone.html#avoidinstanceofchecksincatchclause">
         <description>
 Each caught exception type should be handled in its own catch clause.
+
+Checked exceptions that nothing in the try block declares to throw are not reported, since
+the compiler doesn't allow a separate catch clause for them.
         </description>
         <priority>3</priority>
-        <properties>
-            <property name="xpath">
-                <value>
-<![CDATA[
-//CatchParameter
-    /following-sibling::Block//InfixExpression[@Operator = 'instanceof']
-        /VariableAccess[@Name = ./ancestor::Block/preceding-sibling::CatchParameter/@Name]
-            /following-sibling::*[self::TypeExpression or self::PatternExpression]//ClassType[1]
-]]>
-                </value>
-            </property>
-        </properties>
         <example>
 <![CDATA[
 try { // Avoid this

@@ -75,4 +75,149 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7605 ok, checked exception that the try block does not declare</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.util.function.Consumer;
+
+public class Foo {
+    void bar(Consumer<String> listener) {
+        try {
+            listener.accept("removed");
+        } catch (Throwable t) {
+            if (t instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7605 bad, checked exceptions that the try block may throw</description>
+        <expected-problems>4</expected-problems>
+        <expected-linenumbers>13,22,30,38</expected-linenumbers>
+        <code><![CDATA[
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.concurrent.Callable;
+
+public class Foo {
+    void read() throws IOException { }
+    <X extends Exception> void generic() throws X { }
+
+    void sameType() {
+        try {
+            read();
+        } catch (Exception e) {
+            if (e instanceof IOException) { }
+        }
+    }
+
+    void subtype() {
+        try {
+            read();
+        } catch (Exception e) {
+            // the declared exception may be a FileNotFoundException
+            if (e instanceof FileNotFoundException) { }
+        }
+    }
+
+    void supertype(Callable<String> callable) {
+        try {
+            callable.call();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) { }
+        }
+    }
+
+    void typeVariable() {
+        try {
+            this.<IOException>generic();
+        } catch (Exception e) {
+            if (e instanceof IOException) { }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7605 throw statements and constructors in the try block</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>11,19</expected-linenumbers>
+        <code><![CDATA[
+import java.io.FileReader;
+import java.io.IOException;
+
+public class Foo {
+    void throwStatement(boolean b) {
+        try {
+            if (b) {
+                throw new IOException();
+            }
+        } catch (Exception e) {
+            if (e instanceof IOException) { }
+        }
+    }
+
+    void constructor() {
+        try {
+            new FileReader("foo");
+        } catch (Exception e) {
+            if (e instanceof IOException) { }
+            if (e instanceof InterruptedException) { }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7605 bad, implicit close may throw</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>10</expected-linenumbers>
+        <code><![CDATA[
+import java.io.IOException;
+import java.io.InputStream;
+
+public class Foo {
+    void bar(InputStream in) {
+        try (InputStream is = in) {
+            is.hashCode();
+        } catch (Exception e) {
+            // from the implicit call to InputStream#close
+            if (e instanceof IOException) { }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7605 lambdas and nested classes do not throw in the try block</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+import java.io.IOException;
+import java.util.concurrent.Callable;
+
+public class Foo {
+    void read() throws IOException { }
+
+    void bar() {
+        try {
+            Callable<String> c = () -> {
+                read();
+                return "";
+            };
+        } catch (Exception e) {
+            if (e instanceof IOException) { }
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>

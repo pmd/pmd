@@ -38,6 +38,9 @@ This is a {{ site.pmd.release_type }} release.
 * java-design
     * [#2982](https://github.com/pmd/pmd/issues/2982): \[java] New Rule: IfStatementCanBeSwitch
 
+* java-errorprone
+    * [#7605](https://github.com/pmd/pmd/issues/7605): \[java] AvoidInstanceofChecksInCatchClause: False positive when checked exception is not thrown in signature
+
 ### 🚨️ API Changes
 
 ### ✨️ Merged pull requests
