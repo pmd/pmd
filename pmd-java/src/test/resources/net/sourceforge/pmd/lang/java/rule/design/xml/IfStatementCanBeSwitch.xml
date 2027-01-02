@@ -216,7 +216,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings -- null safe</description>
+        <description>Checks for strings -- throws NPE for null like a switch</description>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>3</expected-linenumbers>
         <code><![CDATA[
@@ -231,7 +231,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings -- not null safe</description>
+        <description>Checks for strings -- null-safe equals, switch would throw NPE</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -245,7 +245,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings -- not null safe with one null safe branch</description>
+        <description>Checks for strings -- null-safe equals with an additional instanceof branch</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -260,7 +260,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for strings -- force allow unsafe</description>
+        <description>Checks for strings -- null-safe equals, reported with onlyNullSafe=false</description>
         <rule-property name="onlyNullSafe">false</rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>3</expected-linenumbers>
@@ -292,7 +292,7 @@ class Tester {
         ]]></code>
     </test-code>
     <test-code>
-        <description>Checks for enums using operator</description>
+        <description>Checks for enums using operator -- null-safe, switch would throw NPE</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {
@@ -308,7 +308,7 @@ class Tester {
     </test-code>
 
     <test-code>
-        <description>Checks for enums using operator -- force allow unsafe</description>
+        <description>Checks for enums using operator -- null-safe, reported with onlyNullSafe=false</description>
         <rule-property name="onlyNullSafe">false</rule-property>
         <expected-problems>1</expected-problems>
         <expected-linenumbers>3</expected-linenumbers>
@@ -368,7 +368,7 @@ class Tester {
     </test-code>
 
     <test-code>
-        <description>Do not report for types that cannot be used as switch selector expressions</description>
+        <description>Do not report for types that do not support constant case labels</description>
         <expected-problems>0</expected-problems>
         <code><![CDATA[
 class Tester {

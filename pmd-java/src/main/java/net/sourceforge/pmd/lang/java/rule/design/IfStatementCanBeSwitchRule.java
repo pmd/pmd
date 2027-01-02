@@ -39,7 +39,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             .require(positive()).defaultValue(3).build();
     private static final PropertyDescriptor<Boolean> ONLY_NULL_SAFE
             = PropertyFactory.booleanProperty("onlyNullSafe")
-            .desc("Only suggest to use switch if the expression cannot be null")
+            .desc("Only report if chains where converting to a switch doesn't change the behavior for null values")
             .defaultValue(true).build();
     private static final PropertyDescriptor<Boolean> ALWAYS_INCLUDE_INSTANCEOF
             = PropertyFactory.booleanProperty("alwaysIncludeInstanceof")
@@ -107,12 +107,12 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
         return null;
     }
 
-    // checks whether the expression in an if statement would be null safe
+    // checks whether converting this check to a switch keeps the behavior for null,
+    // or the switch can handle it with "case null"
     // note: only specific expression are expected here: VariableAccess, method call for equals
     private boolean isNullHandled(ASTExpression expression) {
         return expression.getTypeMirror().isPrimitive()
-                || (expression.getParent() instanceof ASTInfixExpression
-                && ((ASTInfixExpression) expression.getParent()).getOperator() == BinaryOp.INSTANCEOF)
+                || isInstanceofCheck(expression.getParent())
                 || (expression.getParent() instanceof ASTMethodCall
                 && ((ASTMethodCall) expression.getParent()).getQualifier() == expression);
     }
@@ -130,8 +130,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
             }
         }
         if ((alwaysIncludeInstanceof || supportsPatternMatchingForSwitch(node))
-                && condition instanceof ASTInfixExpression
-                && ((ASTInfixExpression) condition).getOperator() == BinaryOp.INSTANCEOF) {
+                && isInstanceofCheck(condition)) {
             checkSubject = ((ASTInfixExpression) condition).getLeftOperand();
         }
         if (condition instanceof ASTMethodCall && EQUALS_METHOD.matchesCall(condition)) {
