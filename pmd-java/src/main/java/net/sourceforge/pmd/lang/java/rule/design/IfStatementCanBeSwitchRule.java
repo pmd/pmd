@@ -105,18 +105,11 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
     // checks whether the expression in an if statement would be null safe
     // note: only specific expression are expected here: VariableAccess, method call for equals
     private boolean isNullHandled(ASTExpression expression) {
-        if (expression.getTypeMirror().isPrimitive()) {
-            return true;
-        }
-        if (expression.getParent() instanceof ASTInfixExpression
-                && ((ASTInfixExpression) expression.getParent()).getOperator() == BinaryOp.INSTANCEOF) {
-            return true; // if switch uses patterns, it can include null branch too
-        }
-        if (expression.getParent() instanceof ASTMethodCall
-                && ((ASTMethodCall) expression.getParent()).getQualifier() == expression) {
-            return true;
-        }
-        return false;
+        return expression.getTypeMirror().isPrimitive()
+                || (expression.getParent() instanceof ASTInfixExpression
+                && ((ASTInfixExpression) expression.getParent()).getOperator() == BinaryOp.INSTANCEOF)
+                || (expression.getParent() instanceof ASTMethodCall
+                && ((ASTMethodCall) expression.getParent()).getQualifier() == expression);
     }
 
     private ASTExpression extractCheckSubject(ASTIfStatement node) {
