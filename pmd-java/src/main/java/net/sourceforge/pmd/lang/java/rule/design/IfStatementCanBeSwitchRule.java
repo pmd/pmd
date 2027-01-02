@@ -21,6 +21,9 @@ import net.sourceforge.pmd.properties.PropertyDescriptor;
 import net.sourceforge.pmd.properties.PropertyFactory;
 import net.sourceforge.pmd.reporting.RuleContext;
 
+/**
+ * @since 7.32.0
+ */
 public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
 
     private static final PropertyDescriptor<Integer> MAX_IF_STATEMENTS_DESCRIPTOR
