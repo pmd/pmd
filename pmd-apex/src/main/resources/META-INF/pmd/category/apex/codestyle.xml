@@ -187,6 +187,7 @@ public class Foo {
 
     <rule name="IfElseStmtsMustUseBraces"
           language="apex"
+          deprecated="true"
           since="5.6.0"
           message="Avoid using 'if...else' statements without curly braces"
           class="net.sourceforge.pmd.lang.rule.xpath.XPathRule"
@@ -195,6 +196,9 @@ public class Foo {
             Avoid using if..else statements without using surrounding braces. If the code formatting
             or indentation is lost then it becomes difficult to separate the code being controlled
             from the rest.
+
+            **Deprecated:** This rule is deprecated since PMD 7.32.0 and will be removed with PMD 8.0.0.
+            Use {% rule IfStmtsMustUseBraces %} instead, which also checks else blocks.
         </description>
         <priority>3</priority>
         <properties>
@@ -231,7 +235,7 @@ else
         <description>
             Avoid using if statements without using braces to surround the code block. If the code
             formatting or indentation is lost then it becomes difficult to separate the code being
-            controlled from the rest.
+            controlled from the rest. This also applies to else blocks.
         </description>
         <priority>3</priority>
         <properties>
@@ -239,6 +243,8 @@ else
                 <value>
                     <![CDATA[
 //IfBlockStatement/BlockStatement[@CurlyBrace= false()]
+|
+//IfElseBlockStatement/BlockStatement[@CurlyBrace= false()]
 ]]>
                 </value>
             </property>
@@ -250,6 +256,17 @@ if (foo)    // not recommended
 
 if (foo) {  // preferred approach
     x++;
+}
+
+if (foo) {
+    x++;
+} else      // not recommended
+    x--;
+
+if (foo) {  // preferred approach
+    x++;
+} else {
+    x--;
 }
 ]]>
         </example>

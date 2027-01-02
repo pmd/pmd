@@ -43,4 +43,88 @@ public class Foo {
 }
         ]]></code>
     </test-code>
+
+    <test-code>
+        <description>#7624 else without braces</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) {
+            x=2;
+        } else
+            y=4;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7624 if and else without braces</description>
+        <expected-problems>2</expected-problems>
+        <expected-linenumbers>4,6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true)
+            x=2;
+        else
+            y=4;
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7624 else if and else with braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) {
+            x=2;
+        } else if (false) {
+            x=3;
+        } else {
+            y=4;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7624 else if without braces</description>
+        <expected-problems>1</expected-problems>
+        <expected-linenumbers>6</expected-linenumbers>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) {
+            x=2;
+        } else if (false)
+            x=3;
+        else {
+            y=4;
+        }
+    }
+}
+        ]]></code>
+    </test-code>
+
+    <test-code>
+        <description>#7624 empty blocks with braces</description>
+        <expected-problems>0</expected-problems>
+        <code><![CDATA[
+public class Foo {
+    void foo() {
+        if (true) {
+        } else if (false) {
+        } else {
+        }
+    }
+}
+        ]]></code>
+    </test-code>
 </test-data>
