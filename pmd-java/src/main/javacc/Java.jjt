@@ -1067,14 +1067,14 @@ ASTCompilationUnit CompilationUnit() :
   [ LOOKAHEAD(ModuleDeclLahead()) ModuleDeclaration() ( EmptyDeclaration() )* ]
 
   // OrdinaryCompilationUnit: -> TopLevelClassOrInterfaceDeclaration
-  ( TypeDeclaration() ( EmptyDeclaration() )* )*
+  ( LOOKAHEAD(TypeDeclLahead()) TypeDeclaration() ( EmptyDeclaration() )* )*
 
   // CompactCompilationUnit:
   [
     (
       { pushEmptyModifierList(); }
       (
-          ( LOOKAHEAD(3) ClassMemberDeclarationNoMethod() )*
+          ( LOOKAHEAD(ClassMemberDeclarationNoMethodLahead()) ClassMemberDeclarationNoMethod() )*
           ModifierList() MethodDeclaration()
           ( ClassOrInterfaceBodyDeclaration() )*
       ) #ClassBody
@@ -1106,6 +1106,28 @@ private void ModuleDeclLahead() #void:
 {}
 {
   (Annotation())* LOOKAHEAD({isKeyword("open") || isKeyword("module")}) <IDENTIFIER>
+}
+
+private void TypeDeclLahead() #void:
+{}
+{
+  ModifierList() TypeDeclKeywordLahead()
+}
+
+private void ClassMemberDeclarationNoMethodLahead() #void:
+{}
+{
+  ModifierList()
+  ( TypeDeclKeywordLahead()
+  | LOOKAHEAD(2) [ TypeParameters() ] <IDENTIFIER> "("
+  | Type() <IDENTIFIER> (AnnotationList() "[" "]")* ( "," | "=" | ";" )
+  )
+}
+
+private void TypeDeclKeywordLahead() #void:
+{}
+{
+  "class" | "interface" | "@" "interface" | LOOKAHEAD({isKeyword("enum") || isKeyword("record")}) <IDENTIFIER>
 }
 
 

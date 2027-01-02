@@ -35,6 +35,8 @@ This is a {{ site.pmd.release_type }} release.
     The rule also allows configuring the minimal number of branches and null safety handling.
 
 ### 🐛️ Fixed Issues
+* java
+    * [#7520](https://github.com/pmd/pmd/issues/7520): \[java] ParseException for modifiers or annotations on top-level members of a compact source file
 * java-design
     * [#2982](https://github.com/pmd/pmd/issues/2982): \[java] New Rule: IfStatementCanBeSwitch
 

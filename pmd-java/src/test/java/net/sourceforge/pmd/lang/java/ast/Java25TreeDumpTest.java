@@ -97,6 +97,27 @@ class Java25TreeDumpTest extends BaseJavaTreeDumpTest {
     }
 
     @Test
+    void jep512CompactSourceFilesWithModifiersAndAnnotations() {
+        ASTCompilationUnit compilationUnit = java25.parse(
+                "@SuppressWarnings(\"unused\") private static final String GREETING = \"Hello\";\n"
+                + "final String name = \"World\";\n"
+                + "@Deprecated String greeting() { return GREETING + \", \" + name; }\n"
+                + "public static void main(String[] args) { IO.println(GREETING); }\n");
+        assertTrue(compilationUnit.isCompact());
+
+        List<ASTFieldDeclaration> fields = compilationUnit.descendants(ASTFieldDeclaration.class).toList();
+        assertEquals(2, fields.size());
+        assertTrue(fields.get(0).hasExplicitModifiers(JModifier.PRIVATE, JModifier.STATIC, JModifier.FINAL));
+        assertTrue(fields.get(0).isAnnotationPresent(SuppressWarnings.class));
+        assertTrue(fields.get(1).hasExplicitModifiers(JModifier.FINAL));
+
+        List<ASTMethodDeclaration> methods = compilationUnit.descendants(ASTMethodDeclaration.class).toList();
+        assertEquals(2, methods.size());
+        assertTrue(methods.get(0).isAnnotationPresent(Deprecated.class));
+        assertTrue(methods.get(1).hasExplicitModifiers(JModifier.PUBLIC, JModifier.STATIC));
+    }
+
+    @Test
     void jep512CompactSourceFilesAndInstanceMainMethodsBeforeJava24Preview() {
         ParseException thrown = assertThrows(ParseException.class, () -> java24.parseResource("Jep512_CompactSourceFilesAndInstanceMainMethodsAfterJava23.java"));
         assertThat(thrown.getMessage(), containsString("Compact source files and instance main methods are a feature of Java 25, you should select your language version accordingly"));
