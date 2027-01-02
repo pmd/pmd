@@ -25,6 +25,8 @@ This is a {{ site.pmd.release_type }} release.
 ### 🚀️ New and noteworthy
 
 ### 🐛️ Fixed Issues
+* java-bestpractices
+    * [#7629](https://github.com/pmd/pmd/issues/7629): \[java] UnusedAssignment is slow for long methods in large classes since 7.30.0
 
 ### 🚨️ API Changes
 

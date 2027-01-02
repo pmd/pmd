@@ -1365,6 +1365,10 @@ public final class DataflowPass {
             return new VarLocalInfo(merged);
         }
 
+        boolean hasUnboundAssignment() {
+            return reachingDefs.stream().anyMatch(AssignmentEntry::isUnbound);
+        }
+
         @Override
         public String toString() {
             return "VarLocalInfo{reachingDefs=" + reachingDefs + '}';
@@ -1518,6 +1522,10 @@ public final class DataflowPass {
                 return;
             }
             use(var, null);
+            // One unbound entry is enough, more of them only make the set grow.
+            if (kind.shouldJoinWithPreviousAssignment() && symtable.get(var).hasUnboundAssignment()) {
+                return;
+            }
             assign(var, escapingNode, kind);
         }
 
