@@ -21,6 +21,7 @@ import net.sourceforge.pmd.lang.java.rule.AbstractJavaRulechainRule;
 import net.sourceforge.pmd.lang.java.rule.internal.StablePathMatcher;
 import net.sourceforge.pmd.lang.java.symbols.JFieldSymbol;
 import net.sourceforge.pmd.lang.java.types.InvocationMatcher;
+import net.sourceforge.pmd.lang.java.types.JPrimitiveType.PrimitiveTypeKind;
 import net.sourceforge.pmd.lang.java.types.JTypeMirror;
 import net.sourceforge.pmd.lang.java.types.TypeTestUtil;
 import net.sourceforge.pmd.properties.PropertyDescriptor;
@@ -88,6 +89,7 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
 
             boolean allMatch = true;
             boolean nullHandled = isNullHandled(checkSubject);
+            boolean switchable = supportsConstantLabels(checkSubject.getTypeMirror());
             for (ASTIfStatement ifStatement : branches) {
                 ASTExpression branchCheckSubject = extractCheckSubject(ifStatement);
                 if (!checkSubjectMatcher.matches(branchCheckSubject)) {
@@ -95,14 +97,16 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                     break;
                 }
                 nullHandled = nullHandled && isNullHandled(branchCheckSubject);
+                // a switch with type patterns can have a selector of any reference type
+                switchable = switchable || isInstanceofCheck(ifStatement.getCondition());
             }
-            if (allMatch && (nullHandled || !onlyNullSafe)) {
+            if (allMatch && switchable && (nullHandled || !onlyNullSafe)) {
                 ctx.addViolation(node);
             }
         }
         return null;
     }
-    
+
     // checks whether the expression in an if statement would be null safe
     // note: only specific expression are expected here: VariableAccess, method call for equals
     private boolean isNullHandled(ASTExpression expression) {
@@ -123,9 +127,6 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
                 checkSubject = right;
             } else if (isConstantOrEnum(right)) {
                 checkSubject = left;
-            }
-            if (!isSwitchableType(checkSubject)) {
-                checkSubject = null;
             }
         }
         if ((alwaysIncludeInstanceof || supportsPatternMatchingForSwitch(node))
@@ -149,20 +150,20 @@ public class IfStatementCanBeSwitchRule extends AbstractJavaRulechainRule {
         return node.getLanguageVersion().compareToVersion("21") >= 0;
     }
 
-    private boolean isSwitchableType(ASTExpression selectorExpression) {
-        if (selectorExpression == null) {
-            return false;
-        }
+    private boolean isInstanceofCheck(JavaNode node) {
+        return node instanceof ASTInfixExpression
+                && ((ASTInfixExpression) node).getOperator() == BinaryOp.INSTANCEOF;
+    }
 
-        JTypeMirror typeMirror = selectorExpression.getTypeMirror();
-        return !TypeTestUtil.isA(boolean.class, typeMirror)
-                && !TypeTestUtil.isA(Boolean.class, typeMirror)
-                && !TypeTestUtil.isA(float.class, typeMirror)
-                && !TypeTestUtil.isA(Float.class, typeMirror)
-                && !TypeTestUtil.isA(double.class, typeMirror)
-                && !TypeTestUtil.isA(Double.class, typeMirror)
-                && !TypeTestUtil.isA(long.class, typeMirror)
-                && !TypeTestUtil.isA(Long.class, typeMirror);
+    // whether a switch over this type can have constants or enum constants as case labels, see JLS 14.11.1
+    private boolean supportsConstantLabels(JTypeMirror type) {
+        JTypeMirror unboxed = type.unbox();
+        return unboxed.isPrimitive(PrimitiveTypeKind.CHAR)
+                || unboxed.isPrimitive(PrimitiveTypeKind.BYTE)
+                || unboxed.isPrimitive(PrimitiveTypeKind.SHORT)
+                || unboxed.isPrimitive(PrimitiveTypeKind.INT)
+                || TypeTestUtil.isA(String.class, type)
+                || TypeTestUtil.isA(Enum.class, type);
     }
 
     private boolean isConstantOrEnum(ASTExpression expression) {
